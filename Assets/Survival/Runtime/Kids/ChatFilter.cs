@@ -24,7 +24,7 @@ namespace Survival.Domain.Kids
         public const string FileName = "chat_filter.json";
 
         private static readonly Regex Word = new Regex("[\\p{L}0-9@$]+", RegexOptions.CultureInvariant);
-        private static readonly Regex Link = new Regex("(https?://|www\\.|\\b[a-z0-9-]+\\.(com|net|org|io|gg|ph|ca|au|nz|me|ly|co|app|xyz|tv)\\b)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+        private static readonly Regex Link = new Regex("(https?://|www\\.|\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b|\\b[a-z0-9-]+\\.(com|net|org|io|gg|ph|ca|au|nz|me|ly|co|app|xyz|tv|uk|de|fr|ru|dev|ai|info|site|to|cc|us|eu|jp|kr|cn|br|in|es|it|nl|pl)\\b)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         private static readonly Regex Email = new Regex("[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         private static readonly Regex Phone = new Regex("(\\+?\\d[\\d\\s().-]{7,}\\d)", RegexOptions.CultureInvariant);
 

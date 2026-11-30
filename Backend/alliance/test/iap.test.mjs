@@ -197,6 +197,7 @@ const rtdnUrl = (t = "s3cret") => new URL("https://x/v1/iap/rtdn?token=" + t);
 test("RTDN needs the push token", async () => {
   const { iap } = make(fakePlay());
   assert.equal((await iap.rtdn(rtdnUrl("wrong"), push({ testNotification: {} }))).status, 401);
+  assert.equal((await iap.rtdn(rtdnUrl("s3cr€t"), push({ testNotification: {} }))).status, 401);
   assert.equal((await iap.rtdn(new URL("https://x/v1/iap/rtdn"), push({ testNotification: {} }))).status, 401);
   assert.equal((await make(fakePlay(), { rtdnToken: "" }).iap.rtdn(rtdnUrl(""), push({ testNotification: {} }))).status, 401);
   assert.equal((await iap.rtdn(rtdnUrl(), push({ testNotification: {} }))).status, 200);

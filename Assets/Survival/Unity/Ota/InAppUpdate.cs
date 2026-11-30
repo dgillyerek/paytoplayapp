@@ -27,42 +27,65 @@ namespace Survival.Unity.Ota
         public static void TryStartImmediate(Action<Action> toMainThread, Action<bool> done)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
+            AndroidJavaObject? activity = null;
+            AndroidJavaObject? manager = null;
             try
             {
-                var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-                var activity = unity.GetStatic<AndroidJavaObject>("currentActivity");
-                var factory = new AndroidJavaClass("com.google.android.play.core.appupdate.AppUpdateManagerFactory");
-                var manager = factory.CallStatic<AndroidJavaObject>("create", activity);
-                var infoTask = manager.Call<AndroidJavaObject>("getAppUpdateInfo");
-                infoTask.Call<AndroidJavaObject>("addOnSuccessListener", new SuccessListener(info =>
+                using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                activity = unity.GetStatic<AndroidJavaObject>("currentActivity");
+                using var factory = new AndroidJavaClass("com.google.android.play.core.appupdate.AppUpdateManagerFactory");
+                manager = factory.CallStatic<AndroidJavaObject>("create", activity);
+                using var infoTask = manager.Call<AndroidJavaObject>("getAppUpdateInfo");
+                var settled = false;
+                void Finish(bool shown)
                 {
+                    if (settled)
+                    {
+                        return;
+                    }
+
+                    settled = true;
+                    manager?.Dispose();
+                    activity?.Dispose();
+                    toMainThread(() => done(shown));
+                }
+
+                using var okTask = infoTask.Call<AndroidJavaObject>("addOnSuccessListener", new SuccessListener(info =>
+                {
+                    var shown = false;
                     try
                     {
                         var availability = info.Call<int>("updateAvailability");
                         var allowed = info.Call<bool>("isUpdateTypeAllowed", AppUpdateTypeImmediate);
                         if ((availability == UpdateAvailable && allowed) || availability == DeveloperTriggeredUpdateInProgress)
                         {
-                            var options = new AndroidJavaClass("com.google.android.play.core.appupdate.AppUpdateOptions")
-                                .CallStatic<AndroidJavaObject>("defaultOptions", AppUpdateTypeImmediate);
-                            manager.Call<AndroidJavaObject>("startUpdateFlow", info, activity, options);
-                            toMainThread(() => done(true));
-                            return;
+                            using var optionsClass = new AndroidJavaClass("com.google.android.play.core.appupdate.AppUpdateOptions");
+                            using var options = optionsClass.CallStatic<AndroidJavaObject>("defaultOptions", AppUpdateTypeImmediate);
+                            using var flowTask = manager.Call<AndroidJavaObject>("startUpdateFlow", info, activity, options);
+                            shown = true;
                         }
-
-                        Debug.LogWarning("OTA: Play offers no immediate update (availability " + availability + ", allowed " + allowed + ").");
+                        else
+                        {
+                            Debug.LogWarning("OTA: Play offers no immediate update (availability " + availability + ", allowed " + allowed + ").");
+                        }
                     }
                     catch (Exception ex)
                     {
                         Debug.LogWarning("OTA: Play in-app update failed: " + ex.Message);
                     }
-
-                    toMainThread(() => done(false));
+                    finally
+                    {
+                        info?.Dispose();
+                        Finish(shown);
+                    }
                 }));
-                infoTask.Call<AndroidJavaObject>("addOnFailureListener", new FailureListener(() => toMainThread(() => done(false))));
+                using var failTask = infoTask.Call<AndroidJavaObject>("addOnFailureListener", new FailureListener(() => Finish(false)));
             }
             catch (Exception ex)
             {
                 // No Play Store, or the library is missing from the build.
+                manager?.Dispose();
+                activity?.Dispose();
                 Debug.LogWarning("OTA: Play in-app updates unavailable: " + ex.Message);
                 done(false);
             }

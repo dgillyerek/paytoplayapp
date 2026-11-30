@@ -22,6 +22,8 @@ public sealed class KidsChatFilterTests
     [InlineData("you b1tch", "you *****")]
     [InlineData("fuuuuck", "*******")]
     [InlineData("sh1t and $hit", "**** and ****")]
+    [InlineData("calisse", "*******")]
+    [InlineData("kupal", "*****")]
     public void Profanity_is_masked_whole_word_after_folding(string body, string expected)
     {
         var r = Shipped().Apply(body);
@@ -49,6 +51,8 @@ public sealed class KidsChatFilterTests
     [InlineData("mail me at kid@example.com", "links_not_allowed")]
     [InlineData("text me 0917 555 1234", "personal_info")]
     [InlineData("call +1 (416) 555-0199", "personal_info")]
+    [InlineData("meet at 203.0.113.8 later", "links_not_allowed")]
+    [InlineData("codes at bonus.fr", "links_not_allowed")]
     public void Links_and_contact_info_are_refused(string body, string refusal) =>
         Assert.Equal(refusal, Shipped().Apply(body).Refusal);
 

@@ -41,22 +41,18 @@ export function pgSaveRepo(pool) {
      */
     async put(playerId, baseVersion, blob, mergeFn) {
       return tx(pool, async (q) => {
-        const cur = (await q("SELECT version, blob FROM player_saves WHERE player_id=$1 FOR UPDATE", [playerId])).rows[0];
+        let cur = (await q("SELECT version, blob FROM player_saves WHERE player_id=$1 FOR UPDATE", [playerId])).rows[0];
         if (!cur) {
-          if (baseVersion !== 0) {
-            // First save but client thought there was a server row: still accept as create with merge against empty.
-            const merged = mergeFn({}, blob);
-            const ins = await q(
-              "INSERT INTO player_saves(player_id, version, blob) VALUES($1,1,$2) RETURNING version, blob",
-              [playerId, JSON.stringify(merged)],
-            );
-            return { version: Number(ins.rows[0].version), blob: ins.rows[0].blob, merged: true };
-          }
+          const initialBlob = baseVersion !== 0 ? mergeFn({}, blob) : blob;
           const ins = await q(
-            "INSERT INTO player_saves(player_id, version, blob) VALUES($1,1,$2) RETURNING version, blob",
-            [playerId, JSON.stringify(blob)],
+            "INSERT INTO player_saves(player_id, version, blob) VALUES($1,1,$2) ON CONFLICT (player_id) DO NOTHING RETURNING version, blob",
+            [playerId, JSON.stringify(initialBlob)],
           );
-          return { version: Number(ins.rows[0].version), blob: ins.rows[0].blob, merged: false };
+          if (ins.rows[0]) {
+            return { version: Number(ins.rows[0].version), blob: ins.rows[0].blob, merged: baseVersion !== 0 };
+          }
+          // Concurrent first-time save won the insert; lock and merge against it.
+          cur = (await q("SELECT version, blob FROM player_saves WHERE player_id=$1 FOR UPDATE", [playerId])).rows[0];
         }
         const serverVersion = Number(cur.version);
         if (baseVersion === serverVersion) {

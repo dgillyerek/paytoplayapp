@@ -98,7 +98,7 @@ public class RunnerNoReplayTests
     [Fact]
     public void The_balance_model_has_no_replays()
     {
-        var src = File.ReadAllText(Path.Combine(Layouts.RepoRoot(), "Assets", "Survival", "Runtime", "Runner", "RunnerBalance.cs"));
+        var src = File.ReadAllText(Path.Combine(Layouts.RepoRoot(), "tests", "Survival.Domain.Tests", "RunnerBalance.cs"));
         Assert.DoesNotContain("ReplaysPerSession", src);
         var json = File.ReadAllText(Path.Combine(TestPaths.CatalogDir, RunnerBalanceDef.FileName));
         Assert.DoesNotContain("replays_per_session", json);

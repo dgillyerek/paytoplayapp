@@ -522,10 +522,7 @@ public sealed class SirAldric3DMotionTests
         Assert.Contains("SampleStrikePath", motionSrc, StringComparison.Ordinal);
         Assert.Contains("StrikeMarkerDrawName", motionSrc, StringComparison.Ordinal);
         Assert.False(File.Exists(Path.Combine(root, "Assets", "Survival", "Scenes", "SirAldric.unity")), "one-character demo scenes were removed 2026-10-19");
-        var pathSrc = File.ReadAllText(Path.Combine(root, "Assets", "Survival", "Unity", "SirAldricStrikePath.cs"));
-        Assert.Contains("OnDrawGizmos", pathSrc, StringComparison.Ordinal);
-        Assert.Contains("DrawSphere", pathSrc, StringComparison.Ordinal);
-        Assert.Contains("Handles.Label", pathSrc, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(root, "Assets", "Survival", "Unity", "SirAldricStrikePath.cs")), "unused SirAldricStrikePath demo gizmo was removed");
         var diagMeta = File.ReadAllText(Path.Combine(pilot, "SirAldric_body_holefixed_slash_Stable_Sword_Inward_Slash_DIAG.fbx.meta"));
         Assert.Contains("firstFrame: 0", diagMeta, StringComparison.Ordinal);
         Assert.Contains("lastFrame: 85", diagMeta, StringComparison.Ordinal);

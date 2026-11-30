@@ -89,7 +89,7 @@ test("a leaving leader hands the alliance to the next member in the same transac
   const routes = allianceRoutes({ q, pool, ...helpers() });
   const res = await routes["POST /v1/alliances/leave"](null, {}, { id: 1 });
   assert.equal(res.status, 200);
-  assert.deepEqual(log, ["BEGIN", "DELETE", "SELECT", "UPDATE", "UPDATE", "COMMIT", "release"]);
+  assert.deepEqual(log, ["BEGIN", "SELECT", "DELETE", "SELECT", "UPDATE", "UPDATE", "COMMIT", "release"]);
 });
 
 test("filling a help request thanks its helpers once", async () => {

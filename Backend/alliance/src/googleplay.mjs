@@ -32,9 +32,11 @@ export function signAssertion(sa, nowSec) {
   return head + "." + claims + "." + sig;
 }
 
-export function googlePlayClient({ serviceAccountJson, fetchImpl = globalThis.fetch, now = () => Date.now() } = {}) {
+export function googlePlayClient({ serviceAccountJson, fetchImpl = globalThis.fetch, now = () => Date.now(), timeoutMs = 10_000 } = {}) {
   let sa = null;
   let cached = null; // { token, exp }
+
+  const withSignal = () => (typeof AbortSignal?.timeout === "function" && timeoutMs > 0 ? { signal: AbortSignal.timeout(timeoutMs) } : {});
 
   async function accessToken() {
     sa ??= parseServiceAccount(serviceAccountJson);
@@ -47,27 +49,39 @@ export function googlePlayClient({ serviceAccountJson, fetchImpl = globalThis.fe
         method: "POST",
         headers: { "content-type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }).toString(),
+        ...withSignal(),
       });
     } catch (e) { throw new GooglePlayError("unavailable", "token endpoint unreachable: " + e.message); }
     if (res.status >= 500) throw new GooglePlayError("unavailable", "token endpoint " + res.status, res.status);
     if (!res.ok) throw new GooglePlayError("auth", "service account token refused (" + res.status + ")", res.status);
-    const body = await res.json();
+    let body;
+    try { body = await res.json(); } catch { throw new GooglePlayError("unavailable", "token endpoint returned invalid JSON"); }
+    if (typeof body?.access_token !== "string" || !body.access_token) throw new GooglePlayError("unavailable", "token endpoint omitted access_token");
     cached = { token: body.access_token, exp: t + (Number(body.expires_in) || 3600) * 1000 };
     return cached.token;
   }
 
-  async function call(method, url, body) {
+  async function call(method, url, body, retried = false) {
     const token = await accessToken();
     let res;
     try {
-      res = await fetchImpl(url, { method, headers: { authorization: "Bearer " + token, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+      res = await fetchImpl(url, {
+        method,
+        headers: { authorization: "Bearer " + token, ...(body ? { "content-type": "application/json" } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+        ...withSignal(),
+      });
     } catch (e) { throw new GooglePlayError("unavailable", "Play API unreachable: " + e.message); }
-    if (res.status === 401) cached = null;
+    if (res.status === 401) {
+      cached = null;
+      if (!retried) return call(method, url, body, true);
+    }
     if (res.status === 400 || res.status === 404 || res.status === 410) throw new GooglePlayError("invalid_token", "Play API " + res.status, res.status);
     if (res.status === 401 || res.status === 403) throw new GooglePlayError("auth", "Play API " + res.status + " (service account lacks Play Console access?)", res.status);
     if (!res.ok) throw new GooglePlayError("unavailable", "Play API " + res.status, res.status);
     const text = await res.text();
-    return text ? JSON.parse(text) : {};
+    if (!text) return {};
+    try { return JSON.parse(text); } catch { throw new GooglePlayError("unavailable", "Play API returned invalid JSON"); }
   }
 
   const path = (pkg, productId, token) => `${API}/${encodeURIComponent(pkg)}/purchases/products/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(token)}`;

@@ -29,6 +29,16 @@ namespace Survival.Unity
         private static bool _registryTried;
         private static IReadOnlyList<PlayerAssetRegistry> _overlays = Array.Empty<PlayerAssetRegistry>();
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            _registry = null;
+            _registryTried = false;
+            _overlays = Array.Empty<PlayerAssetRegistry>();
+            TextFilter = null;
+            Missing.Clear();
+        }
+
         /// <summary>
         /// Over-the-air content (Ota.OtaContentUpdater): registries loaded from downloaded Addressables bundles. Consulted
         /// before the baked registry (and before AssetDatabase in the Editor), so a published content update replaces
@@ -368,11 +378,6 @@ namespace Survival.Unity
 
         public static string[] ReadAllLines(string path)
         {
-#if UNITY_EDITOR
-            var lines = File.ReadAllLines(path);
-            Note(path, true);
-            return lines;
-#else
             var text = ReadAllText(path);
             var lines = text.Split('\n');
             var count = lines.Length;
@@ -388,7 +393,6 @@ namespace Survival.Unity
             }
 
             return result;
-#endif
         }
 
         /// <summary>The baked registry, or null in the Editor before a bake / in a player built without one.</summary>

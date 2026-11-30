@@ -23,14 +23,59 @@ namespace Survival.Unity
         private static Sprite? _ring;
         private static Sprite? _bleed;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            _pending?.Dispose();
+            _pending = null;
+            _sprites = null;
+            _slices = null;
+            Textures.Clear();
+            _white = null;
+            _circle = null;
+            _ring = null;
+            _bleed = null;
+        }
+
         /// <summary>
         /// Forget the loaded sprites and textures so the next <see cref="EnsureLoaded"/> reads them again, after an
-        /// over-the-air content update overlaid new art (Ota.OtaBoot). Nothing is destroyed: the splash keeps its sprite.
+        /// over-the-air content update overlaid new art (Ota.OtaBoot). Non-splash sprites and textures are destroyed
+        /// immediately so OTA updates do not leak GPU memory; the splash sprite/texture stays alive until scene transition.
         /// </summary>
         public static void ResetForContentUpdate()
         {
             _pending?.Dispose();
             _pending = null;
+            Texture2D? keepSplashTex = null;
+            if (_sprites != null)
+            {
+                if (_sprites.TryGetValue(SplashKey, out var splashSprite) && splashSprite != null)
+                {
+                    keepSplashTex = splashSprite.texture;
+                }
+
+                foreach (var pair in _sprites)
+                {
+                    if (pair.Key == SplashKey || pair.Key == SurvIds.FlavorSplash)
+                    {
+                        continue;
+                    }
+
+                    if (pair.Value != null)
+                    {
+                        UnityEngine.Object.Destroy(pair.Value);
+                    }
+                }
+            }
+
+            foreach (var pair in Textures)
+            {
+                if (pair.Value != null && pair.Value != keepSplashTex)
+                {
+                    UnityEngine.Object.Destroy(pair.Value);
+                }
+            }
+
             _sprites = null;
             _slices = null;
             Textures.Clear();
@@ -196,7 +241,7 @@ namespace Survival.Unity
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             tex.name = "survival_ui_white";
             _white = Sprite.Create(tex, new Rect(0f, 0f, 8f, 8f), new Vector2(0.5f, 0.5f), 4f, 0, SpriteMeshType.FullRect);
             return _white;
@@ -240,7 +285,7 @@ namespace Survival.Unity
                 return _bleed;
             }
 
-            if (source == null || source.texture == null)
+            if (source == null || source.texture == null || !source.texture.isReadable)
             {
                 return White();
             }
@@ -266,7 +311,7 @@ namespace Survival.Unity
                 }
             }
 
-            tex.Apply();
+            tex.Apply(false, true);
             _bleed = Sprite.Create(tex, new Rect(0f, 0f, bw, bh), new Vector2(0.5f, 0.5f), 32f, 0, SpriteMeshType.FullRect);
             return _bleed;
         }
@@ -292,7 +337,7 @@ namespace Survival.Unity
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             return Sprite.Create(tex, new Rect(0f, 0f, n, n), new Vector2(0.5f, 0.5f), n, 0, SpriteMeshType.FullRect);
         }
 
@@ -389,8 +434,9 @@ namespace Survival.Unity
             if (!Textures.TryGetValue(full, out var tex) || tex == null)
             {
                 var bytes = PlayerAssets.ReadAllBytes(full);
+                var keepReadable = key == SplashKey || key == SurvIds.FlavorSplash;
                 tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                if (!tex.LoadImage(bytes, markNonReadable: false))
+                if (!tex.LoadImage(bytes, markNonReadable: !keepReadable))
                 {
                     UnityEngine.Object.Destroy(tex);
                     return;

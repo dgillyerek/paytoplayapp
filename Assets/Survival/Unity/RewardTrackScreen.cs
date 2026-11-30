@@ -63,8 +63,7 @@ namespace Survival.Unity
             var panel = _v.OpenSheet(SurvivalCampaignView.RewardTrackSheetName, _v.S("reward_track.title", track.Catalog.Title), 0.90f);
             var progress = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Progress", _v.Fmt("reward_track.progress", "Runner levels beaten: {0}", track.Progress), 20, TextAnchor.MiddleCenter, SurvivalVisuals.Reward), 1.5f);
             HookSkin.Box(progress.rectTransform, 0.03f, 0.85f, 0.97f, 0.88f);
-            var sandbox = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Sandbox", _v.S("store.sandbox", "SANDBOX \u00b7 no real charge"), 16, TextAnchor.MiddleCenter, SurvivalCampaignView.Warn), 1.5f);
-            HookSkin.Box(sandbox.rectTransform, 0f, 0.828f, 1f, 0.85f);
+            _v.ShowSandboxBanner(panel, 0f, 0.828f, 1f, 0.85f, 16);
 
             // Header: the three column titles; the paid ones carry their buy button.
             var colX = new[] { 0.17f, 0.445f, 0.72f };

@@ -31,7 +31,9 @@ namespace Survival.Unity
 
         private bool _booted;
         private GameObject? _splashRoot;
+        private Sprite? _bootSprite;
         private Text? _loadingText;
+        private string? _lastLoadingShown;
         private Image? _progressFill;
         private Text? _progressLabel;
         private string _loadingStem = "Loading";
@@ -43,6 +45,15 @@ namespace Survival.Unity
 
         private void Start() => TryBoot();
 
+        private void OnDestroy()
+        {
+            if (_bootSprite != null)
+            {
+                Destroy(_bootSprite);
+                _bootSprite = null;
+            }
+        }
+
         private void Update()
         {
             if (!_booted)
@@ -52,7 +63,12 @@ namespace Survival.Unity
 
             if (_loadingText != null)
             {
-                _loadingText.text = SplashDwell.FormatLoading(_loadingStem, Time.realtimeSinceStartup - _splashStart);
+                var next = SplashDwell.FormatLoading(_loadingStem, Time.realtimeSinceStartup - _splashStart);
+                if (!string.Equals(next, _lastLoadingShown, StringComparison.Ordinal))
+                {
+                    _lastLoadingShown = next;
+                    _loadingText.text = next;
+                }
             }
         }
 
@@ -93,6 +109,7 @@ namespace Survival.Unity
             var flavor = AppFlavorConfig.FantasyKingdomA;
             ThemePackBinder pack;
             var bootSprite = BootSprite(bootSplash);
+            _bootSprite = bootSprite;
             Action<float, string> otaProgress = SetProgress;
             if (bootSprite != null)
             {
@@ -101,14 +118,21 @@ namespace Survival.Unity
                 // splash from the scene reference first, then load the bake asynchronously behind the progress bar.
                 var priority = Application.backgroundLoadingPriority;
                 Application.backgroundLoadingPriority = UnityEngine.ThreadPriority.High;
-                ShowSplash(bootSprite, "Loading");
-                _splashStart = Time.realtimeSinceStartup;
-                yield return null;
-                yield return PlayerAssets.PreloadRegistry(p => SetProgress(p * 0.4f, ""));
-                pack = LoadPack(flavor);
-                _loadingStem = pack.StringOr("flavor.splash.loading", "Loading");
-                yield return SurvivalArt.EnsureLoadedSpread(flavor, pack, p => SetProgress(0.4f + p * 0.1f, ""));
-                Application.backgroundLoadingPriority = priority;
+                try
+                {
+                    ShowSplash(bootSprite, "Loading");
+                    _splashStart = Time.realtimeSinceStartup;
+                    yield return null;
+                    yield return PlayerAssets.PreloadRegistry(p => SetProgress(p * 0.4f, ""));
+                    pack = LoadPack(flavor);
+                    _loadingStem = pack.StringOr("flavor.splash.loading", "Loading");
+                    yield return SurvivalArt.EnsureLoadedSpread(flavor, pack, p => SetProgress(0.4f + p * 0.1f, ""));
+                }
+                finally
+                {
+                    Application.backgroundLoadingPriority = priority;
+                }
+
                 otaProgress = (bar, label) => SetProgress(0.5f + Mathf.Clamp01(bar) * 0.5f, label);
             }
             else
@@ -238,7 +262,11 @@ namespace Survival.Unity
                 if (purchases is Survival.Domain.Iap.PurchaseService live && session.Hook != null)
                 {
                     var hookSession = session.Hook;
-                    live.Unsolicited += outcome => hookSession.ApplyUnsolicitedPurchase(outcome);
+                    live.Unsolicited += outcome =>
+                    {
+                        session.Entitlements.Note(outcome);
+                        hookSession.ApplyUnsolicitedPurchase(outcome);
+                    };
                 }
 
                 return session;

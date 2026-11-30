@@ -166,7 +166,7 @@ public sealed class AspectFitTests
         Assert.Contains("go.AddComponent<HudAspectFit>();", visuals);
         var runner = File.ReadAllText(Path.Combine(unity, "Runner/RunnerLevelView.cs"));
         Assert.Contains("CameraAspectFit.Attach(_cam, RunnerFraming.FieldOfViewDegrees, RunnerFraming.ExtraViewBelow);", runner);
-        foreach (var file in new[] { "LockedBattleCamera.cs", "PortraitStage.cs" })
+        foreach (var file in new[] { "LockedBattleCamera.cs" })
         {
             var src = File.ReadAllText(Path.Combine(unity, file));
             Assert.DoesNotContain("cam.aspect = PortraitGameView.Width / PortraitGameView.Height", src);

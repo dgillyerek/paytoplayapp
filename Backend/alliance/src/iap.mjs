@@ -110,18 +110,23 @@ export function createIap({ repo, verifiers, catalog = buildCatalog(), packageNa
     const rec = await repo.recordGrant(row);
     if (rec.outcome === "revoked") return reply(200, { status: "rejected", reason: rec.state });
     if (rec.outcome === "other_player") return reply(409, { error: "owned_by_other_account" });
-    if (!item.consumable && !v.acknowledged && v.acknowledge) v.acknowledge().catch((e) => log.warn?.("iap acknowledge failed", e?.message || e));
+    if (!item.consumable && !v.acknowledged && v.acknowledge) {
+      await v.acknowledge().catch((e) => log.warn?.("iap acknowledge failed", e?.message || e));
+    }
     return granted(item, rec);
   }
 
   async function entitlements(player) {
+    if (ageBandOf && blockedByAudience(audience, await ageBandOf(player))) return reply(403, { error: "audience_13plus_only" });
     return reply(200, { entitlements: await repo.listEntitlements(player.id) });
   }
 
   /** Pub/Sub push: { message: { data: base64(DeveloperNotification), messageId }, subscription }. Auth: ?token= shared secret. */
   async function rtdn(url, b) {
     const got = url.searchParams.get("token") || "";
-    if (!rtdnToken || got.length !== rtdnToken.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(rtdnToken))) return reply(401, { error: "unauthorized" });
+    const gotBuf = Buffer.from(got, "utf8");
+    const expBuf = Buffer.from(rtdnToken, "utf8");
+    if (!rtdnToken || gotBuf.length !== expBuf.length || !crypto.timingSafeEqual(gotBuf, expBuf)) return reply(401, { error: "unauthorized" });
     const msg = b?.message;
     if (!msg?.data || !msg?.messageId) return reply(200, { ok: true, ignored: "no_message" });
     let n;

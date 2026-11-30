@@ -80,14 +80,14 @@ namespace Survival.Unity
 
             _world.RefreshMe(ok =>
             {
-                if (!ok || _world.Castle is not { } c)
+                if (this == null || !ok || _world == null || _world.Castle is not { } c)
                 {
                     return;
                 }
 
                 _world.RefreshMap(c.X, c.Y, ViewRadius, mapOk =>
                 {
-                    if (mapOk && Sim != null)
+                    if (this != null && mapOk && Sim != null)
                     {
                         Sim.MockColumns = false;
                         DrawOnline();

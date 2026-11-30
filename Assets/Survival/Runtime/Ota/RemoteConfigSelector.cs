@@ -47,13 +47,17 @@ namespace Survival.Domain.Ota
             if (!string.IsNullOrEmpty(cachedJson))
             {
                 var c = RemoteConfigParser.Parse(cachedJson, appId);
-                if (c.Ok)
+                if (!c.Ok)
                 {
-                    cached = c.Config;
+                    notes.Add("cached config rejected: " + string.Join("; ", c.Errors));
+                }
+                else if (c.Config!.ConfigVersion < baked.Config!.ConfigVersion)
+                {
+                    notes.Add("cached config_version " + c.Config.ConfigVersion + " is older than baked " + baked.Config.ConfigVersion + "; kept baked");
                 }
                 else
                 {
-                    notes.Add("cached config rejected: " + string.Join("; ", c.Errors));
+                    cached = c.Config;
                 }
             }
 

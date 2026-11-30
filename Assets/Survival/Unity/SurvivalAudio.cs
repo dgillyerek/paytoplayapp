@@ -159,10 +159,20 @@ namespace Survival.Unity
             return _instance;
         }
 
+        private void Awake()
+        {
+            if (_instance != null && _instance != this)
+            {
+                Destroy(gameObject);
+            }
+        }
+
         private void Init()
         {
             _settings = new AudioSettingsModel(new PlayerPrefsAudioPrefs());
             _settings.Changed += ApplyVolumes;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+            UnityEngine.SceneManagement.SceneManager.sceneUnloaded += OnSceneUnloaded;
             for (var i = 0; i < PoolSize; i++)
             {
                 _pool.Add(NewSource("Sfx" + i));
@@ -175,6 +185,10 @@ namespace Survival.Unity
             CheckListener();
             LoadConfig();
         }
+
+        private void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode) => CheckListener();
+
+        private void OnSceneUnloaded(UnityEngine.SceneManagement.Scene scene) => CheckListener();
 
         private AudioSource NewSource(string name)
         {
@@ -255,7 +269,12 @@ namespace Survival.Unity
             }
 
             var variant = _limiter.NextVariant(cue, out var gainScale);
-            var clip = Clip(cue, variant) ?? Clip(cue, 0);
+            var clip = Clip(cue, variant);
+            if (clip == null && variant != 0)
+            {
+                clip = Clip(cue, 0);
+            }
+
             if (clip == null)
             {
                 return;
@@ -387,13 +406,6 @@ namespace Survival.Unity
             {
                 StepFade(Time.unscaledDeltaTime);
             }
-
-            _earCheck -= Time.unscaledDeltaTime;
-            if (_earCheck <= 0f)
-            {
-                _earCheck = 0.5f;
-                CheckListener();
-            }
         }
 
         /// <summary>Sound needs exactly one live AudioListener: ours switches on only while no scene camera has one.</summary>
@@ -432,6 +444,13 @@ namespace Survival.Unity
 
         private void OnDestroy()
         {
+            if (_settings != null)
+            {
+                _settings.Changed -= ApplyVolumes;
+            }
+
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
+            UnityEngine.SceneManagement.SceneManager.sceneUnloaded -= OnSceneUnloaded;
             if (_instance == this)
             {
                 _instance = null;

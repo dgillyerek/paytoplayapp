@@ -60,7 +60,13 @@ namespace Survival.Domain.Kids
                 return presetText(id);
             }
 
-            return p.Chat == ChatMode.Free ? Filter.Apply(body).Text : null;
+            if (p.Chat != ChatMode.Free)
+            {
+                return null;
+            }
+
+            var filtered = Filter.Apply(body);
+            return filtered.Refusal == null ? filtered.Text : null;
         }
 
         private static readonly string[] Adjectives = { "Brave", "Swift", "Bold", "Clever", "Mighty", "Noble", "Quiet", "Lucky", "Bright", "Steady" };

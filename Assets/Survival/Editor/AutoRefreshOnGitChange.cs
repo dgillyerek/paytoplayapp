@@ -33,8 +33,16 @@ namespace Survival.Editor
 
         static AutoRefreshOnGitChange()
         {
-            if (!EditorPrefs.GetBool(EnabledKey, true)) return;
+            if (Application.isBatchMode) return;
             if (!LocateGit(ProjectRoot, out gitDir, out commonDir)) return;
+            AssemblyReloadEvents.beforeAssemblyReload += StopWatchers;
+            EditorApplication.quitting += StopWatchers;
+            if (!EditorPrefs.GetBool(EnabledKey, true)) return;
+            Activate();
+        }
+
+        static void Activate()
+        {
             string sha = ReadHeadSha();
             if (string.IsNullOrEmpty(SessionState.GetString(ShaKey, "")))
             {
@@ -42,9 +50,14 @@ namespace Survival.Editor
                 SessionState.SetString(SyncedAtKey, DateTime.UtcNow.Ticks.ToString());
             }
             StartWatchers();
+            EditorApplication.update -= Tick;
             EditorApplication.update += Tick;
-            AssemblyReloadEvents.beforeAssemblyReload += StopWatchers;
-            EditorApplication.quitting += StopWatchers;
+        }
+
+        static void Deactivate()
+        {
+            EditorApplication.update -= Tick;
+            StopWatchers();
         }
 
         [MenuItem(MenuPath)]
@@ -52,7 +65,9 @@ namespace Survival.Editor
         {
             bool on = !EditorPrefs.GetBool(EnabledKey, true);
             EditorPrefs.SetBool(EnabledKey, on);
-            Debug.Log($"[AutoRefresh] Auto-refresh on git change {(on ? "enabled" : "disabled")} (takes effect after the next script reload).");
+            if (on && !string.IsNullOrEmpty(gitDir)) Activate();
+            else Deactivate();
+            Debug.Log($"[AutoRefresh] Auto-refresh on git change {(on ? "enabled" : "disabled")}.");
         }
 
         [MenuItem(MenuPath, true)]
@@ -142,7 +157,10 @@ namespace Survival.Editor
                     foreach (var raw in packed.Split('\n'))
                     {
                         string l = raw.Trim();
-                        if (l.EndsWith(" " + reference)) return l.Substring(0, l.IndexOf(' '));
+                        if (l.Length == 0 || l[0] == '#' || l[0] == '^') continue;
+                        int sp = l.IndexOf(' ');
+                        if (sp > 0 && string.Equals(l.Substring(sp + 1).Trim(), reference, StringComparison.Ordinal))
+                            return l.Substring(0, sp);
                     }
                 return "unborn:" + reference;
             }
@@ -177,9 +195,10 @@ namespace Survival.Editor
 
         static void StartWatchers()
         {
+            StopWatchers();
+            var list = new System.Collections.Generic.List<FileSystemWatcher>();
             try
             {
-                var list = new System.Collections.Generic.List<FileSystemWatcher>();
                 // HEAD, ORIG_HEAD, FETCH_HEAD, packed-refs live directly in the git dir; branch refs under refs/heads.
                 list.Add(Watch(gitDir, false));
                 string heads = Path.Combine(commonDir, "refs", "heads");
@@ -189,6 +208,7 @@ namespace Survival.Editor
             }
             catch (Exception e)
             {
+                foreach (var w in list) { try { w.EnableRaisingEvents = false; w.Dispose(); } catch (Exception) { } }
                 Debug.LogWarning($"[AutoRefresh] FileSystemWatcher unavailable ({e.Message}); using the {PollSeconds:0} s poll only.");
             }
         }

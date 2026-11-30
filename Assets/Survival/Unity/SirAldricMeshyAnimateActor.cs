@@ -109,7 +109,6 @@ namespace Survival.Unity
         private Transform? _boundSwordParent;
         private Transform? _sheathSocket;
         private Transform? _leftHipSocket;
-        private SirAldricStrikePath? _strikePath;
         /// <summary>
         /// Mesh-local blade axis. Unity FBX bakeAxisConversion turns Design +Z into
         /// local +Y — aiming transform.forward at desired left the visible blade
@@ -221,7 +220,6 @@ namespace Survival.Unity
             _ = ThemePackAttackAnim;
             _ = ThemePackAttackFbxDiagLeftover;
             _ = SirAldric3DMotion.StrikePathRootName;
-            _strikePath = null;
             BuildSwordShieldSlashAvatar();
 
             _graph.Play();
@@ -763,92 +761,6 @@ namespace Survival.Unity
                 _heldSword.localRotation = SwordRestLocal();
                 SnapHeldSwordToArmAxis(Vector3.zero);
             }
-        }
-
-        private static Vector3 DefaultStrikeWorld(float attackNormalized01)
-        {
-            SirAldric3DMotion.StrikeMarkerDefaultWorld(0, out var x0, out var y0, out var z0);
-            SirAldric3DMotion.StrikeMarkerDefaultWorld(1, out var x1, out var y1, out var z1);
-            SirAldric3DMotion.StrikeMarkerDefaultWorld(2, out var x2, out var y2, out var z2);
-            SirAldric3DMotion.StrikeMarkerDefaultWorld(3, out var x3, out var y3, out var z3);
-            SirAldric3DMotion.SampleStrikePath(
-                attackNormalized01,
-                x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3,
-                out var x, out var y, out var z);
-            return new Vector3(x, y, z);
-        }
-
-        /// <summary>
-        /// Leftover two-bone reach. Unused at Play — walk only. Not leftover AimArmAlong.
-        /// </summary>
-        private void ReachRightArmToward(Vector3 target, float attackNormalized01)
-        {
-            if (_rightArm == null || _rightForeArm == null || _rightHand == null)
-            {
-                return;
-            }
-
-            var shoulder = _rightArm.position;
-            var upperLen = Vector3.Distance(shoulder, _rightForeArm.position);
-            var lowerLen = Vector3.Distance(_rightForeArm.position, _rightHand.position);
-            if (upperLen < 1e-4f || lowerLen < 1e-4f)
-            {
-                return;
-            }
-
-            var total = upperLen + lowerLen;
-            var to = target - shoulder;
-            var dist = Mathf.Clamp(to.magnitude, 0.05f, total * 0.992f);
-            var dir = to.sqrMagnitude > 1e-8f ? to.normalized : Vector3.forward;
-            var right = _instance != null ? _instance.transform.right : CharacterRight();
-            var fwd = _instance != null ? _instance.transform.forward : Vector3.forward;
-            var pole = shoulder + (right * 0.55f) - (fwd * 0.42f) + (Vector3.up * 0.12f);
-            var poleFlat = Vector3.ProjectOnPlane(pole - shoulder, dir);
-            if (poleFlat.sqrMagnitude < 1e-6f)
-            {
-                poleFlat = Vector3.ProjectOnPlane(-fwd, dir);
-            }
-
-            var bend = poleFlat.normalized;
-            var adj = ((upperLen * upperLen) - (lowerLen * lowerLen) + (dist * dist)) / (2f * dist);
-            var heightSq = (upperLen * upperLen) - (adj * adj);
-            var height = heightSq > 0f ? Mathf.Sqrt(heightSq) : 0f;
-            var elbow = shoulder + (dir * adj) + (bend * height);
-            RotateBoneToward(_rightArm, _rightForeArm, elbow);
-            RotateBoneToward(_rightForeArm, _rightHand, target);
-
-            var aheadU = Mathf.Min(1f, attackNormalized01 + 0.04f);
-            var ahead = _strikePath != null ? _strikePath.SampleWorld(aheadU) : DefaultStrikeWorld(aheadU);
-            var look = ahead - target;
-            if (look.sqrMagnitude < 1e-6f)
-            {
-                look = target - _rightForeArm.position;
-            }
-
-            if (look.sqrMagnitude > 1e-6f)
-            {
-                RotateBoneToward(_rightHand, null, _rightHand.position + look.normalized);
-            }
-        }
-
-        private static void RotateBoneToward(Transform bone, Transform? child, Vector3 worldTarget)
-        {
-            var current = child != null
-                ? child.position - bone.position
-                : bone.rotation * Vector3.up;
-            if (current.sqrMagnitude < 1e-8f)
-            {
-                return;
-            }
-
-            var desired = worldTarget - bone.position;
-            if (desired.sqrMagnitude < 1e-8f)
-            {
-                return;
-            }
-
-            bone.rotation = Quaternion.Normalize(
-                Quaternion.FromToRotation(current.normalized, desired.normalized) * bone.rotation);
         }
 
         // Discarded 7958283 held-pose robot bake. Mixer plays Mixamo DIAG.
@@ -1769,6 +1681,18 @@ namespace Survival.Unity
         private static Texture2D? _cachedRoughness;
         private static readonly Dictionary<int, Texture2D> PackedMetSmoothBySource = new();
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            _cachedAlbedo = null;
+            _cachedMetallic = null;
+            _cachedRoughness = null;
+            PackedMetSmoothBySource.Clear();
+#if UNITY_EDITOR
+            RepairedThisSession.Clear();
+#endif
+        }
+
         private static void BindPaintedLook(GameObject root)
         {
             var albedo = LoadPilotAlbedo();
@@ -1795,7 +1719,8 @@ namespace Survival.Unity
 
                 var mat = NewLit();
                 BindMapsAndPunch(mat, albedo, metallic, roughness);
-                rend.material = mat;
+                rend.sharedMaterial = mat;
+                RigAssetCache.DestroyWith(root, mat);
                 painted++;
             }
 
@@ -1862,7 +1787,7 @@ namespace Survival.Unity
                 return null;
             }
 
-            if (PackedMetSmoothBySource.TryGetValue(metallic.GetInstanceID(), out var hit))
+            if (PackedMetSmoothBySource.TryGetValue(metallic.GetInstanceID(), out var hit) && hit != null)
             {
                 return hit;
             }
@@ -1894,7 +1819,7 @@ namespace Survival.Unity
                 }
 
                 packed.SetPixels(outp);
-                packed.Apply(false, false);
+                packed.Apply(false, true);
                 packed.wrapMode = TextureWrapMode.Repeat;
                 packed.filterMode = FilterMode.Bilinear;
                 packed.name = metallic.name + "_metallic_smoothness";

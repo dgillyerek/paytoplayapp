@@ -59,11 +59,12 @@ test("cloud save: teen_plus blocks under13 even with consent; families keeps the
 });
 
 // Route wiring against a fake db: 13+ free text is filtered, queued, and muted players are refused.
-function chatEnv(player, { mutedNow = false } = {}) {
+function chatEnv(player, { mutedNow = false, inAlliance = true } = {}) {
   const sql = [];
   const inserted = [];
   const q = async (s, args) => {
     sql.push(s);
+    if (s.startsWith("SELECT alliance_id")) return { rows: inAlliance ? [{ alliance_id: 9 }] : [] };
     if (s.startsWith("SELECT age_band")) return { rows: [player] };
     if (s.startsWith("SELECT chat_muted_until")) return { rows: [{ m: mutedNow }] };
     if (s.startsWith("INSERT INTO chat_reports")) { inserted.push(args); return { rows: [] }; }
@@ -91,10 +92,17 @@ test("13+ chat: profanity is masked and queued; links and phone numbers are refu
   assert.equal(inserted.length, 3);
 });
 
-test("13+ chat: a muted player cannot send", async () => {
+test("13+ chat: a muted player cannot send free text or presets; non-members cannot flood moderation queue", async () => {
   const { r, sent } = chatEnv({ age_band: "13plus", chat_mode: null }, { mutedNow: true });
   const res = await r["POST /v1/chat"]({}, { body: "hello" }, { id: 5 });
   assert.equal(res.status, 403);
   assert.equal(res.body.error, "chat_muted");
+  const presetRes = await r["POST /v1/chat"]({}, { body: "[[p:hello]]" }, { id: 5 });
+  assert.equal(presetRes.status, 403);
+  assert.equal(presetRes.body.error, "chat_muted");
   assert.equal(sent.length, 0);
+
+  const outsider = chatEnv({ age_band: "13plus", chat_mode: null }, { inAlliance: false });
+  assert.equal((await outsider.r["POST /v1/chat"]({}, { body: "https://evil.com" }, { id: 6 })).status, 409);
+  assert.equal(outsider.inserted.length, 0);
 });

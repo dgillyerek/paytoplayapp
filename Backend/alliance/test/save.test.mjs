@@ -33,8 +33,9 @@ test("merge: legacy singular quest shape", () => {
   assert.equal(m.quests["quest.chain.starter"].index, 3);
 });
 
-test("assertNoPii rejects email/name", () => {
+test("assertNoPii rejects email/name top-level and nested", () => {
   assert.equal(assertNoPii({ email: "a@b.c" }), "pii_forbidden");
+  assert.equal(assertNoPii({ schema: 1, campaign: { nested: { deviceId: "dev-123" } } }), "pii_forbidden");
   assert.equal(assertNoPii({ schema: 1, quests: {} }), null);
 });
 
@@ -90,4 +91,9 @@ test("clawback via onPurchaseRevoked is idempotent", async () => {
   assert.equal(b.duplicate, true);
   const g2 = await saves.get(player);
   assert.equal(g2.body.blob.campaign.wallet["res.hard"], 300);
+  // Stale client PUT with pre-refund balance (500) must not restore clawed-back currency via Math.max
+  const stalePut = await saves.put(player, { baseVersion: 1, blob: { schema: 1, campaign: { wallet: { "res.hard": 500 } } } });
+  assert.equal(stalePut.status, 200);
+  assert.equal(stalePut.body.merged, true);
+  assert.equal(stalePut.body.blob.campaign.wallet["res.hard"], 300);
 });

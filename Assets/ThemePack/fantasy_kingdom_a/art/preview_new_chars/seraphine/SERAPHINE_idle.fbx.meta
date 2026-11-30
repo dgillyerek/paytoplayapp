@@ -34,8 +34,8 @@ ModelImporter:
       name: idle
       takeName: Scene
       internalID: -623603649343465320
-      firstFrame: 1
-      lastFrame: 299
+      firstFrame: 3
+      lastFrame: 301
       wrapMode: 0
       orientationOffsetY: 0
       level: 0

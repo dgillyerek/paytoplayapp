@@ -73,6 +73,14 @@ namespace Survival.Unity
             }
         }
 
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused && _well != null)
+            {
+                Save();
+            }
+        }
+
         private void Save()
         {
             PlayerPrefs.SetString(WishingWell.PrefsKey, _well.Capture());

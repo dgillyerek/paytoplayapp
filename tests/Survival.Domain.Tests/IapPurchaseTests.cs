@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Survival.Domain.Alliance;
+using Survival.Domain.Campaign;
 using Survival.Domain.Clock;
+using Survival.Domain.Crusade;
 using Survival.Domain.Economy;
 using Survival.Domain.Iap;
 using Survival.Domain.Ids;
@@ -354,6 +356,33 @@ public sealed class IapStoreGrantTests
 
         Assert.True(hook.ApplyUnsolicitedPurchase(new PurchaseOutcome(true, hook.TempBuilderProduct!.ProductId, "", null, PurchaseOutcome.NoGrants, null, true)));
         Assert.True(hook.Timers.ExtraSlotActive);
+    }
+
+    [Fact]
+    public void Unsolicited_entitlements_open_the_track_the_banner_and_the_starter_pack()
+    {
+        var catalog = CampaignCatalog.Parse(File.ReadAllText(Path.Combine(TestPaths.CatalogDir, CampaignCatalog.FileName)));
+        var campaign = new CampaignSession(catalog, new Wallet(), new ManualClock(1000));
+        var crusade = new CrusadeBanner(new ManualClock(CrusadeBanner.SeasonEpoch));
+        var inbox = new EntitlementInbox();
+        inbox.Note(new PurchaseOutcome(true, "x", "", null, new Dictionary<string, int> { [SurvIds.ResHard] = 9 }));
+        inbox.Apply(campaign, crusade);
+        Assert.False(campaign.HasBought(SurvIds.OfferTrackPremium));
+        Assert.False(crusade.HasPremium);
+
+        inbox.Note(new PurchaseOutcome(true, "com.brightmoatstudios.kingdomdefense.track_premium", "", null, PurchaseOutcome.NoGrants, new[] { EntitlementInbox.TrackPremium }, true));
+        inbox.Note(new PurchaseOutcome(true, "com.brightmoatstudios.kingdomdefense.pass_season", "", null, PurchaseOutcome.NoGrants, new[] { EntitlementInbox.CrusadeRoyal }, true));
+        inbox.Note(new PurchaseOutcome(true, "com.brightmoatstudios.kingdomdefense.starter_pack", "", null, PurchaseOutcome.NoGrants, null, true));
+        inbox.Apply(campaign, null);
+        Assert.True(campaign.HasBought(SurvIds.OfferTrackPremium));
+        Assert.True(campaign.HasBought(SurvIds.OfferPowerStarter));
+        Assert.False(crusade.HasPremium);
+
+        inbox.Apply(campaign, crusade);
+        Assert.True(crusade.HasPremium);
+        inbox.Note(new PurchaseOutcome(true, "com.brightmoatstudios.kingdomdefense.track_royal", "", null, PurchaseOutcome.NoGrants, new[] { EntitlementInbox.TrackRoyal }, true));
+        inbox.Apply(campaign, crusade);
+        Assert.True(campaign.HasBought(SurvIds.OfferTrackRoyal));
     }
 }
 

@@ -121,6 +121,14 @@ namespace Survival.Unity
         private static int _phases;
         private readonly int _phase = _phases++;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            EveryNth.Clear();
+            HipsTurnCache.Clear();
+            _phases = 0;
+        }
+
         /// <summary>Sample the looping clips of the rig built under <paramref name="host"/> every <paramref name="frames"/>th frame (1 = every frame).</summary>
         public static void SetEvaluateEvery(Transform host, int frames)
         {
@@ -1068,6 +1076,11 @@ namespace Survival.Unity
 
         public void Dispose()
         {
+            if (_parent != null)
+            {
+                EveryNth.Remove(_parent);
+            }
+
             _attack?.Dispose();
             if (_graph.IsValid())
             {
@@ -1527,7 +1540,12 @@ namespace Survival.Unity
                 Debug.LogError(_spec.Name + " basecolor missing. " + _spec.BaseColorFile);
             }
 
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null)
+            {
+                shader = Shader.Find("Standard");
+            }
+
             foreach (var rend in root.GetComponentsInChildren<Renderer>(true))
             {
                 rend.enabled = true;
@@ -1554,6 +1572,7 @@ namespace Survival.Unity
                     {
                         mat = new Material(shader);
                         mat.name = _spec.Name;
+                        RigAssetCache.DestroyWith(root, mat);
                         shared[i] = mat;
                     }
 
@@ -1562,6 +1581,7 @@ namespace Survival.Unity
                     {
                         var next = new Material(shader);
                         next.name = string.IsNullOrEmpty(mat.name) ? _spec.Name : mat.name;
+                        RigAssetCache.DestroyWith(root, next);
                         mat = next;
                         shared[i] = mat;
                     }
@@ -1677,7 +1697,7 @@ namespace Survival.Unity
 
                 var packed = new Texture2D(source.width, source.height, TextureFormat.RGBA32, true, true);
                 packed.SetPixels(pixels);
-                packed.Apply(true, false);
+                packed.Apply(true, true);
                 packed.wrapMode = source.wrapMode;
                 packed.name = specName + "_metallicSmoothness";
                 return packed;

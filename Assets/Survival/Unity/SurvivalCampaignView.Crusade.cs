@@ -67,6 +67,7 @@ namespace Survival.Unity
             }
 
             _crusade.Changed += SaveCrusade;
+            ApplyLiveEntitlements();
             RailButton(2, CrusadeRailName, "\u2694", S("crusade.rail", "CRUSADE"), new Color(0.20f, 0.30f, 0.66f, 1f), OpenCrusade, out var badge, out var count);
             _crusadeBadge = badge;
             _crusadeBadgeCount = count;
@@ -154,8 +155,7 @@ namespace Survival.Unity
             explain.raycastTarget = false;
             HookSkin.Fit(explain, 10, 16);
             HookSkin.Box(explain.rectTransform, 0.17f, 0.04f, 0.95f, 0.56f);
-            var sandbox = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Sandbox", S("store.sandbox", "SANDBOX \u00b7 no real charge"), 14, TextAnchor.MiddleCenter, Warn), 1.2f);
-            HookSkin.Box(sandbox.rectTransform, 0f, 0.772f, 1f, 0.79f);
+            ShowSandboxBanner(panel, 0f, 0.772f, 1f, 0.79f, 14);
             BalanceBar.Inside(panel, Campaign.Wallet, CrusadeBalanceIds, 0.05f, 0.722f, 0.95f, 0.77f);
 
             // Season XP: tier crest, a chunky bar, and where XP comes from.

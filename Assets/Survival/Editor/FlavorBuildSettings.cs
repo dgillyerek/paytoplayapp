@@ -157,6 +157,11 @@ namespace Survival.Editor
         [MenuItem("Survival/Locked Battle (heroes vs villains, Game view 1080x1920)")]
         public static void OpenLockedBattleDemo()
         {
+            if (!UnityEditor.SceneManagement.EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                return;
+            }
+
             // Single mode closes every other loaded scene, so Game view only shows the roster fighters.
             UnityEditor.SceneManagement.EditorSceneManager.OpenScene(
                 BattleLocked,
@@ -184,10 +189,16 @@ namespace Survival.Editor
         private static void EnsureInBuild(string path)
         {
             var scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            foreach (var s in scenes)
+            for (var i = 0; i < scenes.Count; i++)
             {
-                if (s.path == path)
+                if (scenes[i].path == path)
                 {
+                    if (!scenes[i].enabled)
+                    {
+                        scenes[i].enabled = true;
+                        EditorBuildSettings.scenes = scenes.ToArray();
+                    }
+
                     return;
                 }
             }

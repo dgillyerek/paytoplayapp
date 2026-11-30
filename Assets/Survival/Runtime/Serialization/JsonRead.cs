@@ -29,10 +29,46 @@ namespace Survival.Domain.Serialization
             return node;
         }
 
+        public static string Quote(string? value)
+        {
+            var sb = new StringBuilder("\"");
+            if (value != null)
+            {
+                foreach (var c in value)
+                {
+                    switch (c)
+                    {
+                        case '"': sb.Append("\\\""); break;
+                        case '\\': sb.Append("\\\\"); break;
+                        case '\b': sb.Append("\\b"); break;
+                        case '\f': sb.Append("\\f"); break;
+                        case '\n': sb.Append("\\n"); break;
+                        case '\r': sb.Append("\\r"); break;
+                        case '\t': sb.Append("\\t"); break;
+                        default:
+                            if (c < 0x20)
+                            {
+                                sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                            }
+                            else
+                            {
+                                sb.Append(c);
+                            }
+
+                            break;
+                    }
+                }
+            }
+
+            return sb.Append('"').ToString();
+        }
+
         private sealed class Parser
         {
+            private const int MaxDepth = 64;
             private readonly string _text;
             private int _i;
+            private int _depth;
 
             public Parser(string text)
             {
@@ -69,61 +105,85 @@ namespace Survival.Domain.Serialization
 
             private JsonNode ParseObject()
             {
-                Expect('{');
-                var obj = new JsonNode.Obj();
-                SkipWs();
-                if (Try('}'))
+                if (++_depth > MaxDepth)
                 {
-                    return obj;
+                    throw Error("JSON nesting depth exceeded.");
                 }
 
-                while (true)
+                try
                 {
-                    SkipWs();
-                    if (Eof || _text[_i] != '"')
-                    {
-                        throw Error("Expected object key.");
-                    }
-
-                    var key = ParseString();
-                    SkipWs();
-                    Expect(':');
-                    var value = ParseValue();
-                    if (!obj.Fields.TryAdd(key, value))
-                    {
-                        throw Error($"Duplicate key '{key}'.");
-                    }
-
+                    Expect('{');
+                    var obj = new JsonNode.Obj();
                     SkipWs();
                     if (Try('}'))
                     {
                         return obj;
                     }
 
-                    Expect(',');
+                    while (true)
+                    {
+                        SkipWs();
+                        if (Eof || _text[_i] != '"')
+                        {
+                            throw Error("Expected object key.");
+                        }
+
+                        var key = ParseString();
+                        SkipWs();
+                        Expect(':');
+                        var value = ParseValue();
+                        if (!obj.Fields.TryAdd(key, value))
+                        {
+                            throw Error($"Duplicate key '{key}'.");
+                        }
+
+                        SkipWs();
+                        if (Try('}'))
+                        {
+                            return obj;
+                        }
+
+                        Expect(',');
+                    }
+                }
+                finally
+                {
+                    _depth--;
                 }
             }
 
             private JsonNode ParseArray()
             {
-                Expect('[');
-                var arr = new JsonNode.Arr();
-                SkipWs();
-                if (Try(']'))
+                if (++_depth > MaxDepth)
                 {
-                    return arr;
+                    throw Error("JSON nesting depth exceeded.");
                 }
 
-                while (true)
+                try
                 {
-                    arr.Items.Add(ParseValue());
+                    Expect('[');
+                    var arr = new JsonNode.Arr();
                     SkipWs();
                     if (Try(']'))
                     {
                         return arr;
                     }
 
-                    Expect(',');
+                    while (true)
+                    {
+                        arr.Items.Add(ParseValue());
+                        SkipWs();
+                        if (Try(']'))
+                        {
+                            return arr;
+                        }
+
+                        Expect(',');
+                    }
+                }
+                finally
+                {
+                    _depth--;
                 }
             }
 
@@ -256,7 +316,8 @@ namespace Survival.Domain.Serialization
                 }
 
                 var slice = _text.Substring(start, _i - start);
-                if (!double.TryParse(slice, NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
+                if (!double.TryParse(slice, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+                    || double.IsNaN(value) || double.IsInfinity(value))
                 {
                     throw Error($"Invalid number '{slice}'.");
                 }
@@ -364,12 +425,14 @@ namespace Survival.Domain.Serialization
 
             public int AsInt()
             {
-                if (Math.Abs(Value - Math.Round(Value)) > 1e-9)
+                if (double.IsNaN(Value) || double.IsInfinity(Value)
+                    || Value < int.MinValue || Value > int.MaxValue
+                    || Math.Abs(Value - Math.Round(Value)) > 1e-9)
                 {
                     throw new FormatException($"Expected integer, got {Value}.");
                 }
 
-                return Convert.ToInt32(Value);
+                return (int)Math.Round(Value);
             }
         }
 

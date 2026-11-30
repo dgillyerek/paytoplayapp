@@ -1,13 +1,15 @@
 {
   "schema_version": 1,
-  "_doc": "Guild free-text chat filter (13+ chat). Used by the client (Survival.Domain.Kids.ChatFilter, display) and the server (Backend/alliance/src/moderation.mjs, authoritative on send). Words are matched as whole words after lower-casing, simple leetspeak folding (0>o 1>i 3>e 4>a 5>s 7>t @>a $>s) and repeated-letter collapsing, then masked with '*'. Every masked or refused message is copied to the server moderation queue (chat_reports, source='filter'). DEREK / MODERATION OWNER: replace or extend this starter list with a vetted multilingual list (English, Filipino/Tagalog, French for Quebec) or a vendor before launch.",
+  "_doc": "Guild free-text chat filter (13+ chat). Used by the client (Survival.Domain.Kids.ChatFilter, display) and the server (Backend/alliance/src/moderation.mjs, authoritative on send). Words are matched as whole words after lower-casing, simple leetspeak folding (0>o 1>i 3>e 4>a 5>s 7>t @>a $>s) and repeated-letter collapsing, then masked with '*'. Every masked or refused message is copied to the server moderation queue (chat_reports, source='filter'). The list covers everyday English, Filipino and Quebec French. A vendor list can still replace it; the reviewer page is GET /mod on the alliance function.",
   "block_links": true,
   "block_contact_info": true,
   "words": [
     "fuck", "fucker", "fucking", "motherfucker", "shit", "bullshit", "bitch", "cunt", "asshole", "arsehole",
     "dick", "dickhead", "cock", "pussy", "bastard", "slut", "whore", "wanker", "twat", "prick",
     "fag", "faggot", "nigger", "nigga", "retard", "kys", "rape", "rapist",
-    "putangina", "puta", "gago", "tangina", "bobo", "ulol", "tarantado", "pakyu",
-    "merde", "putain", "connard", "salope", "tabarnak"
+    "ass", "arse", "bollocks", "bugger", "shithead", "jackass", "jizz", "piss", "porn", "tits", "tit", "wank",
+    "fuk", "fuq", "fck", "phuk", "phuck", "sht", "btch", "biatch", "nazis", "nazi", "pedo", "penis",
+    "putangina", "puta", "gago", "tangina", "bobo", "ulol", "tarantado", "pakyu", "kupal", "kantot", "burat", "tamod", "titi", "pokpok", "punyeta", "leche", "lecheng", "hindot", "jakol", "bilat",
+    "merde", "putain", "connard", "salope", "tabarnak", "tabernacle", "calisse", "calice", "câlice", "câlisse", "ostie", "osti", "criss", "crisse", "sacrament", "viarge", "calvaire", "ciboire", "esti", "marde", "enculé", "encule", "nique", "tapette", "chier"
   ]
 }

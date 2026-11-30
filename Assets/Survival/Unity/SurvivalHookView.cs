@@ -1400,6 +1400,19 @@ namespace Survival.Unity
             Finished(card, level, wasBuild);
         }
 
+        /// <summary>The "no real charge" line. Drawn only while the purchase service is the free sandbox.</summary>
+        private Text? ShowSandboxBanner(RectTransform panel, float x0, float y0, float x1, float y1, int font)
+        {
+            if (_hook?.Store.Purchases.IsSandbox != true)
+            {
+                return null;
+            }
+
+            var sandbox = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Sandbox", S("store.sandbox", "SANDBOX \u00b7 no real charge"), font, TextAnchor.MiddleCenter, Warn), 1.5f);
+            HookSkin.Box(sandbox.rectTransform, x0, y0, x1, y1);
+            return sandbox;
+        }
+
         private void OpenShop()
         {
             if (_hook == null)
@@ -1427,8 +1440,7 @@ namespace Survival.Unity
             HookSkin.Box(balanceIcon.rectTransform, 0.02f, -0.2f, 0.22f, 1.2f);
             var balance = HookSkin.Outlined(SurvivalVisuals.Text(balanceChip.transform, "Balance", "", 22, TextAnchor.MiddleCenter, ResColor(SurvIds.ResHard)), 1.5f);
             HookSkin.Box(balance.rectTransform, 0.20f, 0f, 0.98f, 1f);
-            var sandbox = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Sandbox", S("store.sandbox", "SANDBOX \u00b7 no real charge"), 15, TextAnchor.MiddleCenter, Warn), 1.5f);
-            HookSkin.Box(sandbox.rectTransform, 0f, 0.82f, 1f, 0.85f);
+            ShowSandboxBanner(panel, 0f, 0.82f, 1f, 0.85f, 15);
 
             var refreshers = new List<Action>();
             var rows = store.Offers.Count;
@@ -2225,6 +2237,7 @@ namespace Survival.Unity
             FireDebug(gift, skip, reset);
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         private void OnGUI()
         {
             if (!DebugAllowed)
@@ -2240,6 +2253,7 @@ namespace Survival.Unity
 
             FireDebug(ev.keyCode == KeyCode.G, ev.keyCode == KeyCode.T, ev.keyCode == KeyCode.R);
         }
+#endif
 
         private void FireDebug(bool gift, bool skip, bool reset = false)
         {

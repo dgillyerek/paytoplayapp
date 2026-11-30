@@ -103,7 +103,7 @@ namespace Survival.Domain.Crusade
         public bool RollSeason()
         {
             var now = CurrentSeason;
-            if (now == Season)
+            if (now <= Season)
             {
                 return false;
             }

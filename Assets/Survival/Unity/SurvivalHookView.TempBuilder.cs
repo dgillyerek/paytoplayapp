@@ -45,13 +45,15 @@ namespace Survival.Unity
             var buyText = SheetButton(panel, "Buy", HookArtKeys.ButtonGold, SurvivalVisuals.MineFill, 0.12f, 0.49f, 0.88f, 0.61f, 28, out var buy);
             buyText.text = Fmt("builder.temp.buy", "Hire for 12h  \u00b7  {0}", price);
             buyText.color = HookSkin.Cream; // never dark text on gold
-            var sandbox = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Sandbox", S("store.sandbox", "SANDBOX \u00b7 no real charge"), 15, TextAnchor.MiddleCenter, Warn), 1.5f);
-            HookSkin.Box(sandbox.rectTransform, 0f, 0.44f, 1f, 0.485f);
+            var sandbox = ShowSandboxBanner(panel, 0f, 0.44f, 1f, 0.485f, 15);
             if (!Survival.Domain.Kids.NoPressure.ShowTimedOrPromptedSku(KidSafety.Policy))
             {
                 // Child mode: no "hire for $1.99" pop-up offer when blocked; the sheet just shows the busy builders.
                 buy.gameObject.SetActive(false);
-                sandbox.gameObject.SetActive(false);
+                if (sandbox != null)
+                {
+                    sandbox.gameObject.SetActive(false);
+                }
             }
 
             var closeText = SheetButton(panel, "Close", HookArtKeys.ButtonRed, SurvivalVisuals.PanelSoft, 0.33f, 0.03f, 0.67f, 0.115f, 20, out var close);

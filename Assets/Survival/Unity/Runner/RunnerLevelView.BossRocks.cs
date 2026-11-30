@@ -24,6 +24,7 @@ namespace Survival.Unity
         private Transform? _rockStone;
         private readonly Transform?[] _pebbles = new Transform?[RockPebbles];
         private readonly Vector3[] _pebbleVel = new Vector3[RockPebbles];
+        private readonly System.Collections.Generic.List<Object> _rockAssets = new();
         private RunnerRig? _rockRig;
         private Vector3 _rockFrom;
         private Vector3 _rockTo;
@@ -48,12 +49,32 @@ namespace Survival.Unity
                 return;
             }
 
-            var mat = BossRockMesh.Material(LitMat(new Color(0.5f, 0.47f, 0.43f, 1f)));
-            _rockStone = RockPiece(parent, "BossRock", BossRockMesh.Build(7, RockSize), mat);
+            var mat = BossRockMesh.Material(LitMat(new Color(0.5f, 0.47f, 0.43f, 1f)), out var albedo, out var normal);
+            var stoneMesh = BossRockMesh.Build(7, RockSize);
+            _rockAssets.Add(mat);
+            _rockAssets.Add(albedo);
+            _rockAssets.Add(normal);
+            _rockAssets.Add(stoneMesh);
+            _rockStone = RockPiece(parent, "BossRock", stoneMesh, mat);
             for (var i = 0; i < RockPebbles; i++)
             {
-                _pebbles[i] = RockPiece(parent, "BossRockPebble" + i, BossRockMesh.Build(100 + i, 0.09f + (0.03f * (i % 3)), false), mat);
+                var pebbleMesh = BossRockMesh.Build(100 + i, 0.09f + (0.03f * (i % 3)), false);
+                _rockAssets.Add(pebbleMesh);
+                _pebbles[i] = RockPiece(parent, "BossRockPebble" + i, pebbleMesh, mat);
             }
+        }
+
+        private void DestroyRockAssets()
+        {
+            for (var i = 0; i < _rockAssets.Count; i++)
+            {
+                if (_rockAssets[i] != null)
+                {
+                    Destroy(_rockAssets[i]);
+                }
+            }
+
+            _rockAssets.Clear();
         }
 
         private static Transform RockPiece(Transform parent, string name, Mesh mesh, Material mat)

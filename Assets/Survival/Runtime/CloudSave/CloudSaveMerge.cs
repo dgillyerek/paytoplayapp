@@ -412,31 +412,7 @@ namespace Survival.Domain.CloudSave
         private static bool Bool(JsonNode.Obj? o, string key) =>
             o != null && o.Fields.TryGetValue(key, out var n) && n is JsonNode.Bool b && b.Value;
 
-        private static string Q(string s)
-        {
-            var sb = new StringBuilder("\"");
-            foreach (var c in s ?? "")
-            {
-                switch (c)
-                {
-                    case '"': sb.Append("\\\""); break;
-                    case '\\': sb.Append("\\\\"); break;
-                    default:
-                        if (c < 0x20)
-                        {
-                            sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
-                        }
-                        else
-                        {
-                            sb.Append(c);
-                        }
-
-                        break;
-                }
-            }
-
-            return sb.Append('"').ToString();
-        }
+        private static string Q(string s) => JsonRead.Quote(s);
     }
 
     internal static class JsonWrite
@@ -486,30 +462,6 @@ namespace Survival.Domain.CloudSave
             return sb.Append(']').ToString();
         }
 
-        private static string Q(string s)
-        {
-            var sb = new StringBuilder("\"");
-            foreach (var c in s ?? "")
-            {
-                switch (c)
-                {
-                    case '"': sb.Append("\\\""); break;
-                    case '\\': sb.Append("\\\\"); break;
-                    default:
-                        if (c < 0x20)
-                        {
-                            sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
-                        }
-                        else
-                        {
-                            sb.Append(c);
-                        }
-
-                        break;
-                }
-            }
-
-            return sb.Append('"').ToString();
-        }
+        private static string Q(string s) => JsonRead.Quote(s);
     }
 }

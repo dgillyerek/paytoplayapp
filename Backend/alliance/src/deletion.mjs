@@ -18,7 +18,7 @@ export const DELETE_STEPS = [
   ["DELETE FROM help_requests WHERE player_id=$1"],
   ["DELETE FROM alliance_gifts WHERE recipient_id=$1"],
   ["DELETE FROM chat_reports WHERE reporter_id=$1"],
-  ["UPDATE chat_reports SET reported_player_id=NULL, body_snapshot='[deleted]' WHERE reported_player_id=$1"],
+  ["UPDATE chat_reports SET reported_player_id=NULL, body_snapshot='[deleted]', reviewer_note=NULL WHERE reported_player_id=$1"],
   ["DELETE FROM chat_blocks WHERE blocker_id=$1 OR blocked_id=$1"],
   ["DELETE FROM player_entitlements WHERE player_id=$1"],
   ["DELETE FROM save_clawbacks WHERE player_id=$1"],
@@ -27,14 +27,16 @@ export const DELETE_STEPS = [
 ];
 
 const SCRUB = `UPDATE players SET device_hash=$2, token_hash=$3, display_name='Deleted', power=0, hero_power=0, placed=false,
-  stock='{}'::jsonb, age_band='unknown', chat_mode=NULL, deleted_at=now() WHERE id=$1`;
+  castle_x=0, castle_y=0, troops=0, troops_seeded=false, stock='{}'::jsonb, age_band='unknown', chat_mode=NULL,
+  cloud_save_consent_at=NULL, chat_muted_until=NULL, deleted_at=now() WHERE id=$1`;
 
 /** Leave the alliance like POST /v1/alliances/leave: hand leadership on, or drop the alliance when it empties. */
 async function leave(c, pid) {
   const m = (await c.query("SELECT alliance_id, role FROM alliance_members WHERE player_id=$1", [pid])).rows[0];
   if (!m) return;
+  await c.query("SELECT id FROM alliances WHERE id=$1 FOR UPDATE", [m.alliance_id]);
   await c.query("DELETE FROM alliance_members WHERE player_id=$1", [pid]);
-  const next = (await c.query("SELECT player_id FROM alliance_members WHERE alliance_id=$1 ORDER BY role DESC, joined_at LIMIT 1", [m.alliance_id])).rows[0];
+  const next = (await c.query("SELECT player_id FROM alliance_members WHERE alliance_id=$1 ORDER BY role DESC, joined_at LIMIT 1 FOR UPDATE", [m.alliance_id])).rows[0];
   if (!next) await c.query("DELETE FROM alliances WHERE id=$1", [m.alliance_id]);
   else if (m.role === 5) { await c.query("UPDATE alliance_members SET role=5 WHERE player_id=$1", [next.player_id]); await c.query("UPDATE alliances SET leader_id=$2 WHERE id=$1", [m.alliance_id, next.player_id]); }
 }
@@ -48,7 +50,7 @@ export async function deletePlayer(pool, pid, rand = () => crypto.randomBytes(24
     await c.query(SCRUB, [pid, "deleted:" + rand(), "deleted:" + rand()]);
     await c.query("COMMIT");
     return true;
-  } catch (e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
+  } catch (e) { await c.query("ROLLBACK").catch(() => {}); throw e; } finally { c.release(); }
 }
 
 export function deletionRoutes({ pool, err, json, limited }) {

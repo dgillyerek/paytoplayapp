@@ -7,17 +7,34 @@ export const MAX_BLOB_BYTES = 200_000;
 /** Monotonic int fields under campaign: take max. */
 const CAMPAIGN_MAX_INT = ["wins", "battles", "bounty", "runner_unlocked"];
 /** Array-of-string fields: union. */
-const CAMPAIGN_UNION = ["cleared", "bought_once"];
+const CAMPAIGN_UNION = ["cleared", "bought_once", "track_claimed", "chapter_chests"];
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const PII_KEYS = new Set(["email", "name", "display_name", "displayName", "birthDate", "birth_date", "adId", "advertisingId", "deviceId", "phone"]);
 
 function isPlain(o) {
   return o != null && typeof o === "object" && !Array.isArray(o);
 }
 
-/** Reject blobs that look like they carry PII (defense in depth; client also must not send these). */
-export function assertNoPii(blob) {
-  if (!isPlain(blob)) return "bad_blob";
-  for (const k of ["email", "name", "display_name", "displayName", "birthDate", "birth_date", "adId", "advertisingId", "deviceId", "phone"]) {
-    if (k in blob) return "pii_forbidden";
+/** Reject blobs that look like they carry PII anywhere in the tree (defense in depth; client also must not send these). */
+export function assertNoPii(blob, depth = 0) {
+  if (depth === 0 && !isPlain(blob)) return "bad_blob";
+  if (depth > 16) return "bad_blob";
+  if (Array.isArray(blob)) {
+    for (const item of blob) {
+      if (item && typeof item === "object") {
+        const hit = assertNoPii(item, depth + 1);
+        if (hit) return hit;
+      }
+    }
+    return null;
+  }
+  if (!isPlain(blob)) return null;
+  for (const [k, v] of Object.entries(blob)) {
+    if (PII_KEYS.has(k)) return "pii_forbidden";
+    if (v && typeof v === "object") {
+      const hit = assertNoPii(v, depth + 1);
+      if (hit) return hit;
+    }
   }
   return null;
 }
@@ -43,14 +60,15 @@ function unionStr(a, b) {
 
 /** Merge wallet / resource maps: max per key (monotonic progress). */
 export function mergeWallet(a, b) {
-  const out = {};
+  const out = Object.create(null);
   for (const src of [a, b]) {
     if (!isPlain(src)) continue;
     for (const [k, v] of Object.entries(src)) {
+      if (UNSAFE_KEYS.has(k)) continue;
       if (typeof v === "number" && Number.isFinite(v) && v >= 0) out[k] = maxNum(out[k], Math.floor(v)) ?? Math.floor(v);
     }
   }
-  return out;
+  return { ...out };
 }
 
 function mergeCampaign(a, b) {
@@ -187,12 +205,31 @@ function mergeFtue(a, b) {
 export function mergeBlobs(server, incoming) {
   const s = isPlain(server) ? server : {};
   const i = isPlain(incoming) ? incoming : {};
+  // Preserve server-side refund clawbacks: if server clawed back more currency than the incoming client knew about,
+  // deduct the unapplied clawback delta from incoming's wallet before Math.max so stale PUTs cannot restore refunds.
+  const serverClaw = isPlain(s.clawedBack) ? s.clawedBack : {};
+  const incomingClaw = isPlain(i.clawedBack) ? i.clawedBack : {};
+  let incomingCampaign = i.campaign;
+  if (isPlain(i.campaign?.wallet) && Object.keys(serverClaw).length) {
+    const adjustedWallet = { ...i.campaign.wallet };
+    for (const [k, sAmt] of Object.entries(serverClaw)) {
+      if (UNSAFE_KEYS.has(k) || typeof sAmt !== "number" || sAmt <= 0) continue;
+      const iAmt = typeof incomingClaw[k] === "number" && incomingClaw[k] > 0 ? incomingClaw[k] : 0;
+      const delta = Math.floor(sAmt) - Math.floor(iAmt);
+      if (delta > 0 && typeof adjustedWallet[k] === "number" && Number.isFinite(adjustedWallet[k])) {
+        adjustedWallet[k] = Math.max(0, Math.floor(adjustedWallet[k]) - delta);
+      }
+    }
+    incomingCampaign = { ...i.campaign, wallet: adjustedWallet };
+  }
   const out = {
     schema: SAVE_SCHEMA,
     savedAt: maxNum(s.savedAt, i.savedAt) ?? Date.now() / 1000,
-    campaign: mergeCampaign(s.campaign, i.campaign),
+    campaign: mergeCampaign(s.campaign, incomingCampaign),
     village: mergeVillage(s.village, i.village),
   };
+  const mergedClaw = mergeWallet(serverClaw, incomingClaw);
+  if (Object.keys(mergedClaw).length) out.clawedBack = mergedClaw;
   const q = mergeQuests(s.quests || s.quest, i.quests || i.quest);
   if (q) out.quests = q;
   const w = mergeWorld(s.world, i.world);
@@ -206,22 +243,27 @@ export function mergeBlobs(server, incoming) {
   for (const src of [s.grantLedger, i.grantLedger]) {
     if (!isPlain(src)) continue;
     for (const [pid, grants] of Object.entries(src)) {
+      if (UNSAFE_KEYS.has(pid)) continue;
       if (isPlain(grants)) out.grantLedger[pid] = { ...(out.grantLedger[pid] || {}), ...grants };
     }
   }
   return out;
 }
 
-/** Subtract wallet grants from a blob (refund clawback). Mutates a copy; floors at 0. */
+/** Subtract wallet grants from a blob (refund clawback). Mutates a copy; floors at 0 and records clawedBack totals. */
 export function clawbackBlob(blob, grants) {
   const out = isPlain(blob) ? structuredClone(blob) : { schema: SAVE_SCHEMA };
   if (!isPlain(grants)) return out;
   if (!isPlain(out.campaign)) out.campaign = {};
   if (!isPlain(out.campaign.wallet)) out.campaign.wallet = {};
+  if (!isPlain(out.clawedBack)) out.clawedBack = {};
   for (const [k, v] of Object.entries(grants)) {
+    if (UNSAFE_KEYS.has(k)) continue;
     if (typeof v !== "number" || !Number.isFinite(v) || v <= 0) continue;
+    const amt = Math.floor(v);
     const cur = typeof out.campaign.wallet[k] === "number" ? out.campaign.wallet[k] : 0;
-    out.campaign.wallet[k] = Math.max(0, Math.floor(cur) - Math.floor(v));
+    out.campaign.wallet[k] = Math.max(0, Math.floor(cur) - amt);
+    out.clawedBack[k] = (typeof out.clawedBack[k] === "number" ? Math.floor(out.clawedBack[k]) : 0) + amt;
   }
   out.savedAt = Date.now() / 1000;
   return out;
@@ -235,13 +277,15 @@ export function createSave({ repo, ageBandOf, log = console, audience = "familie
   const reply = (status, body) => ({ status, body });
 
   async function get(player) {
+    const band = await ageBandOf(player);
+    if (audience === "teen_plus" && band === "under13") return reply(403, { error: "audience_13plus_only" });
     const row = await repo.get(player.id);
     const consentAt = await repo.getConsent(player.id);
     return reply(200, {
       version: row?.version ?? 0,
       blob: row?.blob ?? null,
       consentAt: consentAt || null,
-      ageBand: await ageBandOf(player),
+      ageBand: band,
     });
   }
 
@@ -269,7 +313,22 @@ export function createSave({ repo, ageBandOf, log = console, audience = "familie
     if (baseVersion == null) return reply(400, { error: "bad_request" });
 
     const normalized = { ...blob, schema: SAVE_SCHEMA };
-    const result = await repo.put(player.id, baseVersion, normalized, mergeBlobs);
+    const boundedMerge = (server, incoming) => {
+      const merged = mergeBlobs(server, incoming);
+      if (blobBytes(merged) > MAX_BLOB_BYTES) {
+        const e = new Error("too_large");
+        e.code = "too_large";
+        throw e;
+      }
+      return merged;
+    };
+    let result;
+    try {
+      result = await repo.put(player.id, baseVersion, normalized, boundedMerge);
+    } catch (e) {
+      if (e?.code === "too_large") return reply(413, { error: "too_large" });
+      throw e;
+    }
     return reply(200, {
       version: result.version,
       blob: result.blob,

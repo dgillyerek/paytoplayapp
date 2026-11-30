@@ -19,7 +19,7 @@ namespace Survival.Domain.Energy
         {
             if (amount > 0)
             {
-                Current += amount;
+                Current = (int)Math.Min(int.MaxValue, (long)Current + amount);
             }
 
             return Current;

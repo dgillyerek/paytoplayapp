@@ -164,7 +164,8 @@ namespace Survival.Domain.Session
         /// <summary>
         /// A server-verified purchase that arrived with no buy call waiting (approved deferred payment, or a re-delivery
         /// after a crash): credit the server's wallet grants, and hire the temporary builder when that was the product.
-        /// Track / crusade unlocks restore from the server's entitlements instead. False when unverified.
+        /// Track, crusade and starter-pack unlocks are recorded on <see cref="SurvivalSession.Entitlements"/> and applied
+        /// when the campaign view is up. False when unverified.
         /// </summary>
         public bool ApplyUnsolicitedPurchase(PurchaseOutcome outcome)
         {

@@ -49,20 +49,6 @@ namespace Survival.Domain.CloudSave
             }
         }
 
-        private static string Q(string s)
-        {
-            var sb = new StringBuilder("\"");
-            foreach (var c in s ?? "")
-            {
-                if (c is '"' or '\\')
-                {
-                    sb.Append('\\');
-                }
-
-                sb.Append(c);
-            }
-
-            return sb.Append('"').ToString();
-        }
+        private static string Q(string s) => JsonRead.Quote(s);
     }
 }

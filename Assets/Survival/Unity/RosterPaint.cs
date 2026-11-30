@@ -64,6 +64,7 @@ namespace Survival.Unity
                 if (slots == null || slots.Length == 0)
                 {
                     var made = MakeMaterial(shader, null, looseAlbedo, looseNormal, packed, preferEmbeddedBaseAndNormal, out var baseSource, out var normalSource);
+                    RigAssetCache.DestroyWith(root, made);
                     rend.sharedMaterial = made;
                     LogSlot(label, shader, made, baseSource, normalSource, looseAlbedo, looseNormal, packed);
                     painted++;
@@ -81,6 +82,7 @@ namespace Survival.Unity
                         preferEmbeddedBaseAndNormal,
                         out var baseSource,
                         out var normalSource);
+                    RigAssetCache.DestroyWith(root, slots[i]);
                     LogSlot(label, shader, slots[i], baseSource, normalSource, looseAlbedo, looseNormal, packed);
                     painted++;
                 }

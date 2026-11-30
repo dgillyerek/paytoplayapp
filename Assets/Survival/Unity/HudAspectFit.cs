@@ -35,6 +35,8 @@ namespace Survival.Unity
         }
 
         private readonly Dictionary<RectTransform, Fitted> _fitted = new Dictionary<RectTransform, Fitted>();
+        private readonly HashSet<RectTransform> _ignored = new HashSet<RectTransform>();
+        private readonly HashSet<RectTransform> _checked = new HashSet<RectTransform>();
         private readonly List<RectTransform> _gone = new List<RectTransform>();
         private CanvasScaler? _scaler;
         private RectTransform? _root;
@@ -43,6 +45,7 @@ namespace Survival.Unity
         private float _share = 1f;
         private Rect _safeN = new Rect(0f, 0f, 1f, 1f);
         private bool _remap;
+        private float _nextSweep;
 
         /// <summary>The authored 9:16 frame's height in this canvas's units (the canvas height at 9:16 or wider).</summary>
         public static float FrameHeight(RectTransform canvas)
@@ -91,16 +94,35 @@ namespace Survival.Unity
             }
 
             Walk(_root, 0, changed);
-            Sweep();
+            if (Time.unscaledTime >= _nextSweep)
+            {
+                _nextSweep = Time.unscaledTime + 1f;
+                Sweep();
+            }
         }
 
         private void Walk(RectTransform parent, int depth, bool changed)
         {
             for (var i = 0; i < parent.childCount; i++)
             {
-                if (!(parent.GetChild(i) is RectTransform rt) || rt.GetComponent<HudFitIgnore>() != null)
+                if (!(parent.GetChild(i) is RectTransform rt))
                 {
                     continue;
+                }
+
+                if (_ignored.Contains(rt))
+                {
+                    continue;
+                }
+
+                if (!_checked.Contains(rt))
+                {
+                    _checked.Add(rt);
+                    if (rt.GetComponent<HudFitIgnore>() != null)
+                    {
+                        _ignored.Add(rt);
+                        continue;
+                    }
                 }
 
                 if (_fitted.TryGetValue(rt, out var f))
@@ -173,6 +195,9 @@ namespace Survival.Unity
             {
                 _fitted.Remove(rt);
             }
+
+            _ignored.RemoveWhere(r => r == null);
+            _checked.RemoveWhere(r => r == null);
         }
 
         private static bool FullScreen(Vector2 min, Vector2 max) =>

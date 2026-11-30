@@ -76,6 +76,43 @@ namespace Survival.Unity
             return made;
         }
 
+        /// <summary>Destroys a runtime-allocated native Unity asset (Material, Mesh, Texture2D) when <paramref name="owner"/> is destroyed.</summary>
+        public static void DestroyWith(GameObject? owner, Object? asset)
+        {
+            if (owner == null || asset == null)
+            {
+                return;
+            }
+
+            var cleaner = owner.GetComponent<OwnedAssetCleaner>();
+            if (cleaner == null)
+            {
+                cleaner = owner.AddComponent<OwnedAssetCleaner>();
+            }
+
+            cleaner.Track(asset);
+        }
+
+        private sealed class OwnedAssetCleaner : MonoBehaviour
+        {
+            private readonly List<Object> _assets = new List<Object>();
+
+            public void Track(Object asset) => _assets.Add(asset);
+
+            private void OnDestroy()
+            {
+                for (var i = 0; i < _assets.Count; i++)
+                {
+                    if (_assets[i] != null)
+                    {
+                        Destroy(_assets[i]);
+                    }
+                }
+
+                _assets.Clear();
+            }
+        }
+
         private static bool Alive(Object[] all)
         {
             for (var i = 0; i < all.Length; i++)

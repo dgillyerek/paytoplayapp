@@ -28,26 +28,64 @@ namespace Survival.Unity
             var half = arenaRadius + BattleArena.PropRingMetres + ApronMetres;
             var root = new GameObject("BattleArena").transform;
             root.SetParent(parent, false);
+            var cleanup = root.gameObject.AddComponent<ArenaAssetCleanup>();
 
             var ground = new GameObject("ArenaGround", typeof(MeshFilter), typeof(MeshRenderer));
             ground.transform.SetParent(root, false);
-            ground.GetComponent<MeshFilter>().sharedMesh = GroundMesh(half, arenaRadius);
+            var groundMesh = GroundMesh(half, arenaRadius);
+            var groundTex = BakeGround(half, arenaRadius);
+            var groundMat = LockedBattleGround.Lit(groundTex, new Color(0.39f, 0.41f, 0.20f, 1f), false);
+            ground.GetComponent<MeshFilter>().sharedMesh = groundMesh;
             var gr = ground.GetComponent<MeshRenderer>();
-            gr.sharedMaterial = LockedBattleGround.Lit(BakeGround(half, arenaRadius), new Color(0.39f, 0.41f, 0.20f, 1f), false);
+            gr.sharedMaterial = groundMat;
             gr.shadowCastingMode = ShadowCastingMode.Off;
 
             var props = new GameObject("ArenaProps", typeof(MeshFilter), typeof(MeshRenderer));
             props.transform.SetParent(root, false);
-            props.GetComponent<MeshFilter>().sharedMesh = PropsMesh(arenaRadius);
+            var propsMesh = PropsMesh(arenaRadius);
+            var paletteTex = PaletteTexture();
+            var propsMat = LockedBattleGround.Lit(paletteTex, Color.grey, false);
+            props.GetComponent<MeshFilter>().sharedMesh = propsMesh;
             var pr = props.GetComponent<MeshRenderer>();
-            pr.sharedMaterial = LockedBattleGround.Lit(PaletteTexture(), Color.grey, false);
+            pr.sharedMaterial = propsMat;
             pr.shadowCastingMode = ShadowCastingMode.Off;
+
+            cleanup.Track(groundMesh, groundTex, groundMat, propsMesh, paletteTex, propsMat);
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = LockedBattleGround.Horizon;
             RenderSettings.fogStartDistance = BattleLight.FogStartMetres(arenaRadius);
             RenderSettings.fogEndDistance = BattleLight.FogEndMetres(arenaRadius);
+        }
+
+        private sealed class ArenaAssetCleanup : MonoBehaviour
+        {
+            private readonly List<Object> _owned = new();
+
+            public void Track(params Object?[] assets)
+            {
+                for (var i = 0; i < assets.Length; i++)
+                {
+                    if (assets[i] != null)
+                    {
+                        _owned.Add(assets[i]!);
+                    }
+                }
+            }
+
+            private void OnDestroy()
+            {
+                for (var i = 0; i < _owned.Count; i++)
+                {
+                    if (_owned[i] != null)
+                    {
+                        Destroy(_owned[i]);
+                    }
+                }
+
+                _owned.Clear();
+            }
         }
 
         private static Mesh GroundMesh(float half, float arenaRadius)
@@ -93,8 +131,8 @@ namespace Survival.Unity
         /// <summary>The ground colour map: ThemePack grass and dirt at their real tile size, mixed by the arena masks.</summary>
         private static Texture2D BakeGround(float half, float arenaRadius)
         {
-            var grassTex = LockedBattleGround.Load(LockedBattleGroundSpec.GrassTileRel);
-            var dirtTex = LockedBattleGround.Load(LockedBattleGroundSpec.DirtTrackRel);
+            var grassTex = LockedBattleGround.Load(LockedBattleGroundSpec.GrassTileRel, keepReadable: true);
+            var dirtTex = LockedBattleGround.Load(LockedBattleGroundSpec.DirtTrackRel, keepReadable: true);
             var grass = grassTex != null ? grassTex.GetPixels32() : null;
             var dirt = dirtTex != null ? dirtTex.GetPixels32() : null;
             var size = TextureSize;
@@ -749,7 +787,20 @@ namespace Survival.Unity
                 }
             }
 
-            return b.Build();
+            try
+            {
+                return b.Build();
+            }
+            finally
+            {
+                Object.Destroy(ico);
+                Object.Destroy(cube);
+                Object.Destroy(trunk);
+                Object.Destroy(drum);
+                Object.Destroy(pole);
+                Object.Destroy(cone);
+                Object.Destroy(cloth);
+            }
         }
     }
 }

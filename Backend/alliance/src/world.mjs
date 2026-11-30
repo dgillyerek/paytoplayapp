@@ -11,6 +11,7 @@ export const WORLD = {
   lootShare: 0.20, protectedStock: 2000, lootKinds: ["food", "wood", "stone", "gold"],
   // Server-owned troops: the cap comes from power, wounded troops heal back toward it over time.
   troopCapMin: 100, troopsPerPower: 0.1, healPerHour: 0.10, seedMax: 100000,
+  maxPower: 10_000_000, maxHeroPower: 500_000,
 };
 
 // ---- pure rules (unit-tested in test/world.test.mjs) ----
@@ -130,8 +131,8 @@ async function arrive(c, m, t) {
     return goHome(c, m, t, b.aLoss);
   }
   // attack a castle
-  const d = (await c.query("SELECT id, troops, hero_power, power, shield_until, castle_x, castle_y, stock FROM players WHERE id=$1 FOR UPDATE", [m.target_player_id])).rows[0];
-  if (!d || d.castle_x !== m.to_x || d.castle_y !== m.to_y) { await report(c, { player: m.player_id, march: m.id, kind: "bounced", ...at, my: m.troops }); return goHome(c, m, t); }
+  const d = (await c.query("SELECT id, placed, troops, hero_power, power, shield_until, castle_x, castle_y, stock FROM players WHERE id=$1 FOR UPDATE", [m.target_player_id])).rows[0];
+  if (!d || !d.placed || d.castle_x !== m.to_x || d.castle_y !== m.to_y) { await report(c, { player: m.player_id, march: m.id, kind: "bounced", ...at, my: m.troops }); return goHome(c, m, t); }
   if (d.shield_until > t) { await report(c, { player: m.player_id, march: m.id, kind: "shielded", opponent: d.id, ...at, my: m.troops }); return goHome(c, m, t); }
   const b = battle({ troops: m.troops, hero: m.hero_power }, { troops: d.troops, hero: d.hero_power }, `a${m.id}`, WORLD.defenderLossCap);
   // Real loot: taken out of the defender's stored stock in this same transaction (the row is locked above).
@@ -167,7 +168,7 @@ export async function settle(pool, now = new Date()) {
       }
     }
     await c.query("COMMIT");
-  } catch (e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
+  } catch (e) { await c.query("ROLLBACK").catch(() => {}); throw e; } finally { c.release(); }
 }
 
 // ---- placement ----
@@ -201,12 +202,25 @@ const marchView = (m, t) => { const [x, y] = positionAt(m, t); return { id: m.id
 
 export function worldRoutes({ q, pool, err, json, limited, clean }) {
   const int = (v) => (Number.isFinite(Number(v)) ? Math.trunc(Number(v)) : NaN);
+  const posInt = (v) => {
+    const n = typeof v === "string" && /^\d+$/.test(v) ? Number(v) : v;
+    return Number.isSafeInteger(n) && n > 0 ? n : null;
+  };
+  const nonNegInt = (v) => {
+    const n = typeof v === "string" && /^\d+$/.test(v) ? Number(v) : Number(v);
+    return Number.isSafeInteger(n) && n >= 0 ? n : 0;
+  };
   const heal = async (pid) => {
-    const r = (await q(`SELECT p.troops, p.power, p.troops_at, coalesce((SELECT sum(troops) FROM marches WHERE player_id=p.id AND state<>'done' AND left_home),0)::int out
-      FROM players p WHERE p.id=$1`, [pid])).rows[0];
-    if (!r) return;
-    const next = healTroops(r.troops, r.out, troopCap(r.power), Date.now() - +r.troops_at);
-    await q("UPDATE players SET troops=greatest(troops,$2), troops_at=now() WHERE id=$1", [pid, next]);
+    const c = await pool.connect();
+    try {
+      await c.query("BEGIN");
+      const r = (await c.query("SELECT troops, power, troops_at FROM players WHERE id=$1 FOR UPDATE", [pid])).rows[0];
+      if (!r) { await c.query("ROLLBACK"); return; }
+      const out = (await c.query("SELECT coalesce(sum(troops),0)::int out FROM marches WHERE player_id=$1 AND state<>'done' AND left_home", [pid])).rows[0].out;
+      const next = healTroops(r.troops, out, troopCap(r.power), Date.now() - +r.troops_at);
+      await c.query("UPDATE players SET troops=$2, troops_at=now() WHERE id=$1", [pid, next]);
+      await c.query("COMMIT");
+    } catch (e) { await c.query("ROLLBACK").catch(() => {}); throw e; } finally { c.release(); }
   };
   const meWorld = async (pid) => (await q(`SELECT p.id, p.display_name name, p.power, p.troops, p.hero_power, p.castle_x x, p.castle_y y, p.shield_until, m.alliance_id
     FROM players p LEFT JOIN alliance_members m ON m.player_id=p.id WHERE p.id=$1`, [pid])).rows[0];
@@ -268,37 +282,42 @@ export function worldRoutes({ q, pool, err, json, limited, clean }) {
         if (!node || (kind === "camp") !== (node.kind === "camp")) return err("no_node_there");
       }
       const now = new Date();
-      // Troops leave home and the march is created in one transaction; the conditional UPDATE stops double-spends.
+      // Troops leave home and the march is created in one transaction; lock player row to enforce maxMarches and stop double-spends.
       const c = await pool.connect(); let rows;
       try {
         await c.query("BEGIN");
-        const took = (await c.query("UPDATE players SET troops=troops-$2 WHERE id=$1 AND troops>=$2 RETURNING troops", [p.id, troops])).rowCount;
-        if (!took) { await c.query("ROLLBACK"); return err("bad_troops"); }
+        const pRow = (await c.query("SELECT troops FROM players WHERE id=$1 FOR UPDATE", [p.id])).rows[0];
+        const busyTx = (await c.query("SELECT count(*)::int c FROM marches WHERE player_id=$1 AND state<>'done'", [p.id])).rows[0];
+        if (busyTx.c >= WORLD.maxMarches) { await c.query("ROLLBACK"); return err("too_many_marches", 409); }
+        if (!pRow || pRow.troops < troops) { await c.query("ROLLBACK"); return err("bad_troops"); }
+        await c.query("UPDATE players SET troops=troops-$2 WHERE id=$1", [p.id, troops]);
         ({ rows } = await c.query(`INSERT INTO marches(player_id,kind,from_x,from_y,to_x,to_y,node_id,target_player_id,troops,hero_power,start_at,arrive_at,left_home)
           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,true) RETURNING *`, [p.id, kind, w.x, w.y, x, y, node?.id ?? null, target?.id ?? null, troops, w.hero_power, now, sec(now, travelSec(d))]));
+        if (kind === "attack") await c.query("UPDATE players SET shield_until=least(shield_until, now()) WHERE id=$1", [p.id]);
         await c.query("COMMIT");
-      } catch (e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
-      if (kind === "attack") await q("UPDATE players SET shield_until=least(shield_until, now()) WHERE id=$1", [p.id]); // attacking drops your own peace shield
+      } catch (e) { await c.query("ROLLBACK").catch(() => {}); throw e; } finally { c.release(); }
       return json({ march: marchView(rows[0], Date.now()) }, 201);
     },
     "POST /v1/world/recall": async (_r, b, p) => {
       if (await limited(p.id, "write")) return err("rate_limited", 429);
+      const marchId = posInt(b.marchId);
+      if (!marchId) return err("bad_request");
       await settle(pool);
       const c = await pool.connect();
       try {
         await c.query("BEGIN"); await c.query("SELECT pg_advisory_xact_lock(4207)");
-        const m = (await c.query("SELECT * FROM marches WHERE id=$1 AND player_id=$2 AND state IN ('marching','gathering') FOR UPDATE", [int(b.marchId), p.id])).rows[0];
+        const m = (await c.query("SELECT * FROM marches WHERE id=$1 AND player_id=$2 AND state IN ('marching','gathering') FOR UPDATE", [marchId, p.id])).rows[0];
         if (!m) { await c.query("ROLLBACK"); return err("not_recallable", 409); }
         const t = new Date();
         if (m.state === "gathering") await stopGathering(c, m, t);
         else await goHome(c, m, t, 0, positionAt(m, +t));
         await c.query("COMMIT");
-      } catch (e) { await c.query("ROLLBACK"); throw e; } finally { c.release(); }
+      } catch (e) { await c.query("ROLLBACK").catch(() => {}); throw e; } finally { c.release(); }
       return json({ ok: true });
     },
     "GET /v1/world/reports": async (r, _b, p) => {
       await settle(pool);
-      const after = int(new URL(r.url).searchParams.get("after") || 0) || 0;
+      const after = nonNegInt(new URL(r.url).searchParams.get("after") || 0);
       const { rows } = await q(`SELECT b.id, b.kind, b.opponent_id, o.display_name opponent, b.x, b.y, b.my_troops, b.my_loss, b.their_troops, b.their_loss, b.loot, b.claimed, b.created_at
         FROM battle_reports b LEFT JOIN players o ON o.id=b.opponent_id WHERE b.player_id=$1 AND b.id>$2 ORDER BY b.id DESC LIMIT 50`, [p.id, after]);
       return json({ reports: rows });

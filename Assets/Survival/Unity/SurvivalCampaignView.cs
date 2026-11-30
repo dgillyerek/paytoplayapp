@@ -136,6 +136,8 @@ namespace Survival.Unity
             Track = LoadRewardTrack(session, Campaign);
             Campaign.CastleLevel = () => _session?.Hook?.Base.HqLevel ?? 1;
             Campaign.Changed += MarkDirty;
+            _session.Entitlements.Changed += ApplyLiveEntitlements;
+            ApplyLiveEntitlements();
             session.Chips.Wallet.Changed += (_, __, ___) => MarkDirty();
             Campaign.Roster.LevelledUp += OnLevelledUp;
             Campaign.Roster.LevelledUp += (_, __) => Survival.Domain.Taps.ActivityFeed.Report(Survival.Domain.Taps.ActivityKinds.HeroLevel, 1);
@@ -177,6 +179,9 @@ namespace Survival.Unity
                 Debug.LogException(ex);
             }
         }
+
+        /// <summary>Push server unlocks (track, crusade, one-time starter) into the live campaign. Safe to call more than once.</summary>
+        private void ApplyLiveEntitlements() => _session?.Entitlements.Apply(Campaign, _crusade);
 
         private void MarkDirty()
         {
@@ -223,6 +228,11 @@ namespace Survival.Unity
 
         private void OnDestroy()
         {
+            if (_session != null)
+            {
+                _session.Entitlements.Changed -= ApplyLiveEntitlements;
+            }
+
             if (Campaign != null && _saveIn >= 0f)
             {
                 SaveNow();
@@ -1229,7 +1239,20 @@ namespace Survival.Unity
             _ => S("campaign.reason.busy", "Training\u2026")
         };
 
-        /// <summary>Sandbox recruit sheet in the Gem Shop's style: unlock now for gems, or for shards once collected.</summary>
+        /// <summary>The "no real charge" line on a real-money sheet. Hidden once billing is live.</summary>
+        internal Text? ShowSandboxBanner(RectTransform panel, float x0, float y0, float x1, float y1, int font)
+        {
+            if (_session?.Hook?.Store.Purchases.IsSandbox != true)
+            {
+                return null;
+            }
+
+            var sandbox = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Sandbox", S("store.sandbox", "SANDBOX \u00b7 no real charge"), font, TextAnchor.MiddleCenter, Warn), 1.5f);
+            HookSkin.Box(sandbox.rectTransform, x0, y0, x1, y1);
+            return sandbox;
+        }
+
+        /// <summary>Recruit sheet: unlock now for gems, or for shards once collected. Gems are in-game currency, so this sheet never says the charge is fake.</summary>
         private void OpenRecruit(CampaignHeroDef def)
         {
             if (Campaign == null)
@@ -1246,8 +1269,6 @@ namespace Survival.Unity
             var st = HeroStats.Of(def, Campaign.Catalog.Curve, 1, 1);
             var stats = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Stats", Fmt("campaign.recruit_stats", "HP {0}  \u00b7  ATK {1}\nPOWER {2}", ChipWallet.FormatGrouped(st.Hp), st.Atk, ChipWallet.FormatGrouped(st.Power)), 24, TextAnchor.MiddleLeft, SurvivalVisuals.Cream), 1.5f);
             HookSkin.Box(stats.rectTransform, 0.40f, 0.56f, 0.96f, 0.73f);
-            var sandbox = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Sandbox", S("store.sandbox", "SANDBOX \u00b7 no real charge"), 16, TextAnchor.MiddleCenter, Warn), 1.5f);
-            HookSkin.Box(sandbox.rectTransform, 0f, 0.47f, 1f, 0.50f);
 
             var gemRow = HookSkin.Panel(panel, "GemRow", HookArtKeys.Plate, SurvivalVisuals.RowFill, 0.45f);
             HookSkin.Box(gemRow.rectTransform, 0.04f, 0.31f, 0.96f, 0.46f);
@@ -1339,7 +1360,7 @@ namespace Survival.Unity
 
         /// <summary>
         /// The power-up ladder sheet ($0.99 .. $39.99 + the one-time starter): title, contents, "+X% value" against the $0.99
-        /// pack, price from the theme's products.json. Sandbox purchases only (no real billing in this build).
+        /// pack, price from the theme's products.json. The sandbox line shows only while purchases are not charged.
         /// </summary>
         public void OpenPowerPacks()
         {
@@ -1355,8 +1376,7 @@ namespace Survival.Unity
             var crestTop = Ornaments.Crest(panel, new Color(0.30f, 0.55f, 1f, 1f));
             HookSkin.Box(crestTop.rectTransform, 0.44f, 0.955f, 0.56f, 1.035f);
             BalanceBar.Inside(panel, Campaign.Wallet, BalanceBarIds.PowerPacks, 0.05f, 0.843f, 0.95f, 0.885f);
-            var sandbox = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Sandbox", S("store.sandbox", "SANDBOX \u00b7 no real charge"), 16, TextAnchor.MiddleCenter, Warn), 1.5f);
-            HookSkin.Box(sandbox.rectTransform, 0f, 0.82f, 1f, 0.845f);
+            ShowSandboxBanner(panel, 0f, 0.82f, 1f, 0.845f, 16);
 
             var rows = shop.Available();
             var top = 0.81f;

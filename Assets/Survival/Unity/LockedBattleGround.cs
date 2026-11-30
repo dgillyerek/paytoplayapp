@@ -15,19 +15,27 @@ namespace Survival.Unity
         private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static Texture2D? s_shadow;
+        private static Material? s_shadowMat;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            s_shadow = null;
+            s_shadowMat = null;
+        }
 
         public static Color Horizon => new Color(LockedBattleGroundSpec.HorizonR, LockedBattleGroundSpec.HorizonG, LockedBattleGroundSpec.HorizonB, 1f);
 
         public static void Build(Transform parent)
         {
-            var grassTex = Load(LockedBattleGroundSpec.GrassTileRel);
+            var grassTex = Load(LockedBattleGroundSpec.GrassTileRel, keepReadable: false);
             var grass = Quad(parent, "Ground", LockedBattleGroundSpec.GroundSizeMetres, LockedBattleGroundSpec.GroundSizeMetres, 0f, 0f, 0f);
             var tiles = LockedBattleGroundSpec.GroundSizeMetres / LockedBattleGroundSpec.GrassTileMetres;
             var grassMat = Lit(grassTex, new Color(0.39f, 0.41f, 0.20f, 1f), false);
             Tile(grassMat, tiles, tiles);
             grass.sharedMaterial = grassMat;
 
-            var dirtTex = Load(LockedBattleGroundSpec.DirtTrackRel);
+            var dirtTex = Load(LockedBattleGroundSpec.DirtTrackRel, keepReadable: false);
             var dirtMat = Lit(dirtTex, new Color(0.58f, 0.52f, 0.38f, 0.8f), true);
             Tile(dirtMat, 1f, LockedBattleGroundSpec.TrackLengthMetres / LockedBattleGroundSpec.TrackRepeatMetres);
             for (var lane = 0; lane < LockedBattleRoster.LaneCount; lane++)
@@ -36,6 +44,9 @@ namespace Survival.Unity
                 track.sharedMaterial = dirtMat;
                 track.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
+
+            var cleanup = grass.gameObject.AddComponent<GroundAssetCleanup>();
+            cleanup.Track(grassTex, grassMat, dirtTex, dirtMat);
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
@@ -55,8 +66,23 @@ namespace Survival.Unity
             r.transform.localPosition = new Vector3(0f, 0.006f, 0f);
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
-            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Transparent");
-            var mat = new Material(shader);
+            r.sharedMaterial = ContactShadowMaterial();
+        }
+
+        private static Material ContactShadowMaterial()
+        {
+            if (s_shadowMat != null)
+            {
+                return s_shadowMat;
+            }
+
+            var shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null)
+            {
+                shader = Shader.Find("Unlit/Transparent");
+            }
+
+            var mat = new Material(shader) { name = "locked_battle_contact_shadow_mat" };
             MakeTransparent(mat);
             var tex = ShadowTexture();
             var color = new Color(0.04f, 0.05f, 0.02f, LockedBattleGroundSpec.ContactShadowAlpha);
@@ -72,7 +98,33 @@ namespace Survival.Unity
 
             mat.mainTexture = tex;
             mat.color = color;
-            r.sharedMaterial = mat;
+            s_shadowMat = mat;
+            return mat;
+        }
+
+        private sealed class GroundAssetCleanup : MonoBehaviour
+        {
+            private Object?[]? _owned;
+
+            public void Track(params Object?[] assets) => _owned = assets;
+
+            private void OnDestroy()
+            {
+                if (_owned == null)
+                {
+                    return;
+                }
+
+                for (var i = 0; i < _owned.Length; i++)
+                {
+                    if (_owned[i] != null)
+                    {
+                        Destroy(_owned[i]);
+                    }
+                }
+
+                _owned = null;
+            }
         }
 
         internal static MeshRenderer Quad(Transform parent, string name, float width, float depth, float x, float y, float z)
@@ -89,7 +141,12 @@ namespace Survival.Unity
 
         internal static Material Lit(Texture2D? tex, Color fallback, bool transparent)
         {
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null)
+            {
+                shader = Shader.Find("Standard");
+            }
+
             var mat = new Material(shader);
             var tint = tex != null ? Color.white : fallback;
             if (tex != null)
@@ -158,7 +215,7 @@ namespace Survival.Unity
             mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent - 10;
         }
 
-        internal static Texture2D? Load(string themePackRel)
+        internal static Texture2D? Load(string themePackRel, bool keepReadable = false)
         {
             var path = Path.Combine(Application.dataPath, themePackRel.Replace('/', Path.DirectorySeparatorChar));
             if (!PlayerAssets.FileExists(path))
@@ -168,8 +225,9 @@ namespace Survival.Unity
             }
 
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, true);
-            if (!tex.LoadImage(PlayerAssets.ReadAllBytes(path)))
+            if (!tex.LoadImage(PlayerAssets.ReadAllBytes(path), markNonReadable: false))
             {
+                Object.Destroy(tex);
                 return null;
             }
 
@@ -177,7 +235,7 @@ namespace Survival.Unity
             tex.wrapMode = TextureWrapMode.Repeat;
             tex.filterMode = FilterMode.Trilinear;
             tex.anisoLevel = 8;
-            tex.Apply(true, false);
+            tex.Apply(true, !keepReadable);
             return tex;
         }
 
@@ -205,7 +263,7 @@ namespace Survival.Unity
 
             tex.SetPixels(pixels);
             tex.wrapMode = TextureWrapMode.Clamp;
-            tex.Apply();
+            tex.Apply(false, true);
             tex.name = "locked_battle_contact_shadow";
             s_shadow = tex;
             return tex;

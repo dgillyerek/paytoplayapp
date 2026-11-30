@@ -16,6 +16,13 @@ namespace Survival.Unity
         private static readonly Dictionary<string, AnimationClip> Clips = new Dictionary<string, AnimationClip>();
         private static readonly HashSet<string> Seen = new HashSet<string>();
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void Reset()
+        {
+            Clips.Clear();
+            Seen.Clear();
+        }
+
         public static AnimationClip? Get(string key) =>
             Clips.TryGetValue(key, out var clip) && clip != null ? clip : null;
 

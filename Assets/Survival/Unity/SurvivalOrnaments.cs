@@ -36,13 +36,17 @@ namespace Survival.Unity
             _ => new Color(0.36f, 0.62f, 1f, 1f),
         };
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Sprites.Clear();
+
         public static Sprite Get(string name)
         {
-            if (Sprites.TryGetValue(name, out var s))
+            if (Sprites.TryGetValue(name, out var s) && s != null)
             {
                 return s;
             }
 
+            Sprites.Clear();
             Build();
             return Sprites[name];
         }
@@ -473,6 +477,7 @@ namespace Survival.Unity
     {
         public float Period = 2.8f;
         private RectTransform? _rt;
+        private float _lastX = float.NaN;
 
         private void Awake() => _rt = (RectTransform)transform;
 
@@ -481,6 +486,12 @@ namespace Survival.Unity
             if (_rt == null) return;
             var t = (Time.unscaledTime % Period) / Period;
             var x = Mathf.Lerp(-0.4f, 1.05f, Mathf.Clamp01(t / 0.35f));
+            if (Mathf.Approximately(x, _lastX))
+            {
+                return;
+            }
+
+            _lastX = x;
             _rt.anchorMin = new Vector2(x, -0.2f);
             _rt.anchorMax = new Vector2(x + 0.35f, 1.2f);
         }
@@ -563,6 +574,7 @@ namespace Survival.Unity
     /// </summary>
     public sealed class ContrastGuard : MonoBehaviour
     {
+        private readonly List<Text> _texts = new List<Text>();
         private float _next;
 
         public static void Fix(Text t)
@@ -593,9 +605,11 @@ namespace Survival.Unity
             }
 
             _next = Time.unscaledTime + 0.25f;
-            foreach (var t in GetComponentsInChildren<Text>(false))
+            _texts.Clear();
+            GetComponentsInChildren(false, _texts);
+            for (var i = 0; i < _texts.Count; i++)
             {
-                Fix(t);
+                Fix(_texts[i]);
             }
         }
     }

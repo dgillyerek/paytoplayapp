@@ -12,20 +12,70 @@ import { pgSaveRepo } from "./save_repo.mjs";
 import { safetyRoutes } from "./safety.mjs";
 import { deletionRoutes, deletePlayer } from "./deletion.mjs";
 import { audienceMode, blockedByAudience } from "./audience.mjs";
-import { moderationRoutes, moderatorAuthorized } from "./moderation.mjs";
+import { moderationRoutes, moderatorAuthorized, moderationReviewPage } from "./moderation.mjs";
 import { allianceRoutes, RULES } from "./alliance.mjs";
 
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+pool.on("error", (e) => console.error("pg pool error", e));
 attachDatabasePool(pool);
 const q = (sql, args = []) => pool.query(sql, args);
 
 export { RULES };
-const LIMITS = { signin: [10, 3600], chat: [20, 60], write: [60, 60], read: [240, 60] };
+const LIMITS = { signin: [10, 3600], signin_ip: [30, 3600], chat: [20, 60], write: [60, 60], read: [240, 60] };
 
 const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
-const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "authorization,content-type" } });
+const json = (body, status = 200) => new Response(JSON.stringify(body), {
+  status,
+  headers: {
+    "content-type": "application/json",
+    "access-control-allow-origin": "*",
+    "access-control-allow-methods": "GET,POST,PUT,OPTIONS",
+    "access-control-allow-headers": "authorization,content-type",
+  },
+});
 const err = (code, status = 400) => json({ error: code }, status);
-const clean = (s, max) => (typeof s === "string" ? s.replace(/[\u0000-\u001f]/g, "").trim().slice(0, max) : "");
+const clean = (s, max) => (typeof s === "string" ? s.replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, "").trim().slice(0, max) : "");
+
+/** Stream-read request body with a hard UTF-8 byte cap so oversized payloads cannot exhaust memory. */
+async function readJsonBody(req, maxBytes) {
+  const cl = Number(req.headers?.get?.("content-length"));
+  if (Number.isFinite(cl) && cl > maxBytes) return { error: ["too_large", 413] };
+  let text;
+  if (req.body && typeof req.body.getReader === "function") {
+    const reader = req.body.getReader();
+    const chunks = [];
+    let total = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel().catch(() => {});
+          return { error: ["too_large", 413] };
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    text = Buffer.concat(chunks, total).toString("utf8");
+  } else {
+    text = await req.text();
+    if (Buffer.byteLength(text, "utf8") > maxBytes) return { error: ["too_large", 413] };
+  }
+  if (!text) return { body: {} };
+  const parsed = JSON.parse(text);
+  if (parsed == null || typeof parsed !== "object" || Array.isArray(parsed)) return { error: ["bad_json", 400] };
+  return { body: parsed };
+}
+
+function clientIpKey(req) {
+  const fwd = req.headers?.get?.("x-forwarded-for") || req.headers?.get?.("x-real-ip") || "";
+  const ip = fwd.split(",")[0].trim();
+  if (!ip) return null;
+  return -Number.parseInt(sha("ip:" + ip).slice(0, 12), 16);
+}
 
 // Old rate_hits rows are swept at most once a minute per instance, in the background, not on every request.
 let lastSweep = 0;
@@ -50,13 +100,16 @@ async function me(req) {
   return rows[0] || null;
 }
 const routes = {
-  "POST /v1/signin": async (_r, b) => {
+  "POST /v1/signin": async (req, b) => {
     const device = clean(b.deviceId, 128);
     if (device.length < 8) return err("bad_device");
+    const ipKey = clientIpKey(req);
+    if (ipKey != null && await limited(ipKey, "signin_ip")) return err("rate_limited", 429);
     const dh = sha("dev:" + device);
     if (await limited(-Number.parseInt(dh.slice(0, 12), 16), "signin")) return err("rate_limited", 429);
     const token = crypto.randomBytes(32).toString("base64url");
-    const name = clean(b.name, 20) || "Knight" + dh.slice(0, 4);
+    // New accounts start as age_band='unknown' (restricted), so do not accept arbitrary typed names at signup.
+    const name = "Knight" + dh.slice(0, 4);
     const { rows } = await q(`INSERT INTO players(device_hash, token_hash, display_name, castle_x, castle_y) VALUES($1,$2,$3,$4,$5)
       ON CONFLICT (device_hash) DO UPDATE SET token_hash=EXCLUDED.token_hash, last_seen=now() RETURNING id, display_name, power, castle_x, castle_y`,
       [dh, sha(token), name, 0, 0]);
@@ -65,17 +118,27 @@ const routes = {
     return json({ token, player: placed });
   },
   "POST /v1/profile": async (_r, b, p) => {
-    const name = clean(b.name, 20); const ok = (v) => (Number.isInteger(v) && v >= 0 && v < 1e9 ? v : null);
+    if (await limited(p.id, "write")) return err("rate_limited", 429);
+    const name = clean(b.name, 20);
+    const ok = (v, max = 1e9) => (Number.isInteger(v) && v >= 0 && v <= max ? v : null);
     // Troops: the client may seed its garrison once (capped); after that the server owns the count and ignores this field.
     const seed = ok(b.troops) == null ? null : Math.min(ok(b.troops), WORLD.seedMax);
+    const power = ok(b.power, WORLD.maxPower);
+    const heroPower = ok(b.heroPower, WORLD.maxHeroPower);
     await q(`UPDATE players SET display_name=coalesce(nullif($2,''),display_name), power=coalesce($3,power), hero_power=coalesce($5,hero_power),
       troops=CASE WHEN NOT troops_seeded AND $4::int IS NOT NULL THEN $4::int ELSE troops END, troops_at=CASE WHEN NOT troops_seeded AND $4::int IS NOT NULL THEN now() ELSE troops_at END, troops_seeded=troops_seeded OR $4::int IS NOT NULL WHERE id=$1`,
-      [p.id, name, ok(b.power), seed, ok(b.heroPower)]);
-    // Stored resources (what PvP raiders can take). Unclaimed raid losses are taken off so a sync can't undo them.
-    if (b.stock && typeof b.stock === "object") {
+      [p.id, name, power, seed, heroPower]);
+    // Stored resources (what PvP raiders can take). Ignore downward stock updates while an enemy attack march is inbound,
+    // and subtract unclaimed raid losses so a sync can't undo them.
+    if (b.stock && typeof b.stock === "object" && !Array.isArray(b.stock)) {
+      const inbound = (await q("SELECT 1 FROM marches WHERE target_player_id=$1 AND kind='attack' AND state='marching' LIMIT 1", [p.id])).rowCount;
+      const curStock = inbound ? ((await q("SELECT stock FROM players WHERE id=$1", [p.id])).rows[0]?.stock || {}) : null;
       const pending = (await q("SELECT loot FROM battle_reports WHERE player_id=$1 AND NOT claimed AND kind='defend_lost'", [p.id])).rows;
       const stock = {};
-      for (const k of WORLD.lootKinds) { const v = ok(b.stock[k]); if (v != null) stock[k] = v; }
+      for (const k of WORLD.lootKinds) {
+        const v = ok(b.stock[k]);
+        if (v != null) stock[k] = curStock ? Math.max(v, Math.floor(Number(curStock[k]) || 0)) : v;
+      }
       for (const r of pending) for (const [k, v] of Object.entries(r.loot || {})) if (v < 0 && k in stock) stock[k] = Math.max(0, stock[k] + v);
       await q("UPDATE players SET stock=$2 WHERE id=$1", [p.id, JSON.stringify(stock)]);
     }
@@ -111,6 +174,7 @@ Object.assign(routes, {
   // Account age band (COPPA / Play Families). The only age data kept; the client's purchase gate reads it.
   "GET /v1/account": async (_r, _b, p) => json({ id: p.id, ageBand: await ageBandOf(p), cloudSaveConsentAt: await saveRepo.getConsent(p.id), audienceMode: AUDIENCE }),
   "POST /v1/account/age_band": async (_r, b, p) => {
+    if (await limited(p.id, "write")) return err("rate_limited", 429);
     if (!AGE_BANDS.includes(b.ageBand)) return err("bad_age_band");
     if (blockedByAudience(AUDIENCE, b.ageBand)) {
       // teen_plus: identified as under 13 (age screen or correction). Delete what was collected by mistake, keep only the
@@ -138,18 +202,29 @@ export default {
     const url = new URL(req.url);
     const key = req.method + " " + url.pathname.replace(/\/$/, "");
     if (key === "GET /v1/health") return json({ ok: true, rules: RULES, audienceMode: AUDIENCE });
+    if (key === "GET /mod") return moderationReviewPage();
     if (modRoutes[key]) {
       if (!moderatorAuthorized(req, process.env.MODERATION_TOKEN || "")) return err("unauthorized", 401);
-      let mb = {};
-      try { if (req.method === "POST") { const t = await req.text(); if (t.length > 4096) return err("too_large", 413); mb = t ? JSON.parse(t) : {}; } return await modRoutes[key](req, mb); }
-      catch (e) { console.error(e); return err(e instanceof SyntaxError ? "bad_json" : "server_error", e instanceof SyntaxError ? 400 : 500); }
+      try {
+        let mb = {};
+        if (req.method === "POST") {
+          const parsed = await readJsonBody(req, 4096);
+          if (parsed.error) return err(...parsed.error);
+          mb = parsed.body;
+        }
+        return await modRoutes[key](req, mb);
+      } catch (e) { console.error(e); return err(e instanceof SyntaxError ? "bad_json" : "server_error", e instanceof SyntaxError ? 400 : 500); }
     }
     const rtdn = key === "POST /v1/iap/rtdn"; // Pub/Sub push: no player token, authenticated by ?token= instead
     const h = rtdn ? null : routes[key]; if (!h && !rtdn) return err("not_found", 404);
     try {
       let body = {};
       const maxBody = key === "PUT /v1/save" ? 220000 : key.startsWith("POST /v1/iap/") ? 16384 : 4096; // App Store JWS + Pub/Sub envelopes are bigger
-      if (req.method === "POST" || req.method === "PUT") { const t = await req.text(); if (t.length > maxBody) return err("too_large", 413); body = t ? JSON.parse(t) : {}; }
+      if (req.method === "POST" || req.method === "PUT") {
+        const parsed = await readJsonBody(req, maxBody);
+        if (parsed.error) return err(...parsed.error);
+        body = parsed.body;
+      }
       if (rtdn) return asResponse(await iap.rtdn(url, body));
       if (key === "POST /v1/signin") return await h(req, body);
       const p = await me(req); if (!p) return err("unauthorized", 401);

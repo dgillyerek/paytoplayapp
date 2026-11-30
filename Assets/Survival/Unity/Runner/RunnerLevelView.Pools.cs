@@ -218,6 +218,39 @@ namespace Survival.Unity
             _ => ShotKind.Bolt,
         };
 
+        private static readonly Dictionary<Color32, Material[]> ArrowMats = new();
+        private static readonly Dictionary<Color32, Material[]> ThornMats = new();
+
+        private static Material[] ArrowMaterials(Color core)
+        {
+            Color32 key = core;
+            if (!ArrowMats.TryGetValue(key, out var mats) || mats[0] == null)
+            {
+                mats = new[]
+                {
+                    Unlit(new Color(0.62f, 0.46f, 0.3f, 1f)),
+                    Unlit(new Color(0.56f, 0.6f, 0.66f, 1f)),
+                    Unlit(core),
+                    Unlit(new Color(0.2f, 0.15f, 0.12f, 1f)),
+                };
+                ArrowMats[key] = mats;
+            }
+
+            return mats;
+        }
+
+        private static Material[] ThornMaterials(Color core)
+        {
+            Color32 key = core;
+            if (!ThornMats.TryGetValue(key, out var mats) || mats[0] == null)
+            {
+                mats = new[] { Unlit(new Color(0.36f, 0.27f, 0.16f, 1f)), Unlit(core) };
+                ThornMats[key] = mats;
+            }
+
+            return mats;
+        }
+
         /// <summary>Re-dress a pooled shot as <paramref name="look"/>'s (only when the look changes).</summary>
         private static void Dress(ShotView v, string look)
         {
@@ -238,10 +271,7 @@ namespace Survival.Unity
                 case ShotKind.Arrow:
                     v.Head = v.Arrow;
                     // Ash shaft, dark steel head, fletching in the archer's colour, a dark nock.
-                    v.Arrow.sharedMaterials = new[]
-                    {
-                        Unlit(new Color(0.62f, 0.46f, 0.3f, 1f)), Unlit(new Color(0.56f, 0.6f, 0.66f, 1f)), Unlit(core), Unlit(new Color(0.2f, 0.15f, 0.12f, 1f)),
-                    };
+                    v.Arrow.sharedMaterials = ArrowMaterials(core);
                     // A faint motion streak, not a glow.
                     v.Trail!.time = 0.1f;
                     v.Trail.startWidth = 0.035f;
@@ -249,7 +279,7 @@ namespace Survival.Unity
                     break;
                 case ShotKind.Thorn:
                     v.Head = v.Thorn;
-                    v.Thorn.sharedMaterials = new[] { Unlit(new Color(0.36f, 0.27f, 0.16f, 1f)), Unlit(core) };
+                    v.Thorn.sharedMaterials = ThornMaterials(core);
                     v.Trail!.time = 0.12f;
                     v.Trail.startWidth = 0.06f;
                     v.Trail.sharedMaterial = RunnerShotArt.Wake(new Color(glow.r, glow.g, glow.b, 0.45f));
@@ -337,9 +367,10 @@ namespace Survival.Unity
         {
             var at = v.Root.position;
             var hit = false;
-            foreach (var rig in (v.Foe ? (IEnumerable<RunnerRig>)_members.Values : _foes.Values))
+            var targets = v.Foe ? _members : _foes;
+            foreach (var pair in targets)
             {
-                var d = rig.Slot.position - at;
+                var d = pair.Value.Slot.position - at;
                 d.y = 0f;
                 if (d.sqrMagnitude < 2.25f)
                 {

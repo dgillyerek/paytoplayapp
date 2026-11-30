@@ -87,10 +87,13 @@ namespace Survival.Unity
         }
 
         /// <summary>The stone material: generated albedo (grain, cracks, moss) and its normal map, lit.</summary>
-        public static Material Material(Material fallback)
+        public static Material Material(Material fallback) => Material(fallback, out _, out _);
+
+        /// <summary>Builds the stone material and returns its generated textures so the caller can destroy them on unload.</summary>
+        public static Material Material(Material fallback, out Texture2D albedo, out Texture2D normal)
         {
-            var albedo = new Texture2D(TexSize, TexSize, TextureFormat.RGBA32, true) { name = "BossRockAlbedo", wrapMode = TextureWrapMode.Repeat };
-            var normal = new Texture2D(TexSize, TexSize, TextureFormat.RGBA32, true, true) { name = "BossRockNormal", wrapMode = TextureWrapMode.Repeat };
+            albedo = new Texture2D(TexSize, TexSize, TextureFormat.RGBA32, true) { name = "BossRockAlbedo", wrapMode = TextureWrapMode.Repeat };
+            normal = new Texture2D(TexSize, TexSize, TextureFormat.RGBA32, true, true) { name = "BossRockNormal", wrapMode = TextureWrapMode.Repeat };
             var h = new float[TexSize * TexSize];
             for (var y = 0; y < TexSize; y++)
             {
@@ -122,8 +125,8 @@ namespace Survival.Unity
                 }
             }
 
-            albedo.Apply(true);
-            normal.Apply(true);
+            albedo.Apply(true, true);
+            normal.Apply(true, true);
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             var m = shader != null ? new Material(shader) : new Material(fallback);
             m.name = "BossRockStone";

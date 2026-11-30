@@ -107,6 +107,12 @@ namespace Survival.Unity
             {
                 _tick = 0.25f;
                 Refresh();
+                if (_button != null)
+                {
+                    _button.Show(_orb.State == OrbState.Glowing, _orb.State == OrbState.Complete);
+                }
+
+                _view.TapRailShown("CrystalOrbButton", Survival.Domain.View.RailActionable.Orb(_orb));
             }
 
             if (_crest != null)
@@ -115,9 +121,6 @@ namespace Survival.Unity
                 var s = glow ? 1f + 0.07f * Mathf.Sin(Time.unscaledTime * 4f) : 1f;
                 _crest.rectTransform.localScale = new Vector3(s, s, 1f);
             }
-
-            _button?.Show(_orb.State == OrbState.Glowing, _orb.State == OrbState.Complete);
-            _view.TapRailShown("CrystalOrbButton", Survival.Domain.View.RailActionable.Orb(_orb));
         }
 
         private void Refresh()

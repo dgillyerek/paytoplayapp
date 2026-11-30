@@ -569,13 +569,19 @@ namespace Survival.Unity
 
         private static void ApplyMaterial(GameObject go, Texture2D? tex, string name, bool twoSided)
         {
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null)
+            {
+                shader = Shader.Find("Standard");
+            }
+
             if (shader == null)
             {
                 return;
             }
 
             var mat = new Material(shader) { name = name };
+            RigAssetCache.DestroyWith(go, mat);
             if (tex != null)
             {
                 mat.SetTexture("_BaseMap", tex);

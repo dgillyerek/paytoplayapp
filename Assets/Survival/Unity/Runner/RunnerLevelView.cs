@@ -91,13 +91,23 @@ namespace Survival.Unity
         public RunnerRun? Run => _run;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => RunnerHandoff.Reset();
+        private static void ResetStatics()
+        {
+            RunnerHandoff.Reset();
+            Plans.Clear();
+            ArrowMats.Clear();
+            ThornMats.Clear();
+            Unlits.Clear();
+            Lits.Clear();
+            _cone = null;
+        }
 
         // A coroutine Start: Unity runs it as one, so the boot below spreads its work over frames.
         private IEnumerator Start() => Boot();
 
         private void OnDestroy()
         {
+            DestroyRockAssets();
             // Other scenes' actors light themselves again.
             ActorSceneLights.Suppressed = false;
             RunnerHitchLog.Loading(false);

@@ -28,15 +28,12 @@ namespace Survival.Domain.Economy
 
         public int Get(string resourceId) => _amounts.TryGetValue(resourceId, out var v) ? v : 0;
 
-        /// <summary>Adds (or removes with a negative delta), clamped at 0. Returns the new balance.</summary>
+        /// <summary>Adds (or removes with a negative delta), clamped to [0, int.MaxValue]. Returns the new balance.</summary>
         public int Add(string resourceId, int delta)
         {
             var before = Get(resourceId);
-            var next = before + delta;
-            if (next < 0)
-            {
-                next = 0;
-            }
+            var sum = (long)before + delta;
+            var next = sum <= 0 ? 0 : sum >= int.MaxValue ? int.MaxValue : (int)sum;
 
             _amounts[resourceId] = next;
             if (next != before)
@@ -47,7 +44,7 @@ namespace Survival.Domain.Economy
             return next;
         }
 
-        public bool CanAfford(string resourceId, int amount) => amount <= 0 || Get(resourceId) >= amount;
+        public bool CanAfford(string resourceId, int amount) => amount >= 0 && (amount == 0 || Get(resourceId) >= amount);
 
         public bool CanAfford(IReadOnlyDictionary<string, int> costs)
         {
@@ -100,7 +97,7 @@ namespace Survival.Domain.Economy
         {
             foreach (var pair in rewards)
             {
-                if (pair.Value != 0)
+                if (pair.Value > 0)
                 {
                     Add(pair.Key, pair.Value);
                 }

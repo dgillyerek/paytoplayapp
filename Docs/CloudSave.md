@@ -27,4 +27,4 @@ Local-first account saves on the Neon `alliance` Function (`GET`/`PUT /v1/save`)
 ## Neon
 - Schema: `Backend/schema/007_cloud_saves.sql` (after kids 005/006)
 - Applied for testing to branch `cloud-saves-dev-20261109` (`br-young-term-b8k2b6xd`), child of `iap-dev-20261109`
-- **Not** applied to main
+- **Not** applied to main. Apply `009_indexes.sql` in the same pass (hot-query indexes and uniqueness for open help requests and gifts).

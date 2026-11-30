@@ -363,6 +363,10 @@ namespace Survival.Unity
             }
         }
 
+        private float _appliedZoom = float.NaN;
+        private float _appliedX = float.NaN;
+        private float _appliedY = float.NaN;
+
         private void Apply()
         {
             if (_content == null || Camera == null)
@@ -370,11 +374,25 @@ namespace Survival.Unity
                 return;
             }
 
-            _content.localScale = new Vector3(Camera.Zoom, Camera.Zoom, 1f);
-            _content.anchoredPosition = new Vector2(Camera.ContentX, Camera.ContentY);
-            if (!Mathf.Approximately(_lastZoom, Camera.Zoom) || _dragging || _focusTarget != null || _velocity.sqrMagnitude > 0f)
+            var zoom = Camera.Zoom;
+            var cx = Camera.ContentX;
+            var cy = Camera.ContentY;
+            if (!Mathf.Approximately(_appliedZoom, zoom))
             {
-                _lastZoom = Camera.Zoom;
+                _appliedZoom = zoom;
+                _content.localScale = new Vector3(zoom, zoom, 1f);
+            }
+
+            if (!Mathf.Approximately(_appliedX, cx) || !Mathf.Approximately(_appliedY, cy))
+            {
+                _appliedX = cx;
+                _appliedY = cy;
+                _content.anchoredPosition = new Vector2(cx, cy);
+            }
+
+            if (!Mathf.Approximately(_lastZoom, zoom) || _dragging || _focusTarget != null || _velocity.sqrMagnitude > 0f)
+            {
+                _lastZoom = zoom;
                 Moved?.Invoke(Camera);
             }
         }

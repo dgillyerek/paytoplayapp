@@ -15,6 +15,9 @@ namespace Survival.Unity
     {
         private static string? _current;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => _current = null;
+
         /// <summary>The active locale code (e.g. "de", "zh-Hans"); "en" when nothing else matches.</summary>
         public static string Current => _current ??= Locales.Resolve(PlayerPrefs.GetString(Locales.PrefKey, ""), Application.systemLanguage.ToString(), Region());
 

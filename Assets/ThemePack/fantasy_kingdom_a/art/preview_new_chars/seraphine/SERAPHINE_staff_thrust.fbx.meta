@@ -33,9 +33,9 @@ ModelImporter:
     - serializedVersion: 16
       name: staff_thrust
       takeName: Scene
-      internalID: -623603649343465321
-      firstFrame: 1
-      lastFrame: 91
+      internalID: -623603649343465320
+      firstFrame: 3
+      lastFrame: 93
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -129,7 +129,7 @@ ModelImporter:
   autoGenerateAvatarMappingIfUnspecified: 1
   animationType: 2
   humanoidOversampling: 1
-  avatarSetup: 0
+  avatarSetup: 1
   addHumanoidExtraRootOnlyWhenUsingAvatar: 1
   importBlendShapeDeformPercent: 1
   remapMaterialsIfMaterialImportModeIsNone: 0

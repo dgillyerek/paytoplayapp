@@ -153,9 +153,27 @@ namespace Survival.Domain.Taps
         public bool Tick()
         {
             var changed = false;
-            while (Now >= LeavesAt)
+            var minStep = Config.GapMinSeconds + Config.StaySeconds;
+            if (minStep <= 0)
             {
-                var gap = Config.GapMinSeconds + _rng.NextDouble() * (Config.GapMaxSeconds - Config.GapMinSeconds);
+                return false;
+            }
+
+            var now = Now;
+            if (double.IsNaN(LeavesAt) || double.IsInfinity(LeavesAt) || now - LeavesAt > minStep * 64)
+            {
+                // Corrupt/zeroed/ancient timestamp: jump near current time instead of looping synchronously.
+                var gap = Config.GapMinSeconds + _rng.NextDouble() * Math.Max(0, Config.GapMaxSeconds - Config.GapMinSeconds);
+                ArrivesAt = now + gap;
+                LeavesAt = ArrivesAt + Config.StaySeconds;
+                Roll();
+                return true;
+            }
+
+            var guard = 0;
+            while (now >= LeavesAt && guard++ < 128)
+            {
+                var gap = Config.GapMinSeconds + _rng.NextDouble() * Math.Max(0, Config.GapMaxSeconds - Config.GapMinSeconds);
                 ArrivesAt = LeavesAt + gap;
                 LeavesAt = ArrivesAt + Config.StaySeconds;
                 Roll();

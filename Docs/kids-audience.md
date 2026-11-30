@@ -41,10 +41,10 @@ If the server can't be reached, nothing local is wiped. The block stays, and the
 ## 13+ guild chat (Product checklist A3)
 
 - **Free text** for 13+ only (`effectiveChatMode`). Report and block were already in place (`/v1/chat/report`, `/v1/chat/block`).
-- **Filter**: `kids/chat_filter.json` is shared by the client (`ChatFilter`, which masks what is shown) and the server (`moderation.mjs`, which is authoritative). It masks whole words after leetspeak folding and repeated-letter collapsing, and refuses links (`links_not_allowed`) and emails or phone numbers (`personal_info`). **The word list is a starter list.** The moderation owner should replace it with a vetted English, Filipino and French list, or a vendor.
+- **Filter**: `kids/chat_filter.json` is shared by the client (`ChatFilter`, which masks what is shown) and the server (`moderation.mjs`, which is authoritative). It masks whole words after leetspeak folding and repeated-letter collapsing, and refuses links (`links_not_allowed`, including bare IPs and the soft-launch country TLDs) and emails or phone numbers (`personal_info`). The shipped list covers everyday English, Filipino and Quebec French. A vendor list can still replace it.
 - **Moderation queue**: `chat_reports` (schema 005 + **008**). Player reports are `source='player'`. Every masked or refused message is `source='filter'`, with a body snapshot, the player id and the reason.
   - `GET /v1/mod/queue?status=open|closed` and `POST /v1/mod/resolve {id, action: dismiss|delete_message|mute_24h|mute_7d, note?}` take `Authorization: Bearer $MODERATION_TOKEN`, which must be at least 24 characters. With no token set, both endpoints answer 401.
-  - There is no reviewer UI. A mute sets `players.chat_muted_until`, and muted players get `403 chat_muted`.
+  - The reviewer page is `GET /mod` on the alliance function. The moderator pastes `MODERATION_TOKEN` in that page; the token is not in the page. A mute sets `players.chat_muted_until`, and muted players get `403 chat_muted`.
 - Retention of report rows: as counsel directs.
 
 ## Flipping back to Families (under 13)

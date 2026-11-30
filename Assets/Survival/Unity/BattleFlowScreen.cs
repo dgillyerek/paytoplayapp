@@ -343,67 +343,78 @@ namespace Survival.Unity
             BattleReport? report = null;
             void OnDone(BattleReport r) => report = r;
             BattleHandoff.Completed += OnDone;
-            BattleHandoff.Begin(lineup);
-            var load = SceneManager.LoadSceneAsync(SurvivalCampaignView.BattleSceneName, LoadSceneMode.Additive);
-            while (load != null && !load.isDone)
+            try
             {
-                into.Progress(load.progress);
-                yield return null;
-            }
-
-            into.Progress(1f);
-            var battle = SceneManager.GetSceneByName(SurvivalCampaignView.BattleSceneName);
-            if (battle.IsValid() && battle.isLoaded)
-            {
-                SceneManager.SetActiveScene(battle);
-                into.RevealOnFirstFrameOf(battle);
-            }
-            else
-            {
-                // Load failed: bring Play straight back under the screen.
-                render.Restore();
-                ShowPlay(hidden);
-                into.RevealOnFirstFrameOf(playScene);
-            }
-
-            while (report == null && battle.IsValid() && battle.isLoaded)
-            {
-                yield return null;
-            }
-
-            BattleHandoff.Completed -= OnDone;
-            var finished = report ?? BattleHandoff.Result;
-            var back = BattleLoadingScreen.Show(BattleLoadingInfo.Back(ReturnHeadline(finished), stage.Name, LoadingTip(stage.Id)), _v.S("battle.loading.vs", "VS"));
-            yield return back.WaitCovered();
-            if (playScene.IsValid())
-            {
-                SceneManager.SetActiveScene(playScene);
-            }
-
-            if (battle.IsValid() && battle.isLoaded)
-            {
-                var unload = SceneManager.UnloadSceneAsync(battle);
-                while (unload != null && !unload.isDone)
+                BattleHandoff.Begin(lineup);
+                var load = SceneManager.LoadSceneAsync(SurvivalCampaignView.BattleSceneName, LoadSceneMode.Additive);
+                while (load != null && !load.isDone)
                 {
-                    back.Progress(unload.progress);
+                    into.Progress(load.progress);
                     yield return null;
                 }
-            }
 
-            back.Progress(1f);
-            render.Restore();
-            ShowPlay(hidden);
-            back.RevealOnFirstFrameOf(playScene);
-            var taken = BattleHandoff.TakeResult();
-            _v._inBattle = false;
-            var result = report ?? taken ?? new BattleReport(stage.Id, stage.CampId, false, 0, 0, 0, false, true);
-            ShowResult(result, stage);
-            foreach (var (title, rows) in _v._deferred)
+                into.Progress(1f);
+                var battle = SceneManager.GetSceneByName(SurvivalCampaignView.BattleSceneName);
+                if (battle.IsValid() && battle.isLoaded)
+                {
+                    SceneManager.SetActiveScene(battle);
+                    into.RevealOnFirstFrameOf(battle);
+                }
+                else
+                {
+                    // Load failed: bring Play straight back under the screen and stop instead of showing a false Defeat.
+                    render.Restore();
+                    ShowPlay(hidden);
+                    into.RevealOnFirstFrameOf(playScene);
+                    _v._inBattle = false;
+                    yield break;
+                }
+
+                while (report == null && battle.IsValid() && battle.isLoaded)
+                {
+                    yield return null;
+                }
+
+                var finished = report ?? BattleHandoff.Result;
+                var back = BattleLoadingScreen.Show(BattleLoadingInfo.Back(ReturnHeadline(finished), stage.Name, LoadingTip(stage.Id)), _v.S("battle.loading.vs", "VS"));
+                yield return back.WaitCovered();
+                if (playScene.IsValid())
+                {
+                    SceneManager.SetActiveScene(playScene);
+                }
+
+                if (battle.IsValid() && battle.isLoaded)
+                {
+                    var unload = SceneManager.UnloadSceneAsync(battle);
+                    while (unload != null && !unload.isDone)
+                    {
+                        back.Progress(unload.progress);
+                        yield return null;
+                    }
+                }
+
+                back.Progress(1f);
+                render.Restore();
+                ShowPlay(hidden);
+                back.RevealOnFirstFrameOf(playScene);
+                var taken = BattleHandoff.TakeResult();
+                _v._inBattle = false;
+                var result = report ?? taken ?? new BattleReport(stage.Id, stage.CampId, false, 0, 0, 0, false, true);
+                ShowResult(result, stage);
+                foreach (var (title, rows) in _v._deferred)
+                {
+                    if (_v._hook != null)
+                    {
+                        _v._hook.Celebrate(title, rows);
+                    }
+                }
+
+                _v._deferred.Clear();
+            }
+            finally
             {
-                _v._hook?.Celebrate(title, rows);
+                BattleHandoff.Completed -= OnDone;
             }
-
-            _v._deferred.Clear();
         }
 
         private string LoadingTip(string stageId)

@@ -268,7 +268,12 @@ namespace Survival.Unity
                 _sepHalf.Add(f.HalfDepth);
             }
 
-            var before = _sepPositions.ToArray();
+            _sepBefore.Clear();
+            for (var i = 0; i < _sepPositions.Count; i++)
+            {
+                _sepBefore.Add(_sepPositions[i]);
+            }
+
             if (BattleArena.Separate(_sepPositions, _sepHalf) <= 1e-4f)
             {
                 return;
@@ -276,8 +281,8 @@ namespace Survival.Unity
 
             for (var i = 0; i < _sepFighters.Count; i++)
             {
-                var dx = _sepPositions[i].X - before[i].X;
-                var dz = _sepPositions[i].Z - before[i].Z;
+                var dx = _sepPositions[i].X - _sepBefore[i].X;
+                var dz = _sepPositions[i].Z - _sepBefore[i].Z;
                 if ((dx * dx) + (dz * dz) > 1e-10f)
                 {
                     _sepFighters[i].Slot.position += new Vector3(dx, 0f, dz);
@@ -287,6 +292,7 @@ namespace Survival.Unity
 
         private readonly List<Fighter> _sepFighters = new List<Fighter>();
         private readonly List<(float X, float Z)> _sepPositions = new List<(float X, float Z)>();
+        private readonly List<(float X, float Z)> _sepBefore = new List<(float X, float Z)>();
         private readonly List<float> _sepHalf = new List<float>();
 
         private static void UpdateAttackOffset(Fighter f, bool inClip, float secondsIntoAttack)

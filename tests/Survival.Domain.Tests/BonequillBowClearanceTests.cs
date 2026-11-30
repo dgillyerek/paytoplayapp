@@ -66,6 +66,6 @@ public sealed class BonequillBowClearanceTests
         int sample = src.LastIndexOf("SampleAttackFrame(BlenderRigAttackSpec.FirstFrame)", bind, StringComparison.Ordinal);
         Assert.True(bind > 0 && sample > 0 && src.IndexOf("BindIdlePropsAtAttackRest", StringComparison.Ordinal) > 0,
             "idle props must be bound after the attack clip is sampled at frame 0, or the bow floats beside the palm");
-        Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(src, @"_attack\.BindIdleProps\(").Count);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(src, @"_attack\.BindIdleProps\("));
     }
 }

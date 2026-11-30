@@ -700,7 +700,11 @@ namespace Survival.Unity
 
         private static void EnableSkin(GameObject root)
         {
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null)
+            {
+                shader = Shader.Find("Standard");
+            }
             // Loaded and repacked once per session, shared by every Blightroot copy.
             var albedo = RigAssetCache.Texture("blight|" + BaseColorFile, () => LoadThemeMap(BaseColorFile, asNormal: false, linear: false, readable: false));
             var normal = RigAssetCache.Texture("blight|" + NormalFile, () => LoadThemeMap(NormalFile, asNormal: true, linear: true, readable: false));
@@ -729,6 +733,7 @@ namespace Survival.Unity
                     {
                         var next = new Material(shader);
                         next.name = mat.name;
+                        RigAssetCache.DestroyWith(root, next);
                         mat = next;
                         shared[i] = mat;
                     }
@@ -866,7 +871,7 @@ namespace Survival.Unity
                 }
 
                 packed.SetPixels(output);
-                packed.Apply(true, false);
+                packed.Apply(true, true);
                 packed.wrapMode = TextureWrapMode.Clamp;
                 packed.name = "Blightroot_metallicSmoothness";
                 return packed;

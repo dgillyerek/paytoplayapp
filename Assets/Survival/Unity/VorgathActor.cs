@@ -275,13 +275,19 @@ namespace Survival.Unity
 
         private static void ApplyAtlas(GameObject go, Texture2D? tex)
         {
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null)
+            {
+                shader = Shader.Find("Standard");
+            }
+
             if (shader == null)
             {
                 return;
             }
 
             var mat = new Material(shader) { name = "Vorgath_atlas" };
+            RigAssetCache.DestroyWith(go, mat);
             if (tex != null)
             {
                 mat.SetTexture("_BaseMap", tex);

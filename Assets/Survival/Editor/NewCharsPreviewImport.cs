@@ -95,9 +95,27 @@ namespace Survival.Editor
         {
             if (EditorApplication.isPlaying)
             {
+                void AfterExit(PlayModeStateChange state)
+                {
+                    if (state != PlayModeStateChange.EnteredEditMode)
+                    {
+                        return;
+                    }
+
+                    EditorApplication.playModeStateChanged -= AfterExit;
+                    OpenPreviewEditMode();
+                }
+
+                EditorApplication.playModeStateChanged += AfterExit;
                 EditorApplication.isPlaying = false;
+                return;
             }
 
+            OpenPreviewEditMode();
+        }
+
+        private static void OpenPreviewEditMode()
+        {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             {
                 return;

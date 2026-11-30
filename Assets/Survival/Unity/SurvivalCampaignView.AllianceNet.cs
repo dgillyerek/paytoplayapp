@@ -121,17 +121,18 @@ namespace Survival.Unity
         /// <summary>Help requests and gifts every 20 s (feeds the Guild Help rail icon); chat every 4 s while the chat tab is open.</summary>
         private IEnumerator AlliancePoll()
         {
+            var wait = new WaitForSecondsRealtime(4f);
             var slow = 0f;
             while (true)
             {
-                yield return new WaitForSecondsRealtime(4f);
+                yield return wait;
                 var net = AllianceNet;
                 if (net is not { InAlliance: true })
                 {
                     continue;
                 }
 
-                var chatOpen = _allianceTab == TabChat && GameObject.Find("AllianceScreen") != null;
+                var chatOpen = _allianceTab == TabChat && _screen != null && _screen.name == "AllianceScreen";
                 if (chatOpen)
                 {
                     var before = net.Chat.Count;

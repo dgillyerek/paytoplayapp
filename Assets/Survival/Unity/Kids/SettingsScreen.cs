@@ -110,7 +110,13 @@ namespace Survival.Unity.Kids
             if (s.ShowConsent && s.CanRequestConsent)
             {
                 KidUi.Button(card, "AskConsent", KidUi.S("kids.settings.consent_ask", "Ask a grown-up"), HookArtKeys.ButtonBlue, SurvivalVisuals.PinBuild, 20, 0.25f, 0.44f, 0.75f, 0.495f,
-                    () => Guarded(s.Policy.IsChild, "consent", () => KidSafety.Consent.Request(ConsentPurpose.OnlineSignIn, _ => Menu(_card))));
+                    () => Guarded(s.Policy.IsChild, "consent", () => KidSafety.Consent.Request(ConsentPurpose.OnlineSignIn, _ =>
+                    {
+                        if (this != null && _card != null)
+                        {
+                            Menu(_card);
+                        }
+                    })));
             }
 
             Link(card, "Privacy", KidUi.S("kids.settings.privacy_policy", "Privacy policy"), c.PrivacyPolicyUrl, s.LinkNeedsParent, 0.05f, 0.48f);
@@ -265,6 +271,11 @@ namespace Survival.Unity.Kids
 
         private void Done(DeletionResult result)
         {
+            if (this == null || _card == null)
+            {
+                return;
+            }
+
             Clear();
             if (result == DeletionResult.ServerFailed)
             {
@@ -287,30 +298,60 @@ namespace Survival.Unity.Kids
         {
             KidSafety.ClearForAccountDeletion();
             AllianceClient.Forget();
+            SurvivalLocale.Choose("");
             PlayerPrefs.DeleteAll();
             PlayerPrefs.Save();
             foreach (var dir in new[] { Application.persistentDataPath, Application.temporaryCachePath })
             {
+                if (!Directory.Exists(dir))
+                {
+                    continue;
+                }
+
+                string[] files;
                 try
                 {
-                    if (!Directory.Exists(dir))
-                    {
-                        continue;
-                    }
-
-                    foreach (var f in Directory.GetFiles(dir))
-                    {
-                        File.Delete(f);
-                    }
-
-                    foreach (var d in Directory.GetDirectories(dir))
-                    {
-                        Directory.Delete(d, true);
-                    }
+                    files = Directory.GetFiles(dir);
                 }
                 catch (Exception ex)
                 {
                     Debug.LogException(ex);
+                    files = Array.Empty<string>();
+                }
+
+                foreach (var f in files)
+                {
+                    try
+                    {
+                        File.Delete(f);
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.LogException(ex);
+                    }
+                }
+
+                string[] dirs;
+                try
+                {
+                    dirs = Directory.GetDirectories(dir);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogException(ex);
+                    dirs = Array.Empty<string>();
+                }
+
+                foreach (var d in dirs)
+                {
+                    try
+                    {
+                        Directory.Delete(d, true);
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.LogException(ex);
+                    }
                 }
             }
         }

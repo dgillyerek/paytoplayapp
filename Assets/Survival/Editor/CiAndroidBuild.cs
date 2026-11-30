@@ -45,6 +45,12 @@ namespace Survival.Editor
             EditorApplication.Exit(code);
         }
 
+        private static readonly HashSet<string> ValueArgs = new(StringComparer.Ordinal)
+        {
+            "androidExportType", "customBuildPath", "flavor", "buildVersion", "androidVersionCode",
+            "androidKeystoreName", "androidKeystorePass", "androidKeyaliasName", "androidKeyaliasPass",
+        };
+
         /// <summary>"-name value" pairs; a flag with no value maps to "".</summary>
         public static Dictionary<string, string> ParseArgs(string[] args)
         {
@@ -57,7 +63,7 @@ namespace Survival.Editor
                 }
 
                 var name = args[i].Substring(1);
-                var hasValue = i + 1 < args.Length && !args[i + 1].StartsWith("-", StringComparison.Ordinal);
+                var hasValue = i + 1 < args.Length && (ValueArgs.Contains(name) || !args[i + 1].StartsWith("-", StringComparison.Ordinal));
                 result[name] = hasValue ? args[++i] : "";
             }
 
@@ -75,18 +81,26 @@ namespace Survival.Editor
 
         private static int Run(Dictionary<string, string> args)
         {
+            var prevDev = EditorUserBuildSettings.development;
+            var prevAppBundle = EditorUserBuildSettings.buildAppBundle;
+            var prevVersion = PlayerSettings.bundleVersion;
+            var prevVersionCode = PlayerSettings.Android.bundleVersionCode;
             try
             {
                 return RunBuild(args);
             }
             finally
             {
-                // Keep the signing key out of ProjectSettings if the editor saves after this (local runs).
+                // Keep the signing key out of ProjectSettings and restore editor settings if the editor saves after this (local runs).
                 PlayerSettings.Android.useCustomKeystore = false;
                 PlayerSettings.Android.keystoreName = "";
                 PlayerSettings.Android.keystorePass = "";
                 PlayerSettings.Android.keyaliasName = "";
                 PlayerSettings.Android.keyaliasPass = "";
+                EditorUserBuildSettings.development = prevDev;
+                EditorUserBuildSettings.buildAppBundle = prevAppBundle;
+                PlayerSettings.bundleVersion = prevVersion;
+                PlayerSettings.Android.bundleVersionCode = prevVersionCode;
             }
         }
 

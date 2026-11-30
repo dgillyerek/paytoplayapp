@@ -107,7 +107,7 @@ In Families mode the Theme A audience includes children under 13 (Google Play Fa
 
 ## Follow-ups / known gaps
 - Refunds revoke server entitlements and mark the purchase refunded or voided. Taking back wallet currency already spent needs server-side saves (workstream 3).
-- Track or crusade unlocks bought while another screen is open (unsolicited, e.g. a redelivery) are recorded as server entitlements and restored from there. They are not yet pushed live into campaign state.
+- Track, crusade and starter-pack unlocks that arrive with no buy button waiting (a redelivery, or a restore before the campaign screen exists) are stored on `SurvivalSession.Entitlements` and applied to the live campaign and Crusade Banner when that screen is up.
 - iOS stays on the sandbox until the App Store Server API verifier is finished (`appstore.mjs` explains what's left).
 - `packages-lock.json` isn't tracked, so Unity resolves `com.unity.purchasing` 5.4.4 and its dependencies (`services.core`) when it opens the project.
 

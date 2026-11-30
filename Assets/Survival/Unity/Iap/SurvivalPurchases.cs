@@ -113,9 +113,10 @@ namespace Survival.Unity.Iap
         /// <summary>Re-sends purchases the server could not validate yet (offline, or before the alliance sign-in finished).</summary>
         private static IEnumerator RetryUnverified(PurchaseService live)
         {
+            var wait = new WaitForSecondsRealtime(15f);
             while (true)
             {
-                yield return new WaitForSecondsRealtime(15f);
+                yield return wait;
                 if (live.UnverifiedCount > 0 && !string.IsNullOrEmpty(AllianceClient.SessionToken))
                 {
                     live.RetryUnverified();

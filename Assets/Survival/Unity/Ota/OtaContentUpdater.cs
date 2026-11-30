@@ -43,7 +43,9 @@ namespace Survival.Unity.Ota
             progress(OtaBootStep.Catalog, 0f, 0, 0);
             var init = Addressables.InitializeAsync(false);
             yield return Wait(init, timeout, "initialize");
-            if (!Succeeded(init))
+            var initOk = Succeeded(init);
+            ReleaseIfDone(init);
+            if (!initOk)
             {
                 done(outcome);
                 yield break;
@@ -101,6 +103,11 @@ namespace Survival.Unity.Ota
                     if (Time.realtimeSinceStartup - lastMove > settings.DownloadStallSeconds)
                     {
                         Debug.LogWarning("OTA: download stalled for " + settings.DownloadStallSeconds + " s; playing on bundled content (it resumes next launch).");
+                        if (dl.IsValid())
+                        {
+                            Addressables.Release(dl);
+                        }
+
                         done(OtaContentOutcome.Bundled);
                         yield break;
                     }

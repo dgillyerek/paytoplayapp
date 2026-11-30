@@ -270,20 +270,6 @@ namespace Survival.Domain.Base
         private static string? S(JsonNode.Obj o, string key) =>
             o.TryGet(key, out var n) && n is JsonNode.Str s && !string.IsNullOrEmpty(s.Value) ? s.Value : null;
 
-        private static StringBuilder Str(StringBuilder sb, string value)
-        {
-            sb.Append('"');
-            foreach (var c in value)
-            {
-                if (c == '"' || c == '\\')
-                {
-                    sb.Append('\\');
-                }
-
-                sb.Append(c);
-            }
-
-            return sb.Append('"');
-        }
+        private static StringBuilder Str(StringBuilder sb, string value) => sb.Append(JsonRead.Quote(value));
     }
 }

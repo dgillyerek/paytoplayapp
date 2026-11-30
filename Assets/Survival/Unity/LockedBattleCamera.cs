@@ -155,7 +155,6 @@ namespace Survival.Unity
         {
             UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
             UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering += OnBeginCamera;
-            SilenceOtherCameraDrivers();
         }
 
         private void OnDisable()
@@ -168,22 +167,6 @@ namespace Survival.Unity
         {
             _ = context;
             Place(cam);
-        }
-
-        /// <summary>
-        /// Demo stages from other scenes left open in the Editor place the same cameras every frame and
-        /// before each render; two drivers on one camera make the view jump between them.
-        /// </summary>
-        private static void SilenceOtherCameraDrivers()
-        {
-            foreach (var stage in Object.FindObjectsByType<PortraitStage>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
-            {
-                if (stage != null && stage.enabled)
-                {
-                    Debug.LogWarning("Locked battle camera: switching off leftover PortraitStage on " + stage.name + ".");
-                    stage.enabled = false;
-                }
-            }
         }
 
         private void Update()

@@ -80,9 +80,9 @@ committed under `Assets/ThemePack/fantasy_kingdom_a/art/store/`:
 
 iOS icon slots are still empty (iOS is not in scope yet).
 
-## Families / COPPA (audience includes children under 13)
+## Audience (13+ soft launch)
 
-Soft launch: Canada, the Philippines, Australia, New Zealand.
+Soft launch: Canada, the Philippines, Australia, New Zealand. The build default is **13+** (`audience_mode: teen_plus` in `child_safety.json`). Do not tick under-13 ages or enroll in Families for this launch. The Families flip checklist is in `Docs/kids-audience.md`. Under-13 players are blocked from the game and their data is deleted.
 
 In the build:
 
@@ -96,21 +96,17 @@ In the build:
 - Any analytics or crash SDK added later (workstream 4) must be Families-self-certified, run without the advertising
   ID, and be declared in Data safety.
 
-In Play Console (Derek):
+In Play Console (final approval):
 
-1. **App content → Target audience and content**: tick the age groups including under 13 (e.g. 5–8, 9–12, 13–15, 16–17,
-   18+ as intended). Including under-13 puts the app under the Families policy. Answer the "appeal to children"
-   questions truthfully.
-2. **Families policy declaration**: accept the Families policy requirements (and the Teacher Approved opt-in, if
-   wanted). Only Families-self-certified SDKs may be used; none are in the app today.
-3. **Privacy policy URL** (required for any under-13 audience): https://brightmoatstudios.com/privacy.html. The
-   page must cover children's data, COPPA, and for the launch countries PIPEDA (Canada), the Philippine Data Privacy
-   Act, the Australian Privacy Act and the NZ Privacy Act 2020. Account deletion URL for Data safety:
+1. **App content → Target audience and content**: 13 and over only (13–15, 16–17, 18+). Leave under-13 unticked so the
+   app is not in the Families program.
+2. **Privacy policy URL**: https://brightmoatstudios.com/privacy.html. Counsel still reviews it for the launch
+   countries: PIPEDA (Canada), the Philippine Data Privacy Act, the Australian Privacy Act and the NZ Privacy Act 2020,
+   including whether Australia (under 18) or Quebec (under 14) needs a consent step. Account deletion URL for Data safety:
    https://brightmoatstudios.com/delete.html. Support: support@brightmoatstudios.com.
-4. **Data safety form**: declare exactly what is collected. Today: no advertising ID, no ads. Account and cloud-save
-   data, purchase history and analytics events from workstreams 2–4 must be declared when those land.
-5. **Ads declaration**: "No, my app does not contain ads".
-6. **Content rating (IARC questionnaire)** and **Advertising ID declaration**: say the app does not use the advertising
-   ID.
-7. In-app purchases with a child audience: purchase flows must suit children (clear prices, no misleading prompts);
-   Play reviews this for Families apps.
+3. **Data safety form**: no advertising ID, no ads. Declare the device-generated account id, guild display name, chat
+   messages, cloud-save progress and purchase history. Do not declare analytics until a vendor is chosen
+   (`Docs/analytics-vendors.md`). In the Unity Dashboard, turn off IAP "Developer Data" collection before the store build.
+4. **Ads declaration**: "No, my app does not contain ads".
+5. **Content rating (IARC questionnaire)** and **Advertising ID declaration**: the app does not use the advertising ID.
+6. Real-money sheets hide the "SANDBOX · no real charge" line unless the build is actually the free sandbox.

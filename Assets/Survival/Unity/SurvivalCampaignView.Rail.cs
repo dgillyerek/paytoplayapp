@@ -147,6 +147,20 @@ namespace Survival.Unity
     {
         private SurvivalCampaignView? _view;
         private float _t;
+        private bool _needFind = true;
+
+        private void OnEnable()
+        {
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+            _needFind = true;
+        }
+
+        private void OnDisable()
+        {
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
+        }
+
+        private void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode) => _needFind = true;
 
         private void Update()
         {
@@ -157,9 +171,10 @@ namespace Survival.Unity
             }
 
             _t = 0f;
-            if (_view == null)
+            if (_view == null && _needFind)
             {
                 _view = FindFirstObjectByType<SurvivalCampaignView>();
+                _needFind = false;
             }
 
             if (_view != null)

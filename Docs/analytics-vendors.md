@@ -6,7 +6,7 @@
 
 The rest of this page was written for the Families audience and stays the reference for that mode and for vendor choice.
 
-This app’s soft-launch audience includes children under 13 (Canada, Philippines, Australia, New Zealand) and must follow [Google Play Families Policies](https://support.google.com/googleplay/android-developer/answer/9893335) and [Families data practices](https://support.google.com/googleplay/android-developer/answer/11043825). Code today ships a vendor-agnostic `IAnalytics` / `ICrashReporter` with a no-op sink, hard-gated off for **under-13 and unknown age** (`KidGatedAnalytics` / `KidGatedCrashReporter`). `child_safety.json` keeps `telemetry.*_vendor = "none"` and child analytics/crash = `off`.
+The soft launch is 13+ in Canada, the Philippines, Australia and New Zealand (`Docs/kids-audience.md`). The Families notes below stay as the reference if the audience later includes children under 13. Code today ships a vendor-agnostic `IAnalytics` / `ICrashReporter` with a no-op sink, hard-gated off for **under-13 and unknown age** (`KidGatedAnalytics` / `KidGatedCrashReporter`). `child_safety.json` keeps `telemetry.*_vendor = "none"` and child analytics/crash = `off`.
 
 ## Play Families rules that apply to every candidate
 

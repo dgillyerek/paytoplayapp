@@ -141,7 +141,12 @@ namespace Survival.Unity
 
         private void BindCapeMaterial(string dir)
         {
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null)
+            {
+                shader = Shader.Find("Standard");
+            }
+
             if (shader == null || _cape == null)
             {
                 return;
@@ -151,6 +156,7 @@ namespace Survival.Unity
             var albedo = PlayerAssets.Load<Texture2D>(tex + BonequillCape.BaseColorFile);
             var normal = PlayerAssets.Load<Texture2D>(tex + BonequillCape.NormalFile);
             var mat = new Material(shader) { name = "BONEQUILL_cape" };
+            RigAssetCache.DestroyWith(gameObject, mat);
             if (albedo != null)
             {
                 mat.SetTexture("_BaseMap", albedo);

@@ -38,8 +38,13 @@ namespace Survival.Domain.Clock
                 return 0;
             }
 
-            var raw = (int)Math.Ceiling(remainingSeconds / 60.0 * GemsPerMinute - 1e-9);
-            return Math.Max(MinGems, raw);
+            var ceil = Math.Ceiling(remainingSeconds / 60.0 * GemsPerMinute - 1e-9);
+            if (double.IsNaN(ceil) || ceil >= int.MaxValue)
+            {
+                return int.MaxValue;
+            }
+
+            return Math.Max(MinGems, (int)ceil);
         }
 
         /// <summary>Gems to finish now. 0 when done or inside the free window.</summary>
@@ -50,8 +55,13 @@ namespace Survival.Domain.Clock
                 return 0;
             }
 
-            var raw = (int)Math.Ceiling(remainingSeconds / 60.0 * GemsPerMinute - 1e-9);
-            return Math.Max(MinGems, raw);
+            var ceil = Math.Ceiling(remainingSeconds / 60.0 * GemsPerMinute - 1e-9);
+            if (double.IsNaN(ceil) || ceil >= int.MaxValue)
+            {
+                return int.MaxValue;
+            }
+
+            return Math.Max(MinGems, (int)ceil);
         }
     }
 
