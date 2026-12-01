@@ -7,6 +7,7 @@ using Survival.Domain.Ids;
 using Survival.Domain.Ota;
 using Survival.Domain.Session;
 using Survival.Domain.Store;
+using Survival.Domain.Theme;
 using Survival.Unity.Ota;
 using UnityEngine;
 using UnityEngine.UI;

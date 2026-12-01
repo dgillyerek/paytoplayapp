@@ -454,7 +454,7 @@ namespace Survival.Unity
             _freeBadge.gameObject.SetActive(false);
             _freeGlow.gameObject.SetActive(false);
             _shopButton = parts.Root;
-            Wire(parts.Button, OpenShop);
+            Wire(parts.Button, () => OpenShop());
 
             if (_pack.Hud.TryGetValue("gem_plus", out var plusRect))
             {
