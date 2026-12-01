@@ -163,6 +163,7 @@ namespace Survival.Unity
             _hook.Wallet.Changed += OnWalletChanged;
             _hook.Gifts.Offered += OnGiftOffered;
             _hook.Base.AutoCompleted += OnAutoCompleted;
+            _hook.Base.AutoCollected += OnAutoCollected;
             play.MarchResolved += OnMarchResolved;
             _questWasComplete = _hook.Quests.IsComplete;
             RefreshAll();
@@ -178,6 +179,7 @@ namespace Survival.Unity
                 _hook.Gifts.Offered -= OnGiftOffered;
                 _hook.Build.Built -= OnBuilt;
                 _hook.Base.AutoCompleted -= OnAutoCompleted;
+                _hook.Base.AutoCollected -= OnAutoCollected;
             }
 
             if (_play != null)
@@ -765,6 +767,20 @@ namespace Survival.Unity
             RefreshQuest();
         }
 
+        /// <summary>Royal Charter perk: farms harvest themselves into the wallet; float a subtle indicator above the farm.</summary>
+        private void OnAutoCollected(BasePlot plot, string res, int amount)
+        {
+            if (amount <= 0 || !_cards.TryGetValue(plot.Id, out var card))
+            {
+                return;
+            }
+
+            var from = NormCenterOf(card.Root);
+            FloatText(from + new Vector2(0f, 0.03f), "+" + ChipWallet.FormatGrouped(amount) + " " + ResName(res), ResColor(res));
+            RefreshCards();
+            RefreshQuest();
+        }
+
         private void OnPlotAction(string plotId)
         {
             if (_hook == null || !_cards.TryGetValue(plotId, out var card))
@@ -802,7 +818,7 @@ namespace Survival.Unity
                 return;
             }
 
-            if (_hook.TempBuilderOffered(plotId))
+            if (_hook.AnyBuilderOffered(plotId))
             {
                 OpenTempBuilder(plotId);
                 return;
@@ -961,7 +977,7 @@ namespace Survival.Unity
                     return;
                 }
 
-                if (hook.Base.CheckUpgrade(plotId) == UpgradeBlock.None || hook.TempBuilderOffered(plotId))
+                if (hook.Base.CheckUpgrade(plotId) == UpgradeBlock.None || hook.AnyBuilderOffered(plotId))
                 {
                     CloseSheet();
                 }
@@ -1050,9 +1066,11 @@ namespace Survival.Unity
                 {
                     next.text += "\n" + extra;
                 }
-                else if (timer == null && block == UpgradeBlock.QueueBusy && hook.TempBuilderOffered(plotId))
+                else if (timer == null && block == UpgradeBlock.QueueBusy && hook.AnyBuilderOffered(plotId))
                 {
-                    upText.text = S("builder.temp.button", "Hire builder");
+                    upText.text = hook.PermanentBuilderOffered
+                        ? S("builder.perm.button", "2nd Builder")
+                        : S("builder.temp.button", "Hire builder");
                 }
 
                 var busy = timer == null && block == UpgradeBlock.QueueBusy;

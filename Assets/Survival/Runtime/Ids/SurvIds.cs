@@ -155,6 +155,20 @@ namespace Survival.Domain.Ids
 
         /// <summary>$1.99: one extra builder for 12 hours (offered when every builder is busy).</summary>
         public const string SkuTempBuilder = "sku.temp_builder";
+
+        /// <summary>$4.99 one-time: permanent second builder slot.</summary>
+        public const string SkuPermanentBuilder = "sku.permanent_builder";
+
+        /// <summary>$4.99/mo subscription: Royal Charter (daily gems, second builder while subscribed, auto-collecting farms).</summary>
+        public const string SkuRoyalCharter = "sku.royal_charter";
+
+        /// <summary>Rotating $1.99 Wandering Merchant bundles tailored to upgrade shortages.</summary>
+        public const string SkuMerchantBundle = "sku.merchant_bundle";
+        public const string SkuMerchantMason = "sku.merchant_mason";
+        public const string SkuMerchantTimber = "sku.merchant_timber";
+        public const string SkuMerchantHarvest = "sku.merchant_harvest";
+        public const string SkuMerchantClockmaker = "sku.merchant_clockmaker";
+
         public const string SkuPassSeason = "sku.pass_season";
         public const string SkuTrackPremium = "sku.track_premium";
         public const string SkuTrackRoyal = "sku.track_royal";

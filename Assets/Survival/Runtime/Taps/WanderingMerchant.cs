@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using Survival.Domain.Base;
 using Survival.Domain.Economy;
 using Survival.Domain.Ids;
 
@@ -28,7 +29,162 @@ namespace Survival.Domain.Taps
         IReadOnlyDictionary<string, int> Price,
         IReadOnlyDictionary<string, int> Grants,
         int Weight,
-        string? Sku = null);
+        string? Sku = null,
+        string? FocusResource = null);
+
+    /// <summary>What the player is currently short of for their next village upgrade or build.</summary>
+    public sealed record MerchantShortage(
+        IReadOnlyDictionary<string, int> Deficits,
+        string? PrimaryResource,
+        string? TargetPlotId = null);
+
+    /// <summary>Inspects the player's village and wallet to find what resource they are short of for their current upgrade.</summary>
+    public static class MerchantNeeds
+    {
+        public static MerchantShortage ComputeShortage(BaseEconomy economy, VillageBuild? build = null)
+        {
+            if (economy == null)
+            {
+                throw new ArgumentNullException(nameof(economy));
+            }
+
+            // 1. Castle upgrade first (it gates every other building's cap).
+            var hq = economy.Hq;
+            if (hq != null && hq.Next != null && !hq.UnderConstruction && !economy.IsUpgrading(hq.Id))
+            {
+                var hqShort = DeficitFor(hq.UpgradeCost, economy.Wallet, out var primary, out _);
+                if (hqShort.Count > 0)
+                {
+                    return new MerchantShortage(hqShort, primary, hq.Id);
+                }
+            }
+
+            // 2. Otherwise pick the unlocked, non-upgrading building closest to being affordable.
+            Dictionary<string, int>? bestDeficits = null;
+            string? bestPrimary = null;
+            string? bestPlot = null;
+            var bestRatio = double.MaxValue;
+            foreach (var p in economy.Plots)
+            {
+                if (p.Next == null || p.UnderConstruction || economy.IsUpgrading(p.Id))
+                {
+                    continue;
+                }
+
+                var isHq = string.Equals(p.Def.BuildingId, SurvIds.BuildingHq, StringComparison.Ordinal);
+                if (!isHq && p.Next.Level > economy.HqLevel)
+                {
+                    continue;
+                }
+
+                var deficits = DeficitFor(p.UpgradeCost, economy.Wallet, out var primary, out var ratio);
+                if (deficits.Count > 0 && ratio < bestRatio)
+                {
+                    bestRatio = ratio;
+                    bestDeficits = deficits;
+                    bestPrimary = primary;
+                    bestPlot = p.Id;
+                }
+            }
+
+            if (bestDeficits != null)
+            {
+                return new MerchantShortage(bestDeficits, bestPrimary, bestPlot);
+            }
+
+            // 3. Otherwise check unlocked buildable structures that the player cannot yet afford.
+            if (build != null)
+            {
+                foreach (var t in build.Types)
+                {
+                    if (build.CountOf(t.Type) >= t.MaxCount(economy.HqLevel))
+                    {
+                        continue;
+                    }
+
+                    var deficits = DeficitFor(build.CostOf(t.Type), economy.Wallet, out var primary, out var ratio);
+                    if (deficits.Count > 0 && ratio < bestRatio)
+                    {
+                        bestRatio = ratio;
+                        bestDeficits = deficits;
+                        bestPrimary = primary;
+                        bestPlot = "build." + t.Type;
+                    }
+                }
+
+                if (bestDeficits != null)
+                {
+                    return new MerchantShortage(bestDeficits, bestPrimary, bestPlot);
+                }
+            }
+
+            // 4. If all eligible upgrades are affordable and builders are running, speed-ups are the bottleneck.
+            if (economy.Timers.Active.Count > 0)
+            {
+                var maxMin = 0;
+                foreach (var t in economy.Timers.Active)
+                {
+                    var m = (int)Math.Ceiling(t.Remaining(economy.Clock.Now) / 60.0);
+                    if (m > maxMin)
+                    {
+                        maxMin = m;
+                    }
+                }
+
+                if (maxMin > 0)
+                {
+                    return new MerchantShortage(
+                        new Dictionary<string, int>(StringComparer.Ordinal) { [SurvIds.ResSpeedupM] = maxMin },
+                        SurvIds.ResSpeedupM,
+                        economy.Timers.Active[0].TargetId);
+                }
+            }
+
+            return new MerchantShortage(new Dictionary<string, int>(StringComparer.Ordinal), null, null);
+        }
+
+        private static Dictionary<string, int> DeficitFor(
+            IReadOnlyDictionary<string, int> cost,
+            Wallet wallet,
+            out string? primary,
+            out double totalRatio)
+        {
+            var deficits = new Dictionary<string, int>(StringComparer.Ordinal);
+            primary = null;
+            var worstShare = -1.0;
+            var worstAmount = -1;
+            double sumCost = 0;
+            double sumMissing = 0;
+            foreach (var kv in cost)
+            {
+                if (kv.Value <= 0)
+                {
+                    continue;
+                }
+
+                sumCost += kv.Value;
+                var have = wallet.Get(kv.Key);
+                var missing = Math.Max(0, kv.Value - have);
+                if (missing <= 0)
+                {
+                    continue;
+                }
+
+                deficits[kv.Key] = missing;
+                sumMissing += missing;
+                var share = (double)missing / kv.Value;
+                if (share > worstShare + 1e-9 || (Math.Abs(share - worstShare) <= 1e-9 && missing > worstAmount))
+                {
+                    worstShare = share;
+                    worstAmount = missing;
+                    primary = kv.Key;
+                }
+            }
+
+            totalRatio = sumCost > 0 ? sumMissing / sumCost : 0;
+            return deficits;
+        }
+    }
 
     public sealed record MerchantConfig(
         double StaySeconds,
@@ -37,7 +193,11 @@ namespace Survival.Domain.Taps
         int FreeChancePercent,
         IReadOnlyList<MerchantDeal> Deals)
     {
-        public const string BundleSku = "sku.merchant_bundle";
+        public const string BundleSku = SurvIds.SkuMerchantBundle;
+        public const string MasonSku = SurvIds.SkuMerchantMason;
+        public const string TimberSku = SurvIds.SkuMerchantTimber;
+        public const string HarvestSku = SurvIds.SkuMerchantHarvest;
+        public const string ClockmakerSku = SurvIds.SkuMerchantClockmaker;
 
         private static Dictionary<string, int> B(params (string id, int n)[] items)
         {
@@ -52,7 +212,8 @@ namespace Survival.Domain.Taps
 
         /// <summary>
         /// Stays 1 hour, comes back 2–5 hours after leaving, 35% of visits include one FREE gift. Each visit shows one
-        /// trade (town resources), one gem deal and one real-money bundle. Grants are town economy only.
+        /// trade (town resources), one gem deal and one rotating $1.99 real-money bundle tailored to what the player
+        /// is short of for their current upgrade. Grants are town economy only.
         /// </summary>
         public static MerchantConfig Default { get; } = new MerchantConfig(
             3600,
@@ -61,14 +222,18 @@ namespace Survival.Domain.Taps
             35,
             new[]
             {
-                new MerchantDeal("trade_gold_speed", MerchantDealKinds.Trade, B((SurvIds.ResSoft, 3000)), B((SurvIds.ResSpeedupM, 30)), 30),
-                new MerchantDeal("trade_wood_stone", MerchantDealKinds.Trade, B((SurvIds.ResWood, 2000)), B((SurvIds.ResStone, 2500)), 25),
-                new MerchantDeal("trade_food_gold", MerchantDealKinds.Trade, B((SurvIds.ResFood, 2500)), B((SurvIds.ResSoft, 4000)), 25),
-                new MerchantDeal("trade_stone_wood", MerchantDealKinds.Trade, B((SurvIds.ResStone, 2000)), B((SurvIds.ResWood, 2500)), 20),
-                new MerchantDeal("gems_gold", MerchantDealKinds.Gems, B((SurvIds.ResHard, 30)), B((SurvIds.ResSoft, 9000)), 30),
-                new MerchantDeal("gems_speed", MerchantDealKinds.Gems, B((SurvIds.ResHard, 40)), B((SurvIds.ResSpeedupM, 90)), 30),
-                new MerchantDeal("gems_build", MerchantDealKinds.Gems, B((SurvIds.ResHard, 25)), B((SurvIds.ResWood, 3000), (SurvIds.ResStone, 3000)), 25),
-                new MerchantDeal("bundle_caravan", MerchantDealKinds.Sku, B(), B((SurvIds.ResHard, 150), (SurvIds.ResSoft, 12000), (SurvIds.ResSpeedupM, 60)), 1, BundleSku),
+                new MerchantDeal("trade_gold_speed", MerchantDealKinds.Trade, B((SurvIds.ResSoft, 3000)), B((SurvIds.ResSpeedupM, 30)), 30, null, SurvIds.ResSpeedupM),
+                new MerchantDeal("trade_wood_stone", MerchantDealKinds.Trade, B((SurvIds.ResWood, 2000)), B((SurvIds.ResStone, 2500)), 25, null, SurvIds.ResStone),
+                new MerchantDeal("trade_food_gold", MerchantDealKinds.Trade, B((SurvIds.ResFood, 2500)), B((SurvIds.ResSoft, 4000)), 25, null, SurvIds.ResSoft),
+                new MerchantDeal("trade_stone_wood", MerchantDealKinds.Trade, B((SurvIds.ResStone, 2000)), B((SurvIds.ResWood, 2500)), 20, null, SurvIds.ResWood),
+                new MerchantDeal("gems_gold", MerchantDealKinds.Gems, B((SurvIds.ResHard, 30)), B((SurvIds.ResSoft, 9000)), 30, null, SurvIds.ResSoft),
+                new MerchantDeal("gems_speed", MerchantDealKinds.Gems, B((SurvIds.ResHard, 40)), B((SurvIds.ResSpeedupM, 90)), 30, null, SurvIds.ResSpeedupM),
+                new MerchantDeal("gems_build", MerchantDealKinds.Gems, B((SurvIds.ResHard, 25)), B((SurvIds.ResWood, 3000), (SurvIds.ResStone, 3000)), 25, null, SurvIds.ResStone),
+                new MerchantDeal("bundle_caravan", MerchantDealKinds.Sku, B(), B((SurvIds.ResHard, 150), (SurvIds.ResSoft, 12000), (SurvIds.ResSpeedupM, 60)), 25, BundleSku, SurvIds.ResSoft),
+                new MerchantDeal("bundle_mason", MerchantDealKinds.Sku, B(), B((SurvIds.ResHard, 120), (SurvIds.ResStone, 8000), (SurvIds.ResSoft, 6000), (SurvIds.ResSpeedupM, 45)), 25, MasonSku, SurvIds.ResStone),
+                new MerchantDeal("bundle_timber", MerchantDealKinds.Sku, B(), B((SurvIds.ResHard, 120), (SurvIds.ResWood, 8000), (SurvIds.ResSoft, 6000), (SurvIds.ResSpeedupM, 45)), 25, TimberSku, SurvIds.ResWood),
+                new MerchantDeal("bundle_harvest", MerchantDealKinds.Sku, B(), B((SurvIds.ResHard, 120), (SurvIds.ResFood, 8000), (SurvIds.ResSoft, 6000), (SurvIds.ResSpeedupM, 45)), 20, HarvestSku, SurvIds.ResFood),
+                new MerchantDeal("bundle_clockmaker", MerchantDealKinds.Sku, B(), B((SurvIds.ResHard, 100), (SurvIds.ResSpeedupM, 150), (SurvIds.ResSoft, 4000)), 20, ClockmakerSku, SurvIds.ResSpeedupM),
                 new MerchantDeal("free_gold", MerchantDealKinds.Free, B(), B((SurvIds.ResSoft, 1500)), 40),
                 new MerchantDeal("free_speed", MerchantDealKinds.Free, B(), B((SurvIds.ResSpeedupM, 15)), 30),
                 new MerchantDeal("free_food", MerchantDealKinds.Free, B(), B((SurvIds.ResFood, 1200)), 30),
@@ -109,10 +274,11 @@ namespace Survival.Domain.Taps
         private readonly Random _rng;
         private readonly List<MerchantOffer> _offers = new List<MerchantOffer>();
 
-        public WanderingMerchant(MerchantConfig config, Func<double> now, int seed)
+        public WanderingMerchant(MerchantConfig config, Func<double> now, int seed, Func<MerchantShortage?>? shortageProvider = null)
         {
             Config = config ?? throw new ArgumentNullException(nameof(config));
             _now = now ?? throw new ArgumentNullException(nameof(now));
+            ShortageProvider = shortageProvider;
             _rng = new Random(seed);
             ArrivesAt = _now();
             LeavesAt = ArrivesAt + Config.StaySeconds;
@@ -120,6 +286,7 @@ namespace Survival.Domain.Taps
         }
 
         public MerchantConfig Config { get; }
+        public Func<MerchantShortage?>? ShortageProvider { get; set; }
         public double ArrivesAt { get; private set; }
         public double LeavesAt { get; private set; }
         public double Now => _now();
@@ -127,6 +294,12 @@ namespace Survival.Domain.Taps
         public double SecondsLeft => Math.Max(0, LeavesAt - Now);
         public double SecondsUntilArrival => Math.Max(0, ArrivesAt - Now);
         public IReadOnlyList<MerchantOffer> Offers => _offers;
+
+        /// <summary>Deal id of the last paid bundle rolled, so consecutive visits rotate instead of repeating the same caravan.</summary>
+        public string? LastSkuDealId { get; private set; }
+
+        /// <summary>Primary upgrade-shortage resource this visit leaned toward, if personalization was active.</summary>
+        public string? TailoredResource { get; private set; }
 
         public bool HasFreeWaiting
         {
@@ -239,35 +412,112 @@ namespace Survival.Domain.Taps
 
         private void Roll()
         {
+            var shortage = ShortageProvider?.Invoke();
+            TailoredResource = shortage?.PrimaryResource;
             _offers.Clear();
-            _offers.Add(new MerchantOffer(PickOf(MerchantDealKinds.Trade)));
-            _offers.Add(new MerchantOffer(PickOf(MerchantDealKinds.Gems)));
-            _offers.Add(new MerchantOffer(PickOf(MerchantDealKinds.Sku)));
+            _offers.Add(new MerchantOffer(PickOf(MerchantDealKinds.Trade, shortage)));
+            _offers.Add(new MerchantOffer(PickOf(MerchantDealKinds.Gems, shortage)));
+            var skuDeal = PickOf(MerchantDealKinds.Sku, shortage);
+            LastSkuDealId = skuDeal.Id;
+            _offers.Add(new MerchantOffer(skuDeal));
             if (_rng.Next(100) < Config.FreeChancePercent)
             {
-                _offers[_rng.Next(2)] = new MerchantOffer(PickOf(MerchantDealKinds.Free));
+                _offers[_rng.Next(2)] = new MerchantOffer(PickOf(MerchantDealKinds.Free, shortage));
             }
         }
 
-        private MerchantDeal PickOf(string kind)
+        private MerchantDeal PickOf(string kind, MerchantShortage? shortage)
         {
-            var pool = new List<MerchantDeal>();
-            var weights = new List<int>();
+            var all = new List<MerchantDeal>();
             foreach (var d in Config.Deals)
             {
                 if (d.Kind == kind)
                 {
-                    pool.Add(d);
-                    weights.Add(d.Weight);
+                    all.Add(d);
                 }
             }
 
-            if (pool.Count == 0)
+            if (all.Count == 0)
             {
                 throw new InvalidOperationException("Merchant has no deals of kind " + kind);
             }
 
+            // Paid bundles rotate between visits: skip the previous visit's bundle whenever alternatives exist.
+            var pool = all;
+            if (kind == MerchantDealKinds.Sku && all.Count > 1 && !string.IsNullOrEmpty(LastSkuDealId))
+            {
+                pool = new List<MerchantDeal>(all.Count - 1);
+                foreach (var d in all)
+                {
+                    if (!string.Equals(d.Id, LastSkuDealId, StringComparison.Ordinal))
+                    {
+                        pool.Add(d);
+                    }
+                }
+
+                if (pool.Count == 0)
+                {
+                    pool = all;
+                }
+            }
+
+            var weights = new List<int>(pool.Count);
+            foreach (var d in pool)
+            {
+                weights.Add(EffectiveWeight(d, shortage));
+            }
+
             return pool[TapKit.Pick(weights, _rng)];
+        }
+
+        private static int EffectiveWeight(MerchantDeal deal, MerchantShortage? shortage)
+        {
+            var w = Math.Max(1, deal.Weight);
+            if (shortage == null || shortage.Deficits.Count == 0)
+            {
+                return w;
+            }
+
+            var primary = shortage.PrimaryResource;
+            if (deal.Kind == MerchantDealKinds.Sku)
+            {
+                // Paid bundle leans heavily toward the player's top upgrade shortage (matched by specialty resource first).
+                if (primary != null && string.Equals(deal.FocusResource, primary, StringComparison.Ordinal))
+                {
+                    return w * 8;
+                }
+
+                if (deal.FocusResource != null && shortage.Deficits.ContainsKey(deal.FocusResource))
+                {
+                    return w * 4;
+                }
+
+                return w;
+            }
+
+            if (primary != null && deal.Grants.ContainsKey(primary))
+            {
+                w *= 4;
+            }
+            else
+            {
+                foreach (var res in shortage.Deficits.Keys)
+                {
+                    if (deal.Grants.ContainsKey(res))
+                    {
+                        w *= 2;
+                        break;
+                    }
+                }
+            }
+
+            // Don't heavily push a trade that asks the player to spend the exact resource they are most short of.
+            if (deal.Kind == MerchantDealKinds.Trade && primary != null && deal.Price.ContainsKey(primary))
+            {
+                w = Math.Max(1, w / 4);
+            }
+
+            return w;
         }
 
         private MerchantDeal? Find(string id)
@@ -303,7 +553,20 @@ namespace Survival.Domain.Taps
                 TapKit.Str(sb, _offers[i].Deal.Id).Append(",\"bought\":").Append(_offers[i].Bought ? "true" : "false").Append('}');
             }
 
-            return sb.Append("]}").ToString();
+            sb.Append("]");
+            if (!string.IsNullOrEmpty(LastSkuDealId))
+            {
+                sb.Append(",\"last_sku\":");
+                TapKit.Str(sb, LastSkuDealId!);
+            }
+
+            if (!string.IsNullOrEmpty(TailoredResource))
+            {
+                sb.Append(",\"tailored\":");
+                TapKit.Str(sb, TailoredResource!);
+            }
+
+            return sb.Append("}").ToString();
         }
 
         public bool Apply(string? json)
@@ -331,6 +594,20 @@ namespace Survival.Domain.Taps
 
             _offers.Clear();
             _offers.AddRange(offers);
+            LastSkuDealId = TapKit.S(o, "last_sku");
+            if (string.IsNullOrEmpty(LastSkuDealId))
+            {
+                foreach (var off in _offers)
+                {
+                    if (off.Deal.Kind == MerchantDealKinds.Sku)
+                    {
+                        LastSkuDealId = off.Deal.Id;
+                        break;
+                    }
+                }
+            }
+
+            TailoredResource = TapKit.S(o, "tailored");
             ArrivesAt = TapKit.D(o, "arrives", Now);
             LeavesAt = TapKit.D(o, "leaves", ArrivesAt + Config.StaySeconds);
             Tick();

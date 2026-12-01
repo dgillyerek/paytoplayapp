@@ -64,7 +64,8 @@ namespace Survival.Domain.Store
         string? Error,
         IReadOnlyDictionary<string, int>? Grants = null,
         IReadOnlyList<string>? Entitlements = null,
-        bool Verified = false)
+        bool Verified = false,
+        double? ExpiresAt = null)
     {
         public static readonly IReadOnlyDictionary<string, int> NoGrants = new Dictionary<string, int>();
 

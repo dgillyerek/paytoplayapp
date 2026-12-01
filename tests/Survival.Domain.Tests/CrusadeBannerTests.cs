@@ -104,7 +104,7 @@ namespace Survival.Domain.Tests
             var (b, _, w) = Make();
             var sandbox = new SandboxPurchaseService();
             var store = CrusadeBanner.MakeStore(null, sandbox, w);
-            Assert.Equal("$9.99", store.ProductFor(CrusadeBanner.Sku)!.PriceLabel);
+            Assert.Equal("$4.99", store.ProductFor(CrusadeBanner.Sku)!.PriceLabel);
             var ok = false;
             store.BuySku(CrusadeBanner.OfferId, o => ok = o.Ok);
             Assert.True(ok);
@@ -112,6 +112,68 @@ namespace Survival.Domain.Tests
             sandbox.FailNext = true;
             store.BuySku(CrusadeBanner.OfferId, o => ok = o.Ok);
             Assert.False(ok);
+        }
+
+        [Fact]
+        public void ShowsLockedPremiumRewardsAlreadyPassedAndClearsOnceUnlocked()
+        {
+            var (b, _, _) = Make();
+            Assert.Equal(0, b.LockedReachedCount);
+            Assert.Equal(0, b.LockedReachedGems);
+            Assert.Empty(b.LockedReachedRewards());
+
+            // Advance 10 tiers (2500 XP): tiers 1..10 give 22+24+...+40 = 310 gems on the Royal track.
+            b.AddXp(CrusadeXpSource.RunnerLevel, 21); // 2520 XP -> tier 10
+            Assert.Equal(10, b.TierReached);
+            Assert.Equal(10, b.LockedReachedCount);
+            Assert.Equal(310, b.LockedReachedGems);
+            var locked = b.LockedReachedRewards();
+            Assert.Equal(310, locked[SurvIds.ResHard]);
+            Assert.True(locked[SurvIds.ResSpeedupM] > 0);
+            Assert.True(locked[SurvIds.ResHeroXp] > 0);
+
+            b.UnlockPremium();
+            Assert.Equal(0, b.LockedReachedCount);
+            Assert.Equal(0, b.LockedReachedGems);
+            Assert.Empty(b.LockedReachedRewards());
+        }
+
+        [Fact]
+        public void EndOfSeasonTierSkipWithGemsOnlyOpensInFinalWeek()
+        {
+            var (b, c, w) = Make();
+            w.Add(SurvIds.ResHard, 500);
+            b.AddXp(CrusadeXpSource.RunnerLevel, 3); // 360 XP -> tier 1 + 110 partial XP
+
+            // Mid-season (almost 28 days left): tier skipping is closed.
+            Assert.False(b.InTierSkipWindow);
+            Assert.False(b.CanSkipTier);
+            Assert.False(b.TrySkipTier(w, 1));
+            Assert.Equal(1, b.TierReached);
+            Assert.Equal(500, w.Get(SurvIds.ResHard));
+
+            // Advance into the final 7 days of the season.
+            c.Advance(b.SecondsLeft - CrusadeBanner.TierSkipWindowSeconds + 60);
+            Assert.True(b.InTierSkipWindow);
+            Assert.True(b.CanSkipTier);
+            Assert.Equal(CrusadeBanner.GemsPerTierSkip, b.SkipTierCost(1));
+
+            // Skip 2 tiers -> tier 3, keeping the 110 partial XP and spending 200 gems.
+            Assert.True(b.TrySkipTier(w, 2));
+            Assert.Equal(3, b.TierReached);
+            Assert.Equal(110, b.XpIntoTier);
+            Assert.Equal(500 - (2 * CrusadeBanner.GemsPerTierSkip), w.Get(SurvIds.ResHard));
+
+            // Refused without enough gems.
+            var broke = new Wallet();
+            Assert.False(b.TrySkipTier(broke, 1));
+            Assert.Equal(3, b.TierReached);
+
+            // Capping at max tier charges only for remaining tiers and closes CanSkipTier.
+            b.AddXp(CrusadeXpSource.RunnerLevel, 100);
+            Assert.Equal(CrusadeBanner.TierCount, b.TierReached);
+            Assert.False(b.CanSkipTier);
+            Assert.Equal(0, b.SkipTierCost(1));
         }
     }
 }

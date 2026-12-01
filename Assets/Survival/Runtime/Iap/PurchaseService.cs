@@ -85,7 +85,8 @@ namespace Survival.Domain.Iap
         VerifyStatus Status,
         IReadOnlyDictionary<string, int> Grants,
         IReadOnlyList<string> Entitlements,
-        string? Error = null)
+        string? Error = null,
+        double? ExpiresAt = null)
     {
         public static VerifyResult Fail(VerifyStatus status, string error) =>
             new(status, PurchaseOutcome.NoGrants, Array.Empty<string>(), error);
@@ -268,7 +269,8 @@ namespace Survival.Domain.Iap
                         null,
                         fresh ? result.Grants : PurchaseOutcome.NoGrants,
                         result.Entitlements,
-                        Verified: true);
+                        Verified: true,
+                        ExpiresAt: result.ExpiresAt);
                     try
                     {
                         Deliver(tx.ProductId, outcome, unsolicitedIfNoneWaiting: true);

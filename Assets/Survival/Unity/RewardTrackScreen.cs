@@ -90,9 +90,29 @@ namespace Survival.Unity
                 track.RoyalOfferNow is { } r ? track.PriceLabel(r) + (track.Tier == TrackTier.Premium ? " " + _v.S("reward_track.upgrade", "UPGRADE") : "") : null,
                 track.Owns(TrackColumn.Royal) ? _v.S("reward_track.owned", "OWNED") : null,
                 () => BuyTrack(track.RoyalOfferNow, track.BuyRoyal, _v.S("reward_track.royal", "ROYAL")));
-            var pitch = track.Tier == TrackTier.None ? _v.S("reward_track.pitch_royal", "Royal opens PREMIUM + ROYAL") : "";
-            var pitchText = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Pitch", pitch, 15, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 1.2f);
-            HookSkin.Box(pitchText.rectTransform, colX[1], 0.675f, colX[2] + colW, 0.70f);
+            var lockedCount = track.LockedReachedCountForPass(TrackTier.Royal);
+            var lockedGems = track.LockedReachedGemsForPass(TrackTier.Royal);
+            var lockedRewards = track.LockedReachedRewardsForPass(TrackTier.Royal);
+            if (track.Tier != TrackTier.Royal && lockedCount > 0)
+            {
+                var otherTypes = lockedRewards.Count - (lockedGems > 0 ? 1 : 0);
+                var earnedCopy = lockedGems > 0 && otherTypes > 0
+                    ? _v.Fmt("reward_track.earned_gems_more", "You've earned {0} gems (+{1} more) on the Royal track \u2014 claim them all now", lockedGems, otherTypes)
+                    : lockedGems > 0
+                        ? _v.Fmt("reward_track.earned_gems", "You've earned {0} gems on the Royal track \u2014 claim them all now", lockedGems)
+                        : _v.Fmt("reward_track.earned_rewards", "You've earned {0} rewards on the Royal track \u2014 claim them all now", lockedCount);
+                var earnedLabel = SurvivalCampaignView.SheetButton(panel, "EarnedPitch", HookArtKeys.ButtonGold, SurvivalVisuals.MineFill, 0.03f, 0.668f, 0.97f, 0.703f, 15, out var earnedBtn);
+                earnedLabel.text = earnedCopy;
+                HookSkin.Fit(earnedLabel, 10, 15);
+                Ornaments.Shine(earnedBtn.GetComponent<RectTransform>(), 3.0f);
+                _v.Wire(earnedBtn, () => BuyTrack(track.RoyalOfferNow, track.BuyRoyal, _v.S("reward_track.royal", "ROYAL")));
+            }
+            else
+            {
+                var pitch = track.Tier == TrackTier.None ? _v.S("reward_track.pitch_royal", "Royal opens PREMIUM + ROYAL") : "";
+                var pitchText = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Pitch", pitch, 15, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 1.2f);
+                HookSkin.Box(pitchText.rectTransform, colX[1], 0.675f, colX[2] + colW, 0.70f);
+            }
 
             var top = 0.67f;
             var h = (top - 0.17f) / TrackRowsPerPage;

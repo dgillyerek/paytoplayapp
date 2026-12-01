@@ -85,11 +85,16 @@ export function googlePlayClient({ serviceAccountJson, fetchImpl = globalThis.fe
   }
 
   const path = (pkg, productId, token) => `${API}/${encodeURIComponent(pkg)}/purchases/products/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(token)}`;
+  const subPath = (pkg, subId, token) => `${API}/${encodeURIComponent(pkg)}/purchases/subscriptions/${encodeURIComponent(subId)}/tokens/${encodeURIComponent(token)}`;
 
   return {
     /** purchases.products.get → ProductPurchase { purchaseState 0 purchased | 1 cancelled | 2 pending, consumptionState, acknowledgementState, orderId, purchaseTimeMillis, productId?, ... } */
     getProductPurchase: (pkg, productId, token) => call("GET", path(pkg, productId, token)),
     /** purchases.products.acknowledge (non-consumables; the client's confirm also acknowledges, this is the safety net). */
     acknowledge: (pkg, productId, token) => call("POST", path(pkg, productId, token) + ":acknowledge", {}),
+    /** purchases.subscriptions.get → SubscriptionPurchase { paymentState 0 pending | 1 received | 2 free trial | 3 deferred, expiryTimeMillis, startTimeMillis, acknowledgementState, orderId, cancelReason? } */
+    getSubscriptionPurchase: (pkg, subId, token) => call("GET", subPath(pkg, subId, token)),
+    /** purchases.subscriptions.acknowledge */
+    acknowledgeSubscription: (pkg, subId, token) => call("POST", subPath(pkg, subId, token) + ":acknowledge", {}),
   };
 }

@@ -582,8 +582,16 @@ public sealed class IapRewardCatalogTests
             checkedSkus.Add(offer.Sku!);
         }
 
-        var bundle = MerchantConfig.Default.Deals.Single(d => d.Kind == MerchantDealKinds.Sku);
-        Assert.Equal(bundle.Grants.OrderBy(kv => kv.Key), rewards.Find(MerchantConfig.BundleSku)!.Grants.OrderBy(kv => kv.Key));
+        var bundles = MerchantConfig.Default.Deals.Where(d => d.Kind == MerchantDealKinds.Sku).ToList();
+        Assert.True(bundles.Count >= 4, "merchant should rotate multiple paid bundles");
+        foreach (var bundle in bundles)
+        {
+            Assert.False(string.IsNullOrEmpty(bundle.Sku));
+            var r = rewards.Find(bundle.Sku!);
+            Assert.NotNull(r);
+            Assert.Equal(bundle.Grants.OrderBy(kv => kv.Key), r!.Grants.OrderBy(kv => kv.Key));
+        }
+
         Assert.Contains(SurvIds.SkuPowerT1, checkedSkus);
     }
 
@@ -591,14 +599,15 @@ public sealed class IapRewardCatalogTests
     public void Unlock_products_grant_no_wallet_resources_and_carry_an_entitlement()
     {
         var rewards = Rewards();
-        foreach (var sku in new[] { "sku.track_premium", "sku.track_royal", "sku.track_royal_upgrade", "sku.pass_season", "sku.temp_builder", "sku.skin_rowan_coat" })
+        foreach (var sku in new[] { "sku.track_premium", "sku.track_royal", "sku.track_royal_upgrade", "sku.pass_season", "sku.temp_builder", "sku.skin_rowan_coat", "sku.permanent_builder", "sku.royal_charter" })
         {
             var r = rewards.Find(sku)!;
             Assert.Empty(r.Grants);
             Assert.NotEmpty(r.Entitlements);
         }
 
-        Assert.All(new[] { "sku.track_premium", "sku.track_royal", "sku.track_royal_upgrade", "sku.skin_rowan_coat" }, s => Assert.Equal(IapProductType.NonConsumable, rewards.Find(s)!.Type));
+        Assert.All(new[] { "sku.track_premium", "sku.track_royal", "sku.track_royal_upgrade", "sku.skin_rowan_coat", "sku.permanent_builder" }, s => Assert.Equal(IapProductType.NonConsumable, rewards.Find(s)!.Type));
+        Assert.Equal(IapProductType.Subscription, rewards.Find("sku.royal_charter")!.Type);
         Assert.Equal(IapProductType.Consumable, rewards.Find("sku.pass_season")!.Type); // a new banner each 28-day season
         Assert.All(new[] { "sku.hero_bundle_oakenshield", "sku.hero_bundle_stormcrest", "sku.hero_bundle_emberfang", "sku.hero_bundle_seraphine", "sku.hero_bundle_kaelen" }, s =>
         {

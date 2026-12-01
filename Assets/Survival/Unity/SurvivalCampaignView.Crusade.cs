@@ -177,16 +177,58 @@ namespace Survival.Unity
             var tierNum = HookSkin.Outlined(SurvivalVisuals.Text(tierCrest.transform, "N", c.TierReached.ToString(), 30, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 2f);
             tierNum.raycastTarget = false;
             SurvivalVisuals.Stretch(tierNum.rectTransform);
+            var barRight = c.CanSkipTier ? 0.70f : 0.96f;
             var bar = HookSkin.Bar(panel, "XpBar", out var fill);
-            HookSkin.Box(bar.rectTransform, 0.18f, 0.650f, 0.96f, 0.705f);
+            HookSkin.Box(bar.rectTransform, 0.18f, 0.650f, barRight, 0.705f);
             HookSkin.SetBar(fill, (float)c.XpIntoTier / CrusadeBanner.XpPerTier, HookArtKeys.BarFillBlue, RoyalBlue);
             var xp = HookSkin.Outlined(SurvivalVisuals.Text(bar.transform, "Xp", c.TierReached >= c.Tiers.Count ? S("crusade.maxed", "BANNER COMPLETE") : Fmt("crusade.xp", "{0} / {1} XP to tier {2}", c.XpIntoTier, CrusadeBanner.XpPerTier, c.TierReached + 1), 17, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 1.2f);
             xp.raycastTarget = false;
             SurvivalVisuals.Stretch(xp.rectTransform);
-            var tips = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Tips", Fmt("crusade.tips", "Season XP: runner level +{0} \u00b7 upgrade +{1} \u00b7 quest +{2}", CrusadeBanner.XpFor(CrusadeXpSource.RunnerLevel), CrusadeBanner.XpFor(CrusadeXpSource.Upgrade), CrusadeBanner.XpFor(CrusadeXpSource.Quest)), 15, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 1.1f);
-            tips.raycastTarget = false;
-            HookSkin.Fit(tips, 10, 15);
-            HookSkin.Box(tips.rectTransform, 0.03f, 0.612f, 0.97f, 0.638f);
+            if (c.CanSkipTier)
+            {
+                var skipCost = c.SkipTierCost(1);
+                var skipLabel = SheetButton(panel, "SkipTier", HookArtKeys.ButtonGold, Ornaments.Gold, 0.715f, 0.646f, 0.965f, 0.709f, 16, out var skipBtn);
+                skipLabel.text = Fmt("crusade.skip_tier", "SKIP TIER \u00b7 {0} \u25c6", skipCost);
+                FitButtonLabel(skipLabel, 16);
+                var skipRt = skipBtn.GetComponent<RectTransform>();
+                Wire(skipBtn, () =>
+                {
+                    if (c.TrySkipTier(Campaign.Wallet, 1))
+                    {
+                        OpenCrusade();
+                        _hook?.Say(_overlay!, Fmt("crusade.tier_skipped", "Tier {0} unlocked!", c.TierReached), FreeGreen);
+                    }
+                    else
+                    {
+                        _hook?.Say(skipRt, S("campaign.need_gems", "Not enough gems"), Warn);
+                    }
+                });
+            }
+
+            var earnedCount = c.LockedReachedCount;
+            if (!c.HasPremium && earnedCount > 0)
+            {
+                var earnedRewards = c.LockedReachedRewards();
+                var earnedGems = c.LockedReachedGems;
+                var otherTypes = earnedRewards.Count - (earnedGems > 0 ? 1 : 0);
+                var earnedCopy = earnedGems > 0 && otherTypes > 0
+                    ? Fmt("crusade.earned_gems_more", "You've earned {0} gems (+{1} more) on the Royal track \u2014 claim them all now", earnedGems, otherTypes)
+                    : earnedGems > 0
+                        ? Fmt("crusade.earned_gems", "You've earned {0} gems on the Royal track \u2014 claim them all now", earnedGems)
+                        : Fmt("crusade.earned_rewards", "You've earned {0} rewards on the Royal track \u2014 claim them all now", earnedCount);
+                var earnedLabel = SheetButton(panel, "EarnedPitch", HookArtKeys.ButtonGold, Ornaments.Gold, 0.03f, 0.610f, 0.97f, 0.642f, 15, out var earnedBtn);
+                earnedLabel.text = earnedCopy;
+                FitButtonLabel(earnedLabel, 15);
+                Ornaments.Shine(earnedBtn.GetComponent<RectTransform>(), 3.0f);
+                Wire(earnedBtn, BuyCrusade);
+            }
+            else
+            {
+                var tips = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Tips", Fmt("crusade.tips", "Season XP: runner level +{0} \u00b7 upgrade +{1} \u00b7 quest +{2}", CrusadeBanner.XpFor(CrusadeXpSource.RunnerLevel), CrusadeBanner.XpFor(CrusadeXpSource.Upgrade), CrusadeBanner.XpFor(CrusadeXpSource.Quest)), 15, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 1.1f);
+                tips.raycastTarget = false;
+                HookSkin.Fit(tips, 10, 15);
+                HookSkin.Box(tips.rectTransform, 0.03f, 0.612f, 0.97f, 0.638f);
+            }
 
             // Column heads: FREE, and ROYAL BANNER with its buy button.
             const float freeX0 = 0.17f, freeX1 = 0.55f, royX0 = 0.57f, royX1 = 0.96f;
@@ -305,12 +347,24 @@ namespace Survival.Unity
 
             if (locked)
             {
-                var veil = SurvivalVisuals.Image(cell.transform, "Veil", new Color(0f, 0f, 0f, 0.30f));
+                var reachedLocked = tier <= c.TierReached;
+                var veil = SurvivalVisuals.Image(cell.transform, "Veil", new Color(0f, 0f, 0f, reachedLocked ? 0.16f : 0.30f));
                 veil.raycastTarget = false;
                 SurvivalVisuals.Stretch(veil.rectTransform);
-                var lk = HookSkin.Outlined(SurvivalVisuals.Text(cell.transform, "Lock", S("crusade.locked", "LOCKED"), 16, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 1.2f);
-                lk.raycastTarget = false;
-                HookSkin.Box(lk.rectTransform, 0.80f, 0f, 1f, 1f);
+                if (reachedLocked)
+                {
+                    var unlockLabel = SheetButton(cell.rectTransform, "EarnedUnlock", HookArtKeys.ButtonGold, Ornaments.Gold, 0.65f, 0.15f, 0.97f, 0.85f, 16, out var unlockBtn);
+                    unlockLabel.text = S("crusade.earned_cell", "EARNED");
+                    FitButtonLabel(unlockLabel, 16);
+                    Wire(unlockBtn, BuyCrusade);
+                }
+                else
+                {
+                    var lk = HookSkin.Outlined(SurvivalVisuals.Text(cell.transform, "Lock", S("crusade.locked", "LOCKED"), 16, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 1.2f);
+                    lk.raycastTarget = false;
+                    HookSkin.Box(lk.rectTransform, 0.80f, 0f, 1f, 1f);
+                }
+
                 return;
             }
 

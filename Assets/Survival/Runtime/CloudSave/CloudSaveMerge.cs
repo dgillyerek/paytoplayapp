@@ -319,7 +319,18 @@ namespace Survival.Domain.CloudSave
             sb.Append(b.Fields.TryGetValue("built", out var built) ? JsonWrite.Write(built) : "[]");
             sb.Append(",\"timers\":");
             sb.Append(b.Fields.TryGetValue("timers", out var timers) ? JsonWrite.Write(timers) : "[]");
-            sb.Append(",\"temp_builder_until\":").Append(Num(b, "temp_builder_until").ToString("R", CultureInfo.InvariantCulture));
+            sb.Append(",\"temp_builder_until\":").Append(Math.Max(Num(a, "temp_builder_until"), Num(b, "temp_builder_until")).ToString("R", CultureInfo.InvariantCulture));
+            if (Bool(a, "permanent_builder") || Bool(b, "permanent_builder"))
+            {
+                sb.Append(",\"permanent_builder\":true");
+            }
+
+            var subUntil = Math.Max(Num(a, "sub_builder_until"), Num(b, "sub_builder_until"));
+            if (subUntil > 0)
+            {
+                sb.Append(",\"sub_builder_until\":").Append(subUntil.ToString("R", CultureInfo.InvariantCulture));
+            }
+
             sb.Append(",\"pending\":");
             sb.Append(b.Fields.TryGetValue("pending", out var pending) ? JsonWrite.Write(pending) : "[]");
             sb.Append(",\"stock\":{");

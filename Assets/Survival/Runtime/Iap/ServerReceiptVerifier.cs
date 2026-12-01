@@ -96,7 +96,8 @@ namespace Survival.Domain.Iap
                         }
                     }
 
-                    return new VerifyResult(VerifyStatus.Granted, grants, ents);
+                    double? expiresAt = o.TryGet("expiresAt", out var ex) && ex is JsonNode.Num exn && exn.Value > 0 ? exn.Value : null;
+                    return new VerifyResult(VerifyStatus.Granted, grants, ents, null, expiresAt);
                 case "pending":
                     return VerifyResult.Fail(VerifyStatus.Pending, "iap.pending");
                 default:

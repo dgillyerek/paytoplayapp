@@ -63,7 +63,12 @@ namespace Survival.Unity.Iap
 
                 await store.Connect();
                 store.FetchProducts(_products
-                    .Select(p => new ProductDefinition(p.ProductId, p.Type == IapProductType.NonConsumable ? ProductType.NonConsumable : ProductType.Consumable))
+                    .Select(p => new ProductDefinition(p.ProductId, p.Type switch
+                    {
+                        IapProductType.NonConsumable => ProductType.NonConsumable,
+                        IapProductType.Subscription => ProductType.Subscription,
+                        _ => ProductType.Consumable,
+                    }))
                     .ToList());
             }
             catch (Exception e)
@@ -184,7 +189,7 @@ namespace Survival.Unity.Iap
             {
                 if (string.Equals(p.ProductId, productId, StringComparison.Ordinal))
                 {
-                    return p.Type == IapProductType.NonConsumable;
+                    return p.Type == IapProductType.NonConsumable || p.Type == IapProductType.Subscription;
                 }
             }
 

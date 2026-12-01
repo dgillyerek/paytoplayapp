@@ -79,6 +79,16 @@ namespace Survival.Domain.Base
             }
 
             sb.Append("],\"temp_builder_until\":").Append(economy.Timers.ExtraSlotUntil.ToString("R", CultureInfo.InvariantCulture));
+            if (economy.Timers.PermanentExtraSlot)
+            {
+                sb.Append(",\"permanent_builder\":true");
+            }
+
+            if (economy.Timers.SubscriptionSlotUntil > 0)
+            {
+                sb.Append(",\"sub_builder_until\":").Append(economy.Timers.SubscriptionSlotUntil.ToString("R", CultureInfo.InvariantCulture));
+            }
+
             sb.Append(",\"pending\":[");
             first = true;
             foreach (var c in economy.Pending)
@@ -191,6 +201,16 @@ namespace Survival.Domain.Base
             if (root.TryGet("temp_builder_until", out var tb) && tb is JsonNode.Num tbn)
             {
                 economy.Timers.ExtraSlotUntil = tbn.Value;
+            }
+
+            if (root.TryGet("permanent_builder", out var pb0) && pb0 is JsonNode.Bool pb0v && pb0v.Value)
+            {
+                economy.Timers.PermanentExtraSlot = true;
+            }
+
+            if (root.TryGet("sub_builder_until", out var sb0) && sb0 is JsonNode.Num sb0n)
+            {
+                economy.Timers.SubscriptionSlotUntil = sb0n.Value;
             }
 
             if (root.TryGet("timers", out var tm) && tm is JsonNode.Arr timers)
