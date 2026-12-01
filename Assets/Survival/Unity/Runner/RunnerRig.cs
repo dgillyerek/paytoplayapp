@@ -185,6 +185,7 @@ namespace Survival.Unity
                     case FighterNames.Rowan:
                     {
                         var a = host.AddComponent<RowanActor>();
+                        a.CoatEnabled = Survival.Domain.Store.RowanCoatAppearance.Equipped;
                         a.Build();
                         a.UpperBodyAttack = RunnerUpperBodyAttack.Applies(data.Name);
                         a.AimHoldFrame = a.UpperBodyAttack ? RunnerAimHold.HoldFrameFor(data.Name) : null;

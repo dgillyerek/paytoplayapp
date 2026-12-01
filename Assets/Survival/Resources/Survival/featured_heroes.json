@@ -1,0 +1,12 @@
+{
+  "_doc": "Weekly featured hero bundles at $9.99: unlock + shards. Rotation skips owned heroes; when every listed hero is owned the featured slot hides. Per-hero SKUs are fixed for Play Console.",
+  "store": "store.featured_heroes",
+  "usd": 9.99,
+  "heroes": [
+    { "hero": "hero.oakenshield", "offer": "offer.hero_bundle_oakenshield", "sku": "sku.hero_bundle_oakenshield", "shards": 40 },
+    { "hero": "hero.stormcrest", "offer": "offer.hero_bundle_stormcrest", "sku": "sku.hero_bundle_stormcrest", "shards": 50 },
+    { "hero": "hero.emberfang", "offer": "offer.hero_bundle_emberfang", "sku": "sku.hero_bundle_emberfang", "shards": 80 },
+    { "hero": "hero.seraphine", "offer": "offer.hero_bundle_seraphine", "sku": "sku.hero_bundle_seraphine", "shards": 40 },
+    { "hero": "hero.kaelen", "offer": "offer.hero_bundle_kaelen", "sku": "sku.hero_bundle_kaelen", "shards": 40 }
+  ]
+}

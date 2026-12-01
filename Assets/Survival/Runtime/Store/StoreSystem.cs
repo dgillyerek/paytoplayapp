@@ -183,14 +183,15 @@ namespace Survival.Domain.Store
                     return;
                 }
 
-                Wallet.Grant(outcome.WalletGrants(sandboxGrants ?? offer.Grants, sandbox));
+                // Wallet resources only: shard: / other roster keys are applied by the shop or EntitlementInbox.
+                Wallet.Grant(CampaignGrants.WalletPortion(outcome.WalletGrants(sandboxGrants ?? offer.Grants, sandbox)));
                 done(outcome);
             });
         }
 
         /// <summary>
         /// A server-verified purchase that arrived with no buy call waiting (an approved Ask-to-Buy / Play pending
-        /// payment, or a transaction re-delivered after a crash). Credits the server's grants. Returns false when unverified.
+        /// payment, or a transaction re-delivered after a crash). Credits the server's wallet grants. Returns false when unverified.
         /// </summary>
         public bool ApplyServerGrant(PurchaseOutcome outcome)
         {
@@ -199,7 +200,7 @@ namespace Survival.Domain.Store
                 return false;
             }
 
-            Wallet.Grant(outcome.Grants ?? PurchaseOutcome.NoGrants);
+            Wallet.Grant(CampaignGrants.WalletPortion(outcome.Grants ?? PurchaseOutcome.NoGrants));
             return true;
         }
     }

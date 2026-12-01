@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Survival.Domain.Clock;
 using Survival.Domain.Economy;
 using Survival.Domain.Ids;
+using Survival.Domain.Store;
 
 namespace Survival.Domain.Campaign
 {
@@ -28,12 +29,16 @@ namespace Survival.Domain.Campaign
             Wallet = wallet;
             Clock = clock;
             Roster = new HeroRoster(catalog, wallet, clock, rush);
+            Skins = new SkinInventory();
         }
 
         public CampaignCatalog Catalog { get; }
         public Wallet Wallet { get; }
         public IGameClock Clock { get; }
         public HeroRoster Roster { get; }
+
+        /// <summary>Owned / equipped cosmetics (RowanCoat and later skins). Saved as "skins".</summary>
+        public SkinInventory Skins { get; }
         public int Wins { get; private set; }
         public int Battles { get; private set; }
         public int BountyIndex { get; private set; }
@@ -323,7 +328,7 @@ namespace Survival.Domain.Campaign
         public static readonly string[] SavedResources =
         {
             SurvIds.ResSoft, SurvIds.ResHard, SurvIds.ResFood, SurvIds.ResWood, SurvIds.ResStone, SurvIds.ResSpeedupM,
-            SurvIds.ResHeroXp, SurvIds.ResRunnerBoost
+            SurvIds.ResHeroXp, SurvIds.ResRunnerBoost, SurvIds.ResEventScore
         };
     }
 }
