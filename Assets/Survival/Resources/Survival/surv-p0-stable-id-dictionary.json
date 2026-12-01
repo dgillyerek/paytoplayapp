@@ -115,7 +115,16 @@
     "sku.track_royal_upgrade",
     "sku.speedup_bundle",
     "sku.starter_pack",
-    "sku.pass_season"
+    "sku.pass_season",
+    "sku.hero_bundle_oakenshield",
+    "sku.hero_bundle_stormcrest",
+    "sku.hero_bundle_emberfang",
+    "sku.hero_bundle_seraphine",
+    "sku.hero_bundle_kaelen",
+    "sku.skin_rowan_coat",
+    "sku.event_siege_pack",
+    "sku.event_guild_crusade_pack",
+    "sku.event_banner_pack"
   ],
   "quest": [
     "quest.chain.starter",
@@ -158,7 +167,12 @@
   "stores": [
     "store.gem_shop",
     "store.power_packs",
-    "store.reward_track"
+    "store.reward_track",
+    "store.featured_heroes",
+    "store.skins",
+    "store.event_siege",
+    "store.event_guild_crusade",
+    "store.event_banner"
   ],
   "offers": [
     "offer.gems_s",
@@ -174,7 +188,16 @@
     "offer.power_t6",
     "offer.track_premium",
     "offer.track_royal",
-    "offer.track_royal_upgrade"
+    "offer.track_royal_upgrade",
+    "offer.hero_bundle_oakenshield",
+    "offer.hero_bundle_stormcrest",
+    "offer.hero_bundle_emberfang",
+    "offer.hero_bundle_seraphine",
+    "offer.hero_bundle_kaelen",
+    "offer.skin_rowan_coat",
+    "offer.event_siege_pack",
+    "offer.event_guild_crusade_pack",
+    "offer.event_banner_pack"
   ],
   "gifts": [
     "gift.scheduler.free",

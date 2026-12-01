@@ -16,6 +16,15 @@
     { "sku": "sku.track_premium", "product_id": "com.brightmoatstudios.kingdomdefense.track_premium", "price_label": "$2.99" },
     { "sku": "sku.track_royal", "product_id": "com.brightmoatstudios.kingdomdefense.track_royal", "price_label": "$3.99" },
     { "sku": "sku.track_royal_upgrade", "product_id": "com.brightmoatstudios.kingdomdefense.track_royal_upgrade", "price_label": "$0.99" },
-    { "sku": "sku.pass_season", "product_id": "com.brightmoatstudios.kingdomdefense.pass_season", "price_label": "$9.99" }
+    { "sku": "sku.pass_season", "product_id": "com.brightmoatstudios.kingdomdefense.pass_season", "price_label": "$9.99" },
+    { "sku": "sku.hero_bundle_oakenshield", "product_id": "com.brightmoatstudios.kingdomdefense.hero_bundle_oakenshield", "price_label": "$9.99" },
+    { "sku": "sku.hero_bundle_stormcrest", "product_id": "com.brightmoatstudios.kingdomdefense.hero_bundle_stormcrest", "price_label": "$9.99" },
+    { "sku": "sku.hero_bundle_emberfang", "product_id": "com.brightmoatstudios.kingdomdefense.hero_bundle_emberfang", "price_label": "$9.99" },
+    { "sku": "sku.hero_bundle_seraphine", "product_id": "com.brightmoatstudios.kingdomdefense.hero_bundle_seraphine", "price_label": "$9.99" },
+    { "sku": "sku.hero_bundle_kaelen", "product_id": "com.brightmoatstudios.kingdomdefense.hero_bundle_kaelen", "price_label": "$9.99" },
+    { "sku": "sku.skin_rowan_coat", "product_id": "com.brightmoatstudios.kingdomdefense.skin_rowan_coat", "price_label": "$4.99" },
+    { "sku": "sku.event_siege_pack", "product_id": "com.brightmoatstudios.kingdomdefense.event_siege_pack", "price_label": "$4.99" },
+    { "sku": "sku.event_guild_crusade_pack", "product_id": "com.brightmoatstudios.kingdomdefense.event_guild_crusade_pack", "price_label": "$4.99" },
+    { "sku": "sku.event_banner_pack", "product_id": "com.brightmoatstudios.kingdomdefense.event_banner_pack", "price_label": "$4.99" }
   ]
 }

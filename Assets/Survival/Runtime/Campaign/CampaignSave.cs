@@ -101,6 +101,24 @@ namespace Survival.Domain.Campaign
             }
 
             w.EndArray();
+            w.Key("skins");
+            w.Begin();
+            w.Key("owned");
+            w.BeginArray();
+            var skins = new List<string>(s.Skins.Owned);
+            skins.Sort(StringComparer.Ordinal);
+            foreach (var id in skins)
+            {
+                w.Value(id);
+            }
+
+            w.EndArray();
+            if (s.Skins.Equipped != null)
+            {
+                w.Field("equipped", s.Skins.Equipped);
+            }
+
+            w.End();
             w.End();
             return w.ToString();
         }
@@ -202,6 +220,26 @@ namespace Survival.Domain.Campaign
             }
 
             s.RestoreChests(chests);
+            if (o.TryGet("skins", out var sn) && sn is JsonNode.Obj skinsObj)
+            {
+                var owned = new List<string>();
+                foreach (var id in CampaignCatalog.Items(skinsObj, "owned"))
+                {
+                    if (id is JsonNode.Str sid)
+                    {
+                        owned.Add(sid.Value);
+                    }
+                }
+
+                string? equipped = null;
+                if (skinsObj.TryGet("equipped", out var eq) && eq is JsonNode.Str eqs)
+                {
+                    equipped = eqs.Value;
+                }
+
+                s.Skins.Restore(owned, equipped);
+            }
+
             return true;
         }
     }

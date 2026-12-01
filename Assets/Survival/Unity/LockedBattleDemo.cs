@@ -930,6 +930,7 @@ namespace Survival.Unity
                 case FighterNames.Rowan:
                 {
                     var actor = host.AddComponent<RowanActor>();
+                    actor.CoatEnabled = Survival.Domain.Store.RowanCoatAppearance.Equipped;
                     actor.Build();
                     f.Bind(actor.PlayPose, () => actor.Pose, actor.Built, actor.VisibleBounds);
                     driver = actor.AttackDriver;

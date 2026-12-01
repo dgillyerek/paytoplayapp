@@ -1,5 +1,5 @@
 {
-  "_doc": "Server-side grant table for real-money purchases (Backend/alliance/src/iap.mjs reads this file; the client never grants from it). One row per sku in products.json. type: consumable (consumed after the server confirms; can be bought again) or non_consumable (acknowledged once; restorable from the server by account). grants are wallet resources and must equal the matching sku offer in Resources/Survival/stores.json (merchant_bundle: MerchantConfig.Default bundle_caravan). entitlements are unlock flags the server keeps per account. IapRewardCatalogTests keeps this file in step with stores.json and products.json.",
+  "_doc": "Server-side grant table for real-money purchases (Backend/alliance/src/iap.mjs reads this file; the client never grants from it). One row per sku in products.json. type: consumable (consumed after the server confirms; can be bought again) or non_consumable (acknowledged once; restorable from the server by account). grants are wallet resources (res.*) and shard:<heroId> extras; they must equal the matching sku offer in Resources/Survival/stores.json (merchant_bundle: MerchantConfig.Default bundle_caravan). entitlements are unlock flags the server keeps per account. IapRewardCatalogTests keeps this file in step with stores.json and products.json. Pack SKUs that fan out alliance_gifts on purchase: sku.starter_pack, sku.power_t1..t6, sku.hero_bundle_*, sku.event_*_pack (see Backend/alliance/src/iap.mjs isPackSku).",
   "package_name": "com.brightmoatstudios.kingdomdefense",
   "rewards": [
     { "sku": "sku.hard_s", "type": "consumable", "grants": { "res.hard": 80 } },
@@ -16,6 +16,15 @@
     { "sku": "sku.track_premium", "type": "non_consumable", "grants": {}, "entitlements": ["ent.track_premium"] },
     { "sku": "sku.track_royal", "type": "non_consumable", "grants": {}, "entitlements": ["ent.track_royal"] },
     { "sku": "sku.track_royal_upgrade", "type": "non_consumable", "grants": {}, "entitlements": ["ent.track_royal"] },
-    { "sku": "sku.pass_season", "type": "consumable", "grants": {}, "entitlements": ["ent.crusade_royal"] }
+    { "sku": "sku.pass_season", "type": "consumable", "grants": {}, "entitlements": ["ent.crusade_royal"] },
+    { "sku": "sku.hero_bundle_oakenshield", "type": "non_consumable", "grants": { "shard:hero.oakenshield": 40 }, "entitlements": ["ent.hero.oakenshield"] },
+    { "sku": "sku.hero_bundle_stormcrest", "type": "non_consumable", "grants": { "shard:hero.stormcrest": 50 }, "entitlements": ["ent.hero.stormcrest"] },
+    { "sku": "sku.hero_bundle_emberfang", "type": "non_consumable", "grants": { "shard:hero.emberfang": 80 }, "entitlements": ["ent.hero.emberfang"] },
+    { "sku": "sku.hero_bundle_seraphine", "type": "non_consumable", "grants": { "shard:hero.seraphine": 40 }, "entitlements": ["ent.hero.seraphine"] },
+    { "sku": "sku.hero_bundle_kaelen", "type": "non_consumable", "grants": { "shard:hero.kaelen": 40 }, "entitlements": ["ent.hero.kaelen"] },
+    { "sku": "sku.skin_rowan_coat", "type": "non_consumable", "grants": {}, "entitlements": ["ent.skin.rowan_coat"] },
+    { "sku": "sku.event_siege_pack", "type": "consumable", "grants": { "res.hard": 80, "res.soft": 20000, "res.event_score": 500 } },
+    { "sku": "sku.event_guild_crusade_pack", "type": "consumable", "grants": { "res.hard": 80, "res.soft": 20000, "res.event_score": 500 } },
+    { "sku": "sku.event_banner_pack", "type": "consumable", "grants": { "res.hard": 80, "res.soft": 20000, "res.event_score": 500 } }
   ]
 }

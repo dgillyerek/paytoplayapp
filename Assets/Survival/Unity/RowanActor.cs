@@ -58,6 +58,12 @@ namespace Survival.Unity
         private ClothSpringRig? _cloth;
         private GameObject? _coat;
 
+        /// <summary>
+        /// When false (default), Rowan uses the base look without coat tails. Set true only when the player owns and
+        /// has equipped <c>skin.rowan_coat</c> (see SkinInventory.RowanCoatActive).
+        /// </summary>
+        public bool CoatEnabled { get; set; }
+
         public bool Built => _player != null && _player.Built;
 
         /// <summary>Attack effects driver (arrow flight), for the locked battle's hit blocker.</summary>
@@ -72,9 +78,40 @@ namespace Survival.Unity
         {
             _player = new BlenderRigPlayer(RowanMotion.Spec, transform, RowanAttack.Spec, RowanAttack.IdleProps, restAtAttackStart: true);
             _player.Build();
-            if (_player.Built)
+            if (_player.Built && CoatEnabled)
             {
                 BuildCoat();
+            }
+        }
+
+        /// <summary>Show or hide the coat after Build. Builds the coat the first time it is enabled.</summary>
+        public void SetCoatVisible(bool on)
+        {
+            CoatEnabled = on;
+            if (on)
+            {
+                if (_coat == null && Built)
+                {
+                    BuildCoat();
+                }
+
+                if (_coat != null)
+                {
+                    _coat.SetActive(true);
+                }
+
+                if (_cloth != null)
+                {
+                    _cloth.enabled = true;
+                }
+            }
+            else if (_coat != null)
+            {
+                _coat.SetActive(false);
+                if (_cloth != null)
+                {
+                    _cloth.enabled = false;
+                }
             }
         }
 

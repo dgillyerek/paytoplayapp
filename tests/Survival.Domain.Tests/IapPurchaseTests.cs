@@ -589,15 +589,22 @@ public sealed class IapRewardCatalogTests
     public void Unlock_products_grant_no_wallet_resources_and_carry_an_entitlement()
     {
         var rewards = Rewards();
-        foreach (var sku in new[] { "sku.track_premium", "sku.track_royal", "sku.track_royal_upgrade", "sku.pass_season", "sku.temp_builder" })
+        foreach (var sku in new[] { "sku.track_premium", "sku.track_royal", "sku.track_royal_upgrade", "sku.pass_season", "sku.temp_builder", "sku.skin_rowan_coat" })
         {
             var r = rewards.Find(sku)!;
             Assert.Empty(r.Grants);
             Assert.NotEmpty(r.Entitlements);
         }
 
-        Assert.All(new[] { "sku.track_premium", "sku.track_royal", "sku.track_royal_upgrade" }, s => Assert.Equal(IapProductType.NonConsumable, rewards.Find(s)!.Type));
+        Assert.All(new[] { "sku.track_premium", "sku.track_royal", "sku.track_royal_upgrade", "sku.skin_rowan_coat" }, s => Assert.Equal(IapProductType.NonConsumable, rewards.Find(s)!.Type));
         Assert.Equal(IapProductType.Consumable, rewards.Find("sku.pass_season")!.Type); // a new banner each 28-day season
+        Assert.All(new[] { "sku.hero_bundle_oakenshield", "sku.hero_bundle_stormcrest", "sku.hero_bundle_emberfang", "sku.hero_bundle_seraphine", "sku.hero_bundle_kaelen" }, s =>
+        {
+            var r = rewards.Find(s)!;
+            Assert.Equal(IapProductType.NonConsumable, r.Type);
+            Assert.NotEmpty(r.Entitlements);
+            Assert.Contains(r.Grants.Keys, k => k.StartsWith("shard:", StringComparison.Ordinal));
+        });
     }
 
     [Fact]
