@@ -56,7 +56,11 @@ namespace Survival.Unity
             _view = view;
             _hook = view.TapHook!;
             var clock = _hook.Clock;
-            _merchant = new WanderingMerchant(MerchantConfig.Default, () => clock.Now, Environment.TickCount);
+            _merchant = new WanderingMerchant(
+                MerchantConfig.Default,
+                () => clock.Now,
+                Environment.TickCount,
+                () => KidSafety.Policy.PersonalizationAllowed ? MerchantNeeds.ComputeShortage(_hook.Base, _hook.Build) : null);
             _merchant.Apply(PlayerPrefs.GetString(WanderingMerchant.PrefsKey, ""));
             _wasHere = _merchant.IsHere;
 
@@ -213,7 +217,10 @@ namespace Survival.Unity
             var cart = HookSkin.Art(panel, "Cart", HookArtKeys.MerchantCart, new Color(0.85f, 0.68f, 0.30f, 1f));
             cart.raycastTarget = false;
             SurvivalHookView.TapBox(cart.rectTransform, 0.03f, 0.735f, 0.29f, 0.885f);
-            var explain = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Explain", _view.TapS("merchant.explain", "A travelling trader with rare deals. Each offer can be bought once."), 18, TextAnchor.MiddleLeft, SurvivalVisuals.Cream), 1.4f);
+            var explainCopy = !string.IsNullOrEmpty(_merchant.TailoredResource) && KidSafety.Policy.PersonalizationAllowed
+                ? _view.TapFmt("merchant.tailored", "Stocked with {0} for your next upgrade", _view.TapResName(_merchant.TailoredResource!))
+                : _view.TapS("merchant.explain", "A travelling trader with rare deals. Each offer can be bought once.");
+            var explain = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Explain", explainCopy, 18, TextAnchor.MiddleLeft, SurvivalVisuals.Cream), 1.4f);
             explain.fontStyle = FontStyle.Bold;
             explain.horizontalOverflow = HorizontalWrapMode.Wrap;
             HookSkin.Fit(explain, 11, 18);

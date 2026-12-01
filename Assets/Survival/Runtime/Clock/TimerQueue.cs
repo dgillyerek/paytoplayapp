@@ -114,6 +114,20 @@ namespace Survival.Domain.Clock
         /// <summary>Permanent builders (catalog build slots).</summary>
         public int BaseSlots { get; }
 
+        /// <summary>One-time $4.99 "Second Builder" purchase: permanently grants a second build slot.</summary>
+        public bool PermanentExtraSlot { get; set; }
+
+        /// <summary>
+        /// Clock time (epoch seconds) the Royal Charter subscription expires; 0 = not subscribed. While active, grants
+        /// the second builder slot (shared with <see cref="PermanentExtraSlot"/> so either provides the 2nd builder).
+        /// </summary>
+        public double SubscriptionSlotUntil { get; set; }
+
+        public bool SubscriptionSlotActive => Clock.Now < SubscriptionSlotUntil;
+
+        /// <summary>True when the player has the second builder via the permanent purchase or an active Royal Charter.</summary>
+        public bool SecondBuilderActive => PermanentExtraSlot || SubscriptionSlotActive;
+
         /// <summary>
         /// Clock time (epoch seconds) the hired temporary builder leaves; 0 = never hired. While <see cref="Clock"/> is
         /// before it there is one extra slot. A job the temporary builder started keeps running past the expiry and
@@ -125,7 +139,7 @@ namespace Survival.Domain.Clock
 
         public double ExtraSlotRemaining => Math.Max(0, ExtraSlotUntil - Clock.Now);
 
-        public int Slots => BaseSlots + (ExtraSlotActive ? 1 : 0);
+        public int Slots => BaseSlots + (SecondBuilderActive ? 1 : 0) + (ExtraSlotActive ? 1 : 0);
         public IReadOnlyList<GameTimer> Active => _timers;
         public bool HasFreeSlot => _timers.Count < Slots;
 
@@ -158,8 +172,8 @@ namespace Survival.Domain.Clock
         /// <summary>Save restore: put a timer back exactly as it was (wall-clock start + duration), slots permitting.</summary>
         public bool Restore(string id, string targetId, double startedAt, double durationSeconds)
         {
-            // A job the temporary builder started may still be running after it left: let it back in.
-            var cap = BaseSlots + (ExtraSlotUntil > 0 ? 1 : 0);
+            // A job the temporary or subscription builder started may still be running after it left: let it back in.
+            var cap = BaseSlots + (PermanentExtraSlot || SubscriptionSlotUntil > 0 ? 1 : 0) + (ExtraSlotUntil > 0 ? 1 : 0);
             if (_timers.Count >= Math.Max(Slots, cap) || Find(id) != null)
             {
                 return false;

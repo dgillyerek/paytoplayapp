@@ -205,10 +205,11 @@ namespace Survival.Unity
             }
         }
 
-        /// <summary>Push server unlocks (track, crusade, one-time starter) into the live campaign. Safe to call more than once.</summary>
+        /// <summary>Push server unlocks (track, crusade, Royal Charter, one-time starter, skins) into the live campaign. Safe to call more than once.</summary>
         private void ApplyLiveEntitlements()
         {
-            _session?.Entitlements.Apply(Campaign, _crusade);
+            _session?.Entitlements.Apply(Campaign, _crusade, _royalCharter);
+            _session?.Hook?.SyncRoyalCharter(_royalCharter);
             RowanCoatAppearance.Sync(Campaign?.Skins);
         }
 

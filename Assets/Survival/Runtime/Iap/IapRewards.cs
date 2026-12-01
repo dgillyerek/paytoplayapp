@@ -11,7 +11,10 @@ namespace Survival.Domain.Iap
         Consumable,
 
         /// <summary>Acknowledged once; the server keeps the entitlement per account and restores it.</summary>
-        NonConsumable
+        NonConsumable,
+
+        /// <summary>Auto-renewing subscription (e.g. Royal Charter monthly membership); acknowledged and restorable while active.</summary>
+        Subscription
     }
 
     /// <summary>One theme-pack sku as the store needs it: its store product id and how the store treats it.</summary>
@@ -33,6 +36,7 @@ namespace Survival.Domain.Iap
         public const string FileName = "iap_rewards.json";
         public const string Consumable = "consumable";
         public const string NonConsumable = "non_consumable";
+        public const string Subscription = "subscription";
 
         private readonly Dictionary<string, IapReward> _bySku;
 
@@ -59,6 +63,7 @@ namespace Survival.Domain.Iap
                 {
                     Consumable => IapProductType.Consumable,
                     NonConsumable => IapProductType.NonConsumable,
+                    Subscription => IapProductType.Subscription,
                     _ => throw new FormatException(FileName + ": " + sku + " has unknown type '" + typeName + "'"),
                 };
                 var grants = new Dictionary<string, int>(StringComparer.Ordinal);

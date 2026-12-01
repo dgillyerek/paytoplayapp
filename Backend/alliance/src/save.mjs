@@ -132,7 +132,10 @@ function mergeVillage(a, b) {
   // timers / pending: last-write (b wins) — absolute clocks, not monotonic
   out.timers = Array.isArray(b.timers) ? structuredClone(b.timers) : Array.isArray(a.timers) ? structuredClone(a.timers) : [];
   out.pending = Array.isArray(b.pending) ? structuredClone(b.pending) : Array.isArray(a.pending) ? structuredClone(a.pending) : [];
-  out.temp_builder_until = b.temp_builder_until ?? a.temp_builder_until ?? 0;
+  out.temp_builder_until = maxNum(a.temp_builder_until, b.temp_builder_until) ?? b.temp_builder_until ?? a.temp_builder_until ?? 0;
+  if (a.permanent_builder || b.permanent_builder) out.permanent_builder = true;
+  const subUntil = maxNum(a.sub_builder_until, b.sub_builder_until);
+  if (subUntil != null && subUntil > 0) out.sub_builder_until = subUntil;
   return out;
 }
 

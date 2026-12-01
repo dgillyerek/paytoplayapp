@@ -46,12 +46,18 @@ namespace Survival.Domain.Crusade
         public const string StoreId = "store.crusade_banner";
         public const string OfferId = "offer.crusade_premium";
         public const string Sku = SurvIds.SkuPassSeason;
-        public const string FallbackPrice = "$9.99";
+        public const string FallbackPrice = "$4.99";
         public const string FallbackProductId = "com.brightmoatstudios.kingdomdefense.pass_season";
 
         public const int TierCount = 20;
         public const int XpPerTier = 250;
         public const double SeasonSeconds = 28 * 86400.0;
+
+        /// <summary>Last 7 days of the season: players can skip tiers with gems to finish the pass in time.</summary>
+        public const double TierSkipWindowSeconds = 7 * 86400.0;
+
+        /// <summary>Gem cost to skip one Crusade Banner tier during the end-of-season window.</summary>
+        public const int GemsPerTierSkip = 100;
 
         /// <summary>Season 1 starts Monday 2026-01-05 00:00 UTC.</summary>
         public const double SeasonEpoch = 1767571200;
@@ -90,6 +96,104 @@ namespace Survival.Domain.Crusade
 
         /// <summary>XP inside the current tier (for the bar), and whether the track is maxed.</summary>
         public int XpIntoTier => TierReached >= Tiers.Count ? XpPerTier : Xp % XpPerTier;
+
+        /// <summary>True during the last <see cref="TierSkipWindowSeconds"/> of the season.</summary>
+        public bool InTierSkipWindow => SecondsLeft > 0 && SecondsLeft <= TierSkipWindowSeconds;
+
+        /// <summary>True when the player can buy a tier skip with gems right now.</summary>
+        public bool CanSkipTier => InTierSkipWindow && TierReached < Tiers.Count;
+
+        /// <summary>Gem cost to skip <paramref name="tiers"/> tiers (clamped to remaining tiers; 0 if none left).</summary>
+        public int SkipTierCost(int tiers = 1)
+        {
+            if (tiers <= 0 || TierReached >= Tiers.Count)
+            {
+                return 0;
+            }
+
+            var actual = Math.Min(tiers, Tiers.Count - TierReached);
+            return actual * GemsPerTierSkip;
+        }
+
+        /// <summary>
+        /// End-of-season catch-up: spend gems to jump <paramref name="tiers"/> tiers forward without losing partial XP
+        /// toward the next tier. Refused outside <see cref="TierSkipWindowSeconds"/> or when maxed / unaffordable.
+        /// </summary>
+        public bool TrySkipTier(Wallet wallet, int tiers = 1)
+        {
+            if (wallet == null)
+            {
+                throw new ArgumentNullException(nameof(wallet));
+            }
+
+            RollSeason();
+            if (!CanSkipTier || tiers <= 0)
+            {
+                return false;
+            }
+
+            var actual = Math.Min(tiers, Tiers.Count - TierReached);
+            var cost = actual * GemsPerTierSkip;
+            if (!wallet.TrySpend(SurvIds.ResHard, cost))
+            {
+                return false;
+            }
+
+            Xp = Math.Min(Tiers.Count * XpPerTier, Xp + (actual * XpPerTier));
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>Reached Royal Banner tiers still locked because the player hasn't bought the pass.</summary>
+        public int LockedReachedCount
+        {
+            get
+            {
+                if (HasPremium)
+                {
+                    return 0;
+                }
+
+                var n = 0;
+                for (var t = 1; t <= TierReached; t++)
+                {
+                    if (!IsClaimed(t, true))
+                    {
+                        n++;
+                    }
+                }
+
+                return n;
+            }
+        }
+
+        /// <summary>Sum of all Royal Banner rewards on tiers already passed that unlocking the pass would open now.</summary>
+        public IReadOnlyDictionary<string, int> LockedReachedRewards()
+        {
+            var sum = new Dictionary<string, int>(StringComparer.Ordinal);
+            if (HasPremium)
+            {
+                return sum;
+            }
+
+            for (var t = 1; t <= TierReached; t++)
+            {
+                if (IsClaimed(t, true))
+                {
+                    continue;
+                }
+
+                foreach (var kv in Tiers[t - 1].Premium)
+                {
+                    sum[kv.Key] = (sum.TryGetValue(kv.Key, out var v) ? v : 0) + kv.Value;
+                }
+            }
+
+            return sum;
+        }
+
+        /// <summary>Total gems already passed on the locked Royal Banner column.</summary>
+        public int LockedReachedGems => LockedReachedRewards().TryGetValue(SurvIds.ResHard, out var gems) ? gems : 0;
 
         public static int XpFor(CrusadeXpSource source) => source switch
         {

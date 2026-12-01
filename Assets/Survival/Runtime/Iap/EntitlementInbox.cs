@@ -5,25 +5,29 @@ using Survival.Domain.Campaign;
 using Survival.Domain.Crusade;
 using Survival.Domain.Ids;
 using Survival.Domain.Store;
+using Survival.Domain.Subscription;
 
 namespace Survival.Domain.Iap
 {
     /// <summary>
     /// Server entitlements (and non-wallet grant extras) from a purchase that arrived with nobody waiting (a redelivery,
     /// or a restore before the campaign screen exists). The campaign view applies them onto the live track, crusade
-    /// banner, one-time starter, featured hero unlocks, skins and shard grants.
+    /// banner, Royal Charter, one-time starter, featured hero unlocks, skins and shard grants.
     /// </summary>
     public sealed class EntitlementInbox
     {
         public const string TrackPremium = "ent.track_premium";
         public const string TrackRoyal = "ent.track_royal";
         public const string CrusadeRoyal = "ent.crusade_royal";
+        public const string PermanentBuilder = "ent.permanent_builder";
+        public const string RoyalCharter = "ent.royal_charter";
         public const string HeroPrefix = "ent.hero.";
         public const string SkinPrefix = "ent.skin.";
 
         private readonly List<string> _entitlements = new();
         private readonly List<string> _offers = new();
         private readonly List<IReadOnlyDictionary<string, int>> _extras = new();
+        private double? _charterExpiresAt;
 
         /// <summary>Fired when a verified purchase added an unlock the campaign has not been told about yet.</summary>
         public event Action? Changed;
@@ -44,6 +48,12 @@ namespace Survival.Domain.Iap
                     if (!string.IsNullOrEmpty(id) && !_entitlements.Contains(id))
                     {
                         _entitlements.Add(id);
+                        changed = true;
+                    }
+
+                    if (id == RoyalCharter && outcome.ExpiresAt.HasValue && (!_charterExpiresAt.HasValue || outcome.ExpiresAt.Value > _charterExpiresAt.Value))
+                    {
+                        _charterExpiresAt = outcome.ExpiresAt.Value;
                         changed = true;
                     }
                 }
@@ -81,8 +91,8 @@ namespace Survival.Domain.Iap
             }
         }
 
-        /// <summary>Idempotent. Applies whatever of the remembered unlocks <paramref name="campaign"/> and <paramref name="crusade"/> can hold.</summary>
-        public void Apply(CampaignSession? campaign, CrusadeBanner? crusade)
+        /// <summary>Idempotent. Applies whatever of the remembered unlocks <paramref name="campaign"/>, <paramref name="crusade"/> and <paramref name="charter"/> can hold.</summary>
+        public void Apply(CampaignSession? campaign, CrusadeBanner? crusade, RoyalCharter? charter = null)
         {
             if (campaign != null)
             {
@@ -139,6 +149,17 @@ namespace Survival.Domain.Iap
                     if (id == CrusadeRoyal)
                     {
                         crusade.UnlockPremium();
+                    }
+                }
+            }
+
+            if (charter != null)
+            {
+                foreach (var id in _entitlements)
+                {
+                    if (id == RoyalCharter)
+                    {
+                        charter.Activate(_charterExpiresAt);
                     }
                 }
             }

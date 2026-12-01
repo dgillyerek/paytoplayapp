@@ -161,6 +161,36 @@ public sealed class RewardTrackTests
     }
 
     [Fact]
+    public void Locked_reached_rewards_summarize_what_passes_would_pay_out_retroactively()
+    {
+        var (track, campaign, _) = Make();
+        Assert.Equal(0, track.LockedReachedCountForPass(TrackTier.Royal));
+        Assert.Equal(0, track.LockedReachedGemsForPass(TrackTier.Royal));
+
+        // Beat through level 13 (first 6 rows): Premium has 25 + 40 = 65 gems, Royal has 60 + 90 = 150 gems -> 215 gems total.
+        campaign.UnlockRunner(14);
+        Assert.Equal(6, track.LockedReachedCountForPass(TrackTier.Premium));
+        Assert.Equal(12, track.LockedReachedCountForPass(TrackTier.Royal));
+        Assert.Equal(65, track.LockedReachedGemsForPass(TrackTier.Premium));
+        Assert.Equal(215, track.LockedReachedGemsForPass(TrackTier.Royal));
+        var royalRewards = track.LockedReachedRewardsForPass(TrackTier.Royal);
+        Assert.Equal(215, royalRewards[SurvIds.ResHard]);
+        Assert.True(royalRewards[SurvIds.ResSpeedupM] > 0);
+
+        // After buying Premium, Royal upgrade only counts the remaining Royal column (6 cells, 150 gems).
+        Buy(track.BuyPremium);
+        Assert.Equal(0, track.LockedReachedCountForPass(TrackTier.Premium));
+        Assert.Equal(6, track.LockedReachedCountForPass(TrackTier.Royal));
+        Assert.Equal(150, track.LockedReachedGemsForPass(TrackTier.Royal));
+
+        // After buying Royal, nothing locked remains.
+        Buy(track.BuyRoyal);
+        Assert.Equal(0, track.LockedReachedCountForPass(TrackTier.Royal));
+        Assert.Equal(0, track.LockedReachedGemsForPass(TrackTier.Royal));
+        Assert.Empty(track.LockedReachedRewardsForPass(TrackTier.Royal));
+    }
+
+    [Fact]
     public void The_free_pace_model_does_not_read_the_track()
     {
         // Track rewards are outside RunnerBalance (the locked free pace, RunnerFreePaceTests): no input of it is a track.

@@ -387,7 +387,7 @@ namespace Survival.Unity
                 {
                     var block = hook.Build.Check(type);
                     var afford = hook.Wallet.CanAfford(hook.Build.CostOf(type));
-                    switch (BuildReady.Route(block, afford, hook.TempBuilderOfferedForBuild(type) && hook.TempBuilderProduct != null))
+                    switch (BuildReady.Route(block, afford, hook.AnyBuilderOfferedForBuild(type)))
                     {
                         case BuildTap.Place:
                             CloseSheet();
@@ -520,7 +520,7 @@ namespace Survival.Unity
             var type = _placingType;
             CancelPlacement();
             var block = _hook.Build.Check(type, spotId);
-            if (block == BuildBlock.QueueBusy && _hook.TempBuilderOfferedForBuild(type, spotId))
+            if (block == BuildBlock.QueueBusy && _hook.AnyBuilderOfferedForBuild(type, spotId))
             {
                 OpenTempBuilder(null, type, spotId);
                 return;
