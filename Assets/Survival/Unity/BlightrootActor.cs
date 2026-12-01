@@ -33,6 +33,12 @@ namespace Survival.Unity
         private PlayableGraph _graph;
         private AnimationPlayableOutput _output;
         private AnimationClipPlayable _playable;
+
+        // Input 0 = outgoing take (frozen on its last shown frame), input 1 = current take.
+        private AnimationMixerPlayable _mixer;
+        private AnimationClipPlayable _from;
+        private float _fade = -1f;
+        private float _fadeSeconds = BlightrootMotion.CrossfadeSeconds;
         private GameObject? _instance;
         private bool _ready;
         private bool _loop;
@@ -86,11 +92,17 @@ namespace Survival.Unity
             _graph = PlayableGraph.Create("BlightrootCreaturePack");
             _graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
             _output = AnimationPlayableOutput.Create(_graph, "Blightroot", _animator);
+            _mixer = AnimationMixerPlayable.Create(_graph, 2);
+            _output.SetSourcePlayable(_mixer);
             _graph.Play();
             _ready = true;
         }
 
-        public bool PlayNamedClip(string exactName)
+        /// <summary>Cuts straight to a take (no crossfade). Battle / runner pose changes go through <see cref="PlayBattlePose"/>.</summary>
+        public bool PlayNamedClip(string exactName) => PlayNamedClip(exactName, 0f);
+
+        /// <summary>Plays a take, crossfading from the current one over <paramref name="blendSeconds"/> (0 cuts).</summary>
+        private bool PlayNamedClip(string exactName, float blendSeconds)
         {
             if (!_ready || _animator == null)
             {
@@ -115,17 +127,11 @@ namespace Survival.Unity
                 return false;
             }
 
-            if (_playable.IsValid())
-            {
-                _playable.Destroy();
-            }
-
-            _playable = AnimationClipPlayable.Create(_graph, clip);
-            _output.SetSourcePlayable(_playable);
-
-            _playable.SetDuration(clip.length);
-            _playable.SetTime(0d);
-            _playable.SetSpeed(1d);
+            var next = AnimationClipPlayable.Create(_graph, clip);
+            next.SetDuration(clip.length);
+            next.SetTime(0d);
+            next.SetSpeed(1d);
+            SwitchTo(next, blendSeconds);
             _length = clip.length;
             _time = 0f;
             _loop = entry.Loop;
@@ -142,15 +148,94 @@ namespace Survival.Unity
         /// The battle puts this component on its own pivot under the actor host, because the
         /// stand-up turn and the foot plant write this transform.
         /// </summary>
-        public bool PlayBattlePose(string pose)
+        public bool PlayBattlePose(string pose) => PlayBattlePose(pose, blend: true);
+
+        /// <summary>
+        /// Out of an attack back to rest / walk eases over <see cref="BlightrootMotion.RecoverSeconds"/> so the arms
+        /// settle from the throw's last frame; every other change crossfades over <see cref="BlightrootMotion.CrossfadeSeconds"/>.
+        /// </summary>
+        private bool PlayBattlePose(string pose, bool blend)
         {
-            if (!PlayNamedClip(BlightrootBattlePoses.ClipFor(pose)))
+            var seconds = !blend
+                ? 0f
+                : BlightrootBattlePoses.IsAttack(_battlePose) && !BlightrootBattlePoses.IsAttack(pose)
+                    ? BlightrootMotion.RecoverSeconds
+                    : BlightrootMotion.CrossfadeSeconds;
+            if (!PlayNamedClip(BlightrootBattlePoses.ClipFor(pose), seconds))
             {
                 return false;
             }
 
             _battlePose = pose == BlightrootBattlePoses.Walk || BlightrootBattlePoses.IsAttack(pose) ? pose : BlightrootBattlePoses.Rest;
             return true;
+        }
+
+        /// <summary>
+        /// Puts <paramref name="next"/> on input 1. With a blend, the take on screen moves to input 0, frozen on its
+        /// current frame, and fades out. A switch before the last one has shown (a same-frame rest-then-attack restart)
+        /// or while the older take still dominates keeps that older take as the one fading out, so nothing pops.
+        /// </summary>
+        private void SwitchTo(AnimationClipPlayable next, float blendSeconds)
+        {
+            if (_playable.IsValid())
+            {
+                _graph.Disconnect(_mixer, 1);
+            }
+
+            var keepFrom = blendSeconds > 0f && _from.IsValid() && (_fade <= 0f || CurrentWeight() < 0.5f);
+            if (keepFrom)
+            {
+                if (_playable.IsValid())
+                {
+                    _playable.Destroy();
+                }
+            }
+            else
+            {
+                ClearFrom();
+                if (blendSeconds > 0f && _playable.IsValid())
+                {
+                    _from = _playable;
+                    _from.SetSpeed(0d);
+                    _graph.Connect(_from, 0, _mixer, 0);
+                }
+                else if (_playable.IsValid())
+                {
+                    _playable.Destroy();
+                }
+            }
+
+            _playable = next;
+            _graph.Connect(_playable, 0, _mixer, 1);
+            _fade = _from.IsValid() ? 0f : -1f;
+            _fadeSeconds = blendSeconds;
+            ApplyWeights();
+        }
+
+        private float CurrentWeight() => _fade < 0f ? 1f : BlightrootMotion.CrossfadeWeight(_fade, _fadeSeconds);
+
+        private void ClearFrom()
+        {
+            if (_from.IsValid())
+            {
+                _graph.Disconnect(_mixer, 0);
+                _from.Destroy();
+            }
+
+            _from = default;
+            _fade = -1f;
+        }
+
+        private void ApplyWeights()
+        {
+            if (!_mixer.IsValid())
+            {
+                return;
+            }
+
+            var w = CurrentWeight();
+            _mixer.SetInputWeight(0, _from.IsValid() ? 1f - w : 0f);
+            _mixer.SetInputWeight(1, w);
         }
 
         /// <summary>
@@ -192,7 +277,8 @@ namespace Survival.Unity
             }
 
             Debug.Log("Blightroot battle: walk travel " + Fmt(travel) + " in the host frame, yawed " + yaw.ToString("0.0") + " deg to face +Z.");
-            PlayBattlePose(BlightrootBattlePoses.Rest);
+            // A cut, not a blend: the caller measures the rest pose straight after.
+            PlayBattlePose(BlightrootBattlePoses.Rest, blend: false);
             return yaw;
         }
 
@@ -236,6 +322,16 @@ namespace Survival.Unity
                 _time = _length;
             }
 
+            if (_fade >= 0f)
+            {
+                _fade += Time.unscaledDeltaTime;
+                if (_fade >= _fadeSeconds)
+                {
+                    ClearFrom();
+                }
+            }
+
+            ApplyWeights();
             _playable.SetTime(_time);
             _graph.Evaluate(0f);
             AlignVisiblePose();

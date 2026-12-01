@@ -26,6 +26,35 @@ namespace Survival.Domain.Enemies
         public const float MinClipSeconds = 0.02f;
         public const bool Mirror = false;
 
+        /// <summary>
+        /// Crossfade between takes (Derek 2026-12-01: at the end of a runner throw his hands snapped back to the
+        /// pre-throw pose). The outgoing take freezes on its current frame while the incoming one takes over.
+        /// </summary>
+        public const float CrossfadeSeconds = 0.2f;
+
+        /// <summary>Longer ease out of an attack back to rest / walk, so the arms settle instead of jumping.</summary>
+        public const float RecoverSeconds = 0.4f;
+
+        /// <summary>
+        /// Weight of the incoming take, 0 at the switch and 1 after <paramref name="seconds"/>. Smootherstep: zero
+        /// slope at both ends, so neither end of the blend adds a velocity jump on any bone.
+        /// </summary>
+        public static float CrossfadeWeight(float secondsSinceSwitch, float seconds)
+        {
+            if (seconds <= 0f || secondsSinceSwitch >= seconds)
+            {
+                return 1f;
+            }
+
+            if (secondsSinceSwitch <= 0f)
+            {
+                return 0f;
+            }
+
+            var t = secondsSinceSwitch / seconds;
+            return t * t * t * ((t * ((t * 6f) - 15f)) + 10f);
+        }
+
         public const float GameViewWidth = 1080f;
         public const float GameViewHeight = 1920f;
 
