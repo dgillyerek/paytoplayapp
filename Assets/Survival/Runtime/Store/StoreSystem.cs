@@ -196,8 +196,12 @@ namespace Survival.Domain.Store
             return true;
         }
 
-        /// <summary>Buy a SKU offer through the purchase service; grants on success.</summary>
-        public void BuySku(string offerId, Action<PurchaseOutcome> done)
+        /// <summary>
+        /// Buy a SKU offer through the purchase service; grants on success.
+        /// <paramref name="sandboxGrants"/> overrides the local offer table in sandbox only (e.g. first-buy 2× gems);
+        /// live builds always credit the server's reply.
+        /// </summary>
+        public void BuySku(string offerId, Action<PurchaseOutcome> done, IReadOnlyDictionary<string, int>? sandboxGrants = null)
         {
             var offer = FindOffer(offerId);
             var product = offer == null ? null : ProductFor(offer.Sku);
@@ -217,7 +221,7 @@ namespace Survival.Domain.Store
                     return;
                 }
 
-                Wallet.Grant(outcome.WalletGrants(offer.Grants, sandbox));
+                Wallet.Grant(outcome.WalletGrants(sandboxGrants ?? offer.Grants, sandbox));
                 done(outcome);
             });
         }

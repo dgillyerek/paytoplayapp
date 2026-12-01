@@ -608,7 +608,7 @@ public sealed class IapRewardCatalogTests
         var json = File.ReadAllText(Path.Combine(TestPaths.PackDir, "store", "products.json"));
         Assert.DoesNotContain("PLACEHOLDER", json, StringComparison.Ordinal);
         var products = Hook.Products();
-        Assert.Equal(15, products.Count);
+        Assert.Equal(22, products.Count);
         var regions = new[] { "US", "CA", "PH", "AU", "NZ" };
         var currencies = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -650,7 +650,8 @@ public sealed class IapRewardCatalogTests
             }
         }
 
-        AssertIncreasing("sku.hard_s", "sku.hard_m");
+        AssertIncreasing("sku.hard_s", "sku.hard_m", "sku.hard_l", "sku.hard_xl", "sku.hard_xxl", "sku.hard_mega");
+        AssertIncreasing("sku.energy_s", "sku.energy_m", "sku.energy_l");
         AssertIncreasing("sku.power_t1", "sku.power_t2", "sku.power_t3", "sku.power_t4", "sku.power_t5", "sku.power_t6");
         AssertIncreasing("sku.track_premium", "sku.track_royal");
 

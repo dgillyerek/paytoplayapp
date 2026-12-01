@@ -174,6 +174,8 @@ namespace Survival.Domain.Session
                 return false;
             }
 
+            RouteEnergyGrant(outcome.Grants);
+
             var builder = TempBuilderProduct;
             if (builder != null && string.Equals(outcome.ProductId, builder.ProductId, StringComparison.Ordinal) && !Timers.ExtraSlotActive)
             {
@@ -181,6 +183,26 @@ namespace Survival.Domain.Session
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// Energy IAP / bag grants top up the energy meter (same as free-gift energy). Pulls res.energy back out of the
+        /// wallet after <see cref="StoreSystem.ApplyServerGrant"/> so marches spend the meter, not a bag stack.
+        /// </summary>
+        public void RouteEnergyGrant(IReadOnlyDictionary<string, int>? grants)
+        {
+            if (Energy == null || grants == null || !grants.TryGetValue(SurvIds.ResEnergy, out var n) || n <= 0)
+            {
+                return;
+            }
+
+            var moved = Math.Min(n, Wallet.Get(SurvIds.ResEnergy));
+            if (moved > 0)
+            {
+                Wallet.Add(SurvIds.ResEnergy, -moved);
+            }
+
+            Energy.Grant(n);
         }
 
         /// <summary>Hire the temporary builder, then start the upgrade that asked for it. Ok only when both happened.</summary>

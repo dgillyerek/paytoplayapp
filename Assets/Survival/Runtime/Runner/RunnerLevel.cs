@@ -137,6 +137,12 @@ namespace Survival.Domain.Runner
 
         /// <summary>A boss that lobs boulders at the squad while it walks up to him (JSON <c>"throws": true</c>; Ironhowl).</summary>
         public bool Throws { get; init; }
+
+        /// <summary>
+        /// A ranged enemy that keeps walking in while it throws (JSON <c>"advances": true</c>; Blightroot, Malzareth)
+        /// instead of halting at its range: a heavy that hurls from far off and still closes, never a stand-off turret.
+        /// </summary>
+        public bool Advances { get; init; }
     }
 
     public sealed record RunnerBoxDef(int Hp, RunnerBoxKind Kind, string Unit, int Count, float Amount)
@@ -619,7 +625,7 @@ namespace Survival.Domain.Runner
                         ranged,
                         LayoutJson.OptNum(u, "shot_speed", 16f),
                         Math.Max(0f, LayoutJson.OptNum(u, "speed", 0f)),
-                        Math.Max(0.1f, LayoutJson.OptNum(u, "radius", 0.45f)) * scale) { Scale = scale, Throws = LayoutJson.OptBool(u, "throws", false) });
+                        Math.Max(0.1f, LayoutJson.OptNum(u, "radius", 0.45f)) * scale) { Scale = scale, Throws = LayoutJson.OptBool(u, "throws", false), Advances = LayoutJson.OptBool(u, "advances", false) });
                 }
             }
 

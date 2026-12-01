@@ -135,6 +135,17 @@ namespace Survival.Unity
             PowerPacks = LoadPowerPacks(session, Campaign);
             Track = LoadRewardTrack(session, Campaign);
             Campaign.CastleLevel = () => _session?.Hook?.Base.HqLevel ?? 1;
+            if (hook != null)
+            {
+                hook.GemOfferBought = id => Campaign.HasBought(id);
+                hook.NoteGemOfferBought = id =>
+                {
+                    Campaign.MarkBought(id);
+                    Campaign.Touch();
+                    MarkDirty();
+                };
+            }
+
             Campaign.Changed += MarkDirty;
             _session.Entitlements.Changed += ApplyLiveEntitlements;
             ApplyLiveEntitlements();
@@ -1067,7 +1078,8 @@ namespace Survival.Unity
                     }
 
                     _hook?.Say(rushRt, S("campaign.need_gems", "Not enough gems"), Warn);
-                    _hook?.OpenGemShop("hero_rush_shortfall");
+                    var need = GemPacks.Shortfall(wallet.Get(SurvIds.ResHard), roster.RushCost(def.Id));
+                    _hook?.OpenGemShop("hero_rush_shortfall", need);
                 }
 
                 Campaign.Touch();
@@ -1300,7 +1312,11 @@ namespace Survival.Unity
 
             var getGems = SheetButton(panel, "GetGems", HookArtKeys.ButtonBlue, HeroFrame, 0.06f, 0.03f, 0.48f, 0.12f, 22, out var getBtn);
             getGems.text = S("campaign.get_gems", "Get Gems");
-            Wire(getBtn, () => _hook?.OpenGemShop("hero_unlock_cta"));
+            Wire(getBtn, () =>
+            {
+                var need = GemPacks.Shortfall(wallet.Get(SurvIds.ResHard), def.UnlockGems);
+                _hook?.OpenGemShop("hero_unlock_cta", need);
+            });
             var close = SheetButton(panel, "Close", HookArtKeys.ButtonRed, SurvivalVisuals.PanelSoft, 0.52f, 0.03f, 0.94f, 0.12f, 22, out var closeBtn);
             close.text = S("hook.close", "Close");
             Wire(closeBtn, CloseSheet);
@@ -1322,7 +1338,8 @@ namespace Survival.Unity
                     }
 
                     _hook?.Say(gemRt, S("campaign.need_gems", "Not enough gems"), Warn);
-                    _hook?.OpenGemShop("hero_unlock_shortfall");
+                    var need = GemPacks.Shortfall(wallet.Get(SurvIds.ResHard), def.UnlockGems);
+                    _hook?.OpenGemShop("hero_unlock_shortfall", need);
                 }
             });
             Wire(shardBtn, () =>

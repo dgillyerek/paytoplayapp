@@ -208,10 +208,9 @@ Do not redesign look — pin/layout follow Design Play mock.
 ### IAP SKU classes (theme-agnostic)
 | ID | Purpose |
 |----|---------|
-| `sku.energy_s` · `energy_m` · `energy_l` | Energy packs |
-| `sku.hard_s` · `hard_m` · `hard_l` · `hard_xl` | Hard currency |
-| `sku.speedup_bundle` | Speed-ups |
-| `sku.starter_pack` | One-time starter |
+| `sku.energy_s` · `energy_m` · `energy_l` | Energy packs (world map gate) |
+| `sku.hard_s` · `hard_m` · `hard_l` · `hard_xl` · `hard_xxl` · `hard_mega` | Hard currency gem packs |
+| `sku.starter_pack` · `sku.merchant_bundle` · `sku.temp_builder` | Starter / merchant / temp builder |
 | `sku.pass_season` | Battle pass–class |
 
 Billing: StoreKit + Play only. Acceleration only — no paywall on HQ story.
@@ -225,7 +224,7 @@ Billing: StoreKit + Play only. Acceleration only — no paywall on HQ story.
 | `quest.starter.upgrade_hq` | `building.hq` to Lv 2 |
 | `quest.objective.collect` · `quest.objective.gather` · `quest.objective.reach_level` | Objective kinds |
 | `store.gem_shop` | Gem Shop |
-| `offer.gems_s` · `offer.gems_m` | `sku.hard_s` / `sku.hard_m` → `res.hard` |
+| `offer.gems_s` · `m` · `l` · `xl` · `xxl` · `mega` | `sku.hard_*` → `res.hard` (first buy of each pack doubles) |
 | `offer.speedup_15` | 12 `res.hard` → 15 `res.speedup_m` |
 | `offer.free_gift` | Free slot fed by `gift.scheduler.free` |
 | `gift.scheduler.free` | Random 20–45 min, cap 6/day, 1 unclaimed |
