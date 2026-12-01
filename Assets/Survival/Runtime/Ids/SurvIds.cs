@@ -143,13 +143,14 @@ namespace Survival.Domain.Ids
         public const string SkuHardM = "sku.hard_m";
         public const string SkuHardL = "sku.hard_l";
         public const string SkuHardXl = "sku.hard_xl";
+        public const string SkuHardXxl = "sku.hard_xxl";
+        public const string SkuHardMega = "sku.hard_mega";
         public const string SkuPowerT1 = "sku.power_t1";
         public const string SkuPowerT2 = "sku.power_t2";
         public const string SkuPowerT3 = "sku.power_t3";
         public const string SkuPowerT4 = "sku.power_t4";
         public const string SkuPowerT5 = "sku.power_t5";
         public const string SkuPowerT6 = "sku.power_t6";
-        public const string SkuSpeedupBundle = "sku.speedup_bundle";
         public const string SkuStarterPack = "sku.starter_pack";
 
         /// <summary>$1.99: one extra builder for 12 hours (offered when every builder is busy).</summary>
@@ -250,6 +251,10 @@ namespace Survival.Domain.Ids
         public const string StoreGemShop = "store.gem_shop";
         public const string OfferGemsS = "offer.gems_s";
         public const string OfferGemsM = "offer.gems_m";
+        public const string OfferGemsL = "offer.gems_l";
+        public const string OfferGemsXl = "offer.gems_xl";
+        public const string OfferGemsXxl = "offer.gems_xxl";
+        public const string OfferGemsMega = "offer.gems_mega";
         public const string OfferSpeedup15 = "offer.speedup_15";
         public const string OfferFreeGift = "offer.free_gift";
 
@@ -321,7 +326,7 @@ namespace Survival.Domain.Ids
 
         public static readonly IReadOnlyList<string> Offers = new[]
         {
-            OfferGemsS, OfferGemsM, OfferSpeedup15, OfferFreeGift
+            OfferGemsS, OfferGemsM, OfferGemsL, OfferGemsXl, OfferGemsXxl, OfferGemsMega, OfferSpeedup15, OfferFreeGift
         };
 
         public static readonly IReadOnlyList<string> PowerOffers = new[]

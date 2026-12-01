@@ -144,7 +144,22 @@ namespace Survival.Domain.Iap
             }
         }
 
-        private static string? OfferFor(string productId) =>
-            productId.EndsWith(".starter_pack", StringComparison.Ordinal) ? SurvIds.OfferPowerStarter : null;
+        private static string? OfferFor(string productId)
+        {
+            if (productId.EndsWith(".starter_pack", StringComparison.Ordinal))
+            {
+                return SurvIds.OfferPowerStarter;
+            }
+
+            // Gem packs: mark the matching offer so the first-buy 2× badge clears after an unsolicited grant.
+            // Longer suffixes first so hard_xxl is not mistaken for hard_xl.
+            if (productId.EndsWith(".hard_mega", StringComparison.Ordinal)) return SurvIds.OfferGemsMega;
+            if (productId.EndsWith(".hard_xxl", StringComparison.Ordinal)) return SurvIds.OfferGemsXxl;
+            if (productId.EndsWith(".hard_xl", StringComparison.Ordinal)) return SurvIds.OfferGemsXl;
+            if (productId.EndsWith(".hard_l", StringComparison.Ordinal)) return SurvIds.OfferGemsL;
+            if (productId.EndsWith(".hard_m", StringComparison.Ordinal)) return SurvIds.OfferGemsM;
+            if (productId.EndsWith(".hard_s", StringComparison.Ordinal)) return SurvIds.OfferGemsS;
+            return null;
+        }
     }
 }

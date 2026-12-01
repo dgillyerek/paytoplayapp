@@ -84,6 +84,11 @@ export function pgIapRepo(pool) {
     async listEntitlements(playerId) {
       return (await q("SELECT entitlement FROM player_entitlements WHERE player_id=$1 AND revoked_at IS NULL ORDER BY entitlement", [playerId])).rows.map((r) => r.entitlement);
     },
+    /** True when this account already has a non-revoked purchase-kind grant for the sku (used for first-buy gem doubles). */
+    async hasSkuGrant(playerId, sku) {
+      const r = await q(`SELECT 1 FROM iap_grants WHERE player_id=$1 AND sku=$2 AND kind='purchase' AND revoked_at IS NULL LIMIT 1`, [playerId, sku]);
+      return r.rowCount > 0;
+    },
     async recordEvent(messageId, kind, token, payload) {
       const r = await q("INSERT INTO iap_rtdn_events(message_id, kind, purchase_token, payload) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING message_id", [messageId, kind, token, JSON.stringify(payload)]);
       return r.rowCount > 0;

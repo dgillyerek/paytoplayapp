@@ -74,7 +74,17 @@ export const AGE_BANDS = ["under13", "13plus", "unknown"];
 const str = (v, max) => (typeof v === "string" && v.length > 0 && v.length <= max && !/[\u0000-\u001f]/.test(v) ? v : null);
 const reply = (status, body) => ({ status, body });
 const granted = (item, rec) => reply(200, { status: "granted", sku: item.sku, productId: item.productId, consumable: item.consumable,
-  grants: rec.grants, entitlements: rec.entitlements, fresh: rec.outcome === "new", restored: rec.outcome === "restored", purchaseId: rec.purchaseId });
+  grants: rec.grants, entitlements: rec.entitlements, fresh: rec.outcome === "new", restored: rec.outcome === "restored",
+  firstBonus: !!rec.firstBonus, purchaseId: rec.purchaseId });
+
+/** Gem packs (sku.hard_*): double res.hard on that account's first purchase of each pack. */
+export const isGemPackSku = (sku) => typeof sku === "string" && sku.startsWith("sku.hard_");
+export function withFirstBuyGemBonus(grants, { firstBuy, sku }) {
+  if (!firstBuy || !isGemPackSku(sku) || !grants || !Number.isInteger(grants["res.hard"]) || grants["res.hard"] <= 0) {
+    return { grants: { ...(grants || {}) }, firstBonus: false };
+  }
+  return { grants: { ...grants, "res.hard": grants["res.hard"] * 2 }, firstBonus: true };
+}
 
 /**
  * The purchase service, independent of HTTP and Postgres. repo: see iap_repo.mjs (pg) / test/memory_repo.mjs.
@@ -113,8 +123,11 @@ export function createIap({ repo, verifiers, catalog = buildCatalog(), packageNa
       if (existing) await repo.setState(store, token, "cancelled");
       return reply(200, { status: "rejected", reason: "cancelled" });
     }
+    // First purchase of each gem pack doubles gems. Pending rows store the undecided grant; we re-check at grant time.
+    const priorGem = isGemPackSku(item.sku) ? await repo.hasSkuGrant(player.id, item.sku) : false;
+    const bonus = withFirstBuyGemBonus(item.grants, { firstBuy: !priorGem, sku: item.sku });
     const row = { playerId: player.id, store, productId, sku: item.sku, token, orderId: v.orderId, consumable: item.consumable,
-      purchasedAt: v.purchasedAt, payload: minimalPayload(v.raw), grants: item.grants, entitlements: item.entitlements };
+      purchasedAt: v.purchasedAt, payload: minimalPayload(v.raw), grants: bonus.grants, entitlements: item.entitlements, firstBonus: bonus.firstBonus };
     if (v.state === "pending") {
       await repo.recordPending(row);
       return reply(200, { status: "pending" });
@@ -136,7 +149,8 @@ export function createIap({ repo, verifiers, catalog = buildCatalog(), packageNa
         log.warn?.("iap pack gift fanout failed", e?.message || e);
       }
     }
-    return granted(item, rec);
+    // firstBonus only on a brand-new grant; a same_player redelivery returns the stored (already-bonus) grants without re-flagging.
+    return granted(item, { ...rec, firstBonus: rec.outcome === "new" ? bonus.firstBonus : false });
   }
 
   async function entitlements(player) {

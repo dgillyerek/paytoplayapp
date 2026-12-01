@@ -210,11 +210,14 @@ namespace Survival.Unity
             return view;
         }
 
-        /// <summary>Arrow-shooters fly a real arrow; Oakenshield throws a thorn; everyone else casts a glowing bolt.</summary>
+        /// <summary>
+        /// Arrow-shooters fly a real arrow; Oakenshield and Blightroot throw a thorn (Blightroot's rot-tipped, flung on his
+        /// swipe); everyone else casts a glowing bolt.
+        /// </summary>
         private static ShotKind KindOf(string look) => look switch
         {
             FighterNames.Rowan or FighterNames.Bonequill => ShotKind.Arrow,
-            FighterNames.Oakenshield => ShotKind.Thorn,
+            FighterNames.Oakenshield or FighterNames.Blightroot => ShotKind.Thorn,
             _ => ShotKind.Bolt,
         };
 
@@ -280,6 +283,8 @@ namespace Survival.Unity
                 case ShotKind.Thorn:
                     v.Head = v.Thorn;
                     v.Thorn.sharedMaterials = ThornMaterials(core);
+                    // Blightroot is the biggest walker (scale 1.9): his thorn is a hefty spike that reads from far down the road.
+                    v.Thorn.transform.localScale = Vector3.one * (look == FighterNames.Blightroot ? 1.8f : 1f);
                     v.Trail!.time = 0.12f;
                     v.Trail.startWidth = 0.06f;
                     v.Trail.sharedMaterial = RunnerShotArt.Wake(new Color(glow.r, glow.g, glow.b, 0.45f));

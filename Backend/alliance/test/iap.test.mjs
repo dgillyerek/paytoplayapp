@@ -56,9 +56,19 @@ test("a valid purchase returns the server's grants for that product, not anythin
   const r = await iap.validate(alice, { ...body(GEMS_M, "t1"), grants: { "res.hard": 999999 } });
   assert.equal(r.status, 200);
   assert.equal(r.body.status, "granted");
-  assert.deepEqual(r.body.grants, { "res.hard": 500 });
+  // First purchase of each gem pack doubles res.hard (base hard_m is 500).
+  assert.deepEqual(r.body.grants, { "res.hard": 1000 });
+  assert.equal(r.body.firstBonus, true);
   assert.equal(r.body.consumable, true);
   assert.equal(r.body.fresh, true);
+});
+test("a second purchase of the same gem pack grants the base amount only", async () => {
+  const play = fakePlay({ t1: bought(), t2: bought({ orderId: "GPA.2" }) });
+  const { iap } = make(play);
+  assert.deepEqual((await iap.validate(alice, body(GEMS_M, "t1"))).body.grants, { "res.hard": 1000 });
+  const second = await iap.validate(alice, body(GEMS_M, "t2"));
+  assert.deepEqual(second.body.grants, { "res.hard": 500 });
+  assert.equal(second.body.firstBonus, false);
 });
 test("power pack t6 maps to its full reward bundle", async () => {
   const { iap } = make(fakePlay({ t6: bought() }));
@@ -112,7 +122,7 @@ test("pending that completes later is granted once", async () => {
   state = 0;
   const r = await iap.validate(alice, body(GEMS_M, "p"));
   assert.equal(r.body.status, "granted");
-  assert.deepEqual(r.body.grants, { "res.hard": 500 });
+  assert.deepEqual(r.body.grants, { "res.hard": 1000 }); // first-buy double
   assert.equal(repo.grants.length, 1);
 });
 test("Google reporting a different product for the token is rejected", async () => {
