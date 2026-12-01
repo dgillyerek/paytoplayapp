@@ -6,6 +6,7 @@ using Survival.Domain.Crusade;
 using Survival.Domain.Ids;
 using Survival.Domain.Store;
 using Survival.Domain.Theme;
+using Survival.Unity.Kids;
 using UnityEngine;
 using UnityEngine.UI;
 

@@ -49,7 +49,7 @@ namespace Survival.Unity.Analytics
         /// </summary>
         public static void Initialize()
         {
-            var telemetry = KidSafety.Config.Telemetry;
+            var telemetry = KidSafety.Config;
             var useFirstParty =
                 string.Equals(telemetry.AnalyticsVendor, BackendTelemetrySink.VendorId, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(telemetry.CrashVendor, BackendTelemetrySink.VendorId, StringComparison.OrdinalIgnoreCase);
