@@ -41,6 +41,9 @@ export function memoryIapRepo() {
     },
     async cancelPending(store, token) { const p = purchases.get(k(store, token)); if (p && p.state === "pending") p.state = "cancelled"; },
     async listEntitlements(playerId) { return [...ents.entries()].filter(([key, v]) => key.startsWith(playerId + "|") && !v.revoked).map(([key]) => key.slice(String(playerId).length + 1)).sort(); },
+    async hasSkuGrant(playerId, sku) {
+      return grants.some((g) => g.playerId === playerId && g.sku === sku && g.kind === "purchase" && !g.revoked);
+    },
     async recordEvent(id) { if (events.has(id)) return false; events.add(id); return true; },
   };
 }

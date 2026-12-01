@@ -59,7 +59,7 @@ Live base URL (main branch function): `https://br-summer-firefly-b8or37b8-allian
 
 ## What Derek must provide
 1. **Play Console in-app products** (one-time, "managed") with exactly these IDs:
-   - `com.brightmoatstudios.kingdomdefense.` followed by `hard_s`, `hard_m`, `starter_pack`, `merchant_bundle`, `temp_builder`, `power_t1`…`power_t6`, `track_premium`, `track_royal`, `track_royal_upgrade` or `pass_season`.
+   - `com.brightmoatstudios.kingdomdefense.` followed by `hard_s`, `hard_m`, `hard_l`, `hard_xl`, `hard_xxl`, `hard_mega`, `energy_s`, `energy_m`, `energy_l`, `starter_pack`, `merchant_bundle`, `temp_builder`, `power_t1`…`power_t6`, `track_premium`, `track_royal`, `track_royal_upgrade` or `pass_season`. Gem packs (`hard_*`) double `res.hard` on that account's first purchase of each pack.
    - Consumable vs non-consumable is decided in code (`iap_rewards.json`). In Play, all of them are one-time products.
 2. **Final prices** for each product, per soft-launch country (CA, PH, AU, NZ). `products.json` is marked `"_prices": "PLACEHOLDER…"`. The UI shows the store's localized price once the product exists.
 3. **GCP service account**

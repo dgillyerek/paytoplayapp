@@ -4,6 +4,13 @@
   "rewards": [
     { "sku": "sku.hard_s", "type": "consumable", "grants": { "res.hard": 80 } },
     { "sku": "sku.hard_m", "type": "consumable", "grants": { "res.hard": 500 } },
+    { "sku": "sku.hard_l", "type": "consumable", "grants": { "res.hard": 1200 } },
+    { "sku": "sku.hard_xl", "type": "consumable", "grants": { "res.hard": 2800 } },
+    { "sku": "sku.hard_xxl", "type": "consumable", "grants": { "res.hard": 8000 } },
+    { "sku": "sku.hard_mega", "type": "consumable", "grants": { "res.hard": 18000 } },
+    { "sku": "sku.energy_s", "type": "consumable", "grants": { "res.energy": 40 } },
+    { "sku": "sku.energy_m", "type": "consumable", "grants": { "res.energy": 100 } },
+    { "sku": "sku.energy_l", "type": "consumable", "grants": { "res.energy": 200 } },
     { "sku": "sku.starter_pack", "type": "consumable", "grants": { "res.hard": 300, "res.hero_xp": 2, "res.speedup_m": 30 } },
     { "sku": "sku.merchant_bundle", "type": "consumable", "grants": { "res.hard": 150, "res.soft": 12000, "res.speedup_m": 60 } },
     { "sku": "sku.temp_builder", "type": "consumable", "grants": {}, "entitlements": ["ent.temp_builder"] },
