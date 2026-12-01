@@ -1640,6 +1640,11 @@ namespace Survival.Unity
                     core = new Color(0.55f, 0.85f, 0.35f, 1f);
                     glow = new Color(0.4f, 0.9f, 0.3f, 0.7f);
                     return;
+                case FighterNames.Blightroot:
+                    // Blightroot's thrown thorn: a rot-purple tip trailing his sickly spore haze.
+                    core = new Color(0.62f, 0.3f, 0.78f, 1f);
+                    glow = new Color(0.55f, 0.75f, 0.25f, 0.75f);
+                    return;
                 case FighterNames.Bonequill:
                     // Bonequill's fletching: bone-white.
                     core = new Color(0.92f, 0.9f, 0.82f, 1f);

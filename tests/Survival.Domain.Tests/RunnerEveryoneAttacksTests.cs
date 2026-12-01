@@ -15,8 +15,8 @@ namespace Survival.Domain.Tests;
 /// </summary>
 public sealed class RunnerEveryoneAttacksTests
 {
-    private static readonly string[] RangedFoes = { "bonequill", "vespera" };
-    private static readonly string[] MeleeFoes = { "nightfang", "blightroot", "ashwyrm" };
+    private static readonly string[] RangedFoes = { "bonequill", "vespera", "blightroot", "malzareth" };
+    private static readonly string[] MeleeFoes = { "nightfang", "ashwyrm" };
 
     /// <summary>The shipped units on a bare road: an optional follower box, then one <paramref name="foe"/> the squad cannot kill.</summary>
     private static RunnerRun Arena(string foe, int followers = 0)

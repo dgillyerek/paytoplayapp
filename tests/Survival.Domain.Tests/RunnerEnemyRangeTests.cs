@@ -15,7 +15,7 @@ namespace Survival.Domain.Tests;
 /// </summary>
 public sealed class RunnerEnemyRangeTests
 {
-    private static readonly string[] RangedFoes = { "bonequill", "vespera" };
+    private static readonly string[] RangedFoes = { "bonequill", "vespera", "blightroot", "malzareth" };
 
     private static RunnerRun Arena(string foe, string? rangeCrate = null)
     {
