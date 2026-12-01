@@ -160,6 +160,22 @@ namespace Survival.Domain.Ids
         public const string SkuTrackRoyal = "sku.track_royal";
         public const string SkuTrackRoyalUpgrade = "sku.track_royal_upgrade";
 
+        /// <summary>Featured hero bundle product-id suffix prefix: sku.hero_bundle_&lt;hero slug&gt;.</summary>
+        public const string SkuHeroBundlePrefix = "sku.hero_bundle_";
+        public const string SkuHeroBundleOakenshield = "sku.hero_bundle_oakenshield";
+        public const string SkuHeroBundleStormcrest = "sku.hero_bundle_stormcrest";
+        public const string SkuHeroBundleEmberfang = "sku.hero_bundle_emberfang";
+        public const string SkuHeroBundleSeraphine = "sku.hero_bundle_seraphine";
+        public const string SkuHeroBundleKaelen = "sku.hero_bundle_kaelen";
+
+        public const string SkuSkinRowanCoat = "sku.skin_rowan_coat";
+        public const string SkuEventSiegePack = "sku.event_siege_pack";
+        public const string SkuEventGuildCrusadePack = "sku.event_guild_crusade_pack";
+        public const string SkuEventBannerPack = "sku.event_banner_pack";
+
+        public const string EntSkinRowanCoat = "ent.skin.rowan_coat";
+        public const string SkinRowanCoat = "skin.rowan_coat";
+
         public const string FtueStepBoot = "ftue.step.boot";
         public const string FtueStepPlaceHq = "ftue.step.place_hq";
         public const string FtueStepFirstBuild = "ftue.step.first_build";
@@ -257,6 +273,24 @@ namespace Survival.Domain.Ids
         public const string OfferTrackRoyal = "offer.track_royal";
         public const string OfferTrackRoyalUpgrade = "offer.track_royal_upgrade";
 
+        public const string StoreFeaturedHeroes = "store.featured_heroes";
+        public const string OfferHeroBundlePrefix = "offer.hero_bundle_";
+        public const string OfferHeroBundleOakenshield = "offer.hero_bundle_oakenshield";
+        public const string OfferHeroBundleStormcrest = "offer.hero_bundle_stormcrest";
+        public const string OfferHeroBundleEmberfang = "offer.hero_bundle_emberfang";
+        public const string OfferHeroBundleSeraphine = "offer.hero_bundle_seraphine";
+        public const string OfferHeroBundleKaelen = "offer.hero_bundle_kaelen";
+
+        public const string StoreSkins = "store.skins";
+        public const string OfferSkinRowanCoat = "offer.skin_rowan_coat";
+
+        public const string StoreEventSiege = "store.event_siege";
+        public const string StoreEventGuildCrusade = "store.event_guild_crusade";
+        public const string StoreEventBanner = "store.event_banner";
+        public const string OfferEventSiegePack = "offer.event_siege_pack";
+        public const string OfferEventGuildCrusadePack = "offer.event_guild_crusade_pack";
+        public const string OfferEventBannerPack = "offer.event_banner_pack";
+
         public const string GiftSchedulerFree = "gift.scheduler.free";
         public const string GiftGold = "gift.gold";
         public const string GiftSpeedup5 = "gift.speedup_5";
@@ -284,7 +318,11 @@ namespace Survival.Domain.Ids
             QuestFreeHq10, QuestFreeCollect250
         };
 
-        public static readonly IReadOnlyList<string> Stores = new[] { StoreGemShop, StorePowerPacks, StoreRewardTrack };
+        public static readonly IReadOnlyList<string> Stores = new[]
+        {
+            StoreGemShop, StorePowerPacks, StoreRewardTrack, StoreFeaturedHeroes, StoreSkins,
+            StoreEventSiege, StoreEventGuildCrusade, StoreEventBanner
+        };
 
         public static readonly IReadOnlyList<string> Offers = new[]
         {
@@ -299,6 +337,19 @@ namespace Survival.Domain.Ids
         public static readonly IReadOnlyList<string> TrackOffers = new[]
         {
             OfferTrackPremium, OfferTrackRoyal, OfferTrackRoyalUpgrade
+        };
+
+        public static readonly IReadOnlyList<string> FeaturedHeroOffers = new[]
+        {
+            OfferHeroBundleOakenshield, OfferHeroBundleStormcrest, OfferHeroBundleEmberfang,
+            OfferHeroBundleSeraphine, OfferHeroBundleKaelen
+        };
+
+        public static readonly IReadOnlyList<string> SkinOffers = new[] { OfferSkinRowanCoat };
+
+        public static readonly IReadOnlyList<string> EventPackOffers = new[]
+        {
+            OfferEventSiegePack, OfferEventGuildCrusadePack, OfferEventBannerPack
         };
 
         public static readonly IReadOnlyList<string> Gifts = new[]

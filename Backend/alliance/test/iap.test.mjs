@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createIap, buildCatalog, googleVerifier } from "../src/iap.mjs";
+import { createIap, buildCatalog, googleVerifier, isPackSku } from "../src/iap.mjs";
 import { GooglePlayError } from "../src/googleplay.mjs";
 import { appStoreClient } from "../src/appstore.mjs";
 import { appStoreVerifier } from "../src/iap.mjs";
@@ -249,4 +249,38 @@ test("only purchase-state fields of Google's answer are stored, never buyer data
   await iap2.validate(alice, body(GEMS_M, "t"));
   assert.deepEqual(Object.keys(stored).sort(), ["acknowledgementState", "consumptionState", "orderId", "purchaseState", "purchaseTimeMillis"]);
   assert.ok(iap);
+});
+
+// ---- Guild gifts on pack buy ----
+test("isPackSku covers power / featured / event packs and skips gems skins passes", () => {
+  assert.equal(isPackSku("sku.starter_pack"), true);
+  assert.equal(isPackSku("sku.power_t3"), true);
+  assert.equal(isPackSku("sku.hero_bundle_oakenshield"), true);
+  assert.equal(isPackSku("sku.event_siege_pack"), true);
+  assert.equal(isPackSku("sku.hard_m"), false);
+  assert.equal(isPackSku("sku.skin_rowan_coat"), false);
+  assert.equal(isPackSku("sku.track_premium"), false);
+  assert.equal(isPackSku("sku.temp_builder"), false);
+});
+test("fresh pack grant calls onPackGranted once; retries do not", async () => {
+  const calls = [];
+  const play = fakePlay({ t6: bought() });
+  const { iap } = make(play, {
+    onPackGranted: async (info) => { calls.push(info); },
+  });
+  const r1 = await iap.validate(alice, body(POWER6, "t6"));
+  assert.equal(r1.body.fresh, true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].sku, "sku.power_t6");
+  assert.equal(calls[0].playerId, alice.id);
+  assert.ok(calls[0].purchaseId);
+  const r2 = await iap.validate(alice, body(POWER6, "t6"));
+  assert.equal(r2.body.fresh, false);
+  assert.equal(calls.length, 1);
+});
+test("non-pack purchases do not fan out guild gifts", async () => {
+  const calls = [];
+  const { iap } = make(fakePlay({ g: bought() }), { onPackGranted: async (info) => { calls.push(info); } });
+  await iap.validate(alice, body(GEMS_M, "g"));
+  assert.equal(calls.length, 0);
 });

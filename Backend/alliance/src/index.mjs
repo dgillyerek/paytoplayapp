@@ -13,7 +13,7 @@ import { safetyRoutes } from "./safety.mjs";
 import { deletionRoutes, deletePlayer } from "./deletion.mjs";
 import { audienceMode, blockedByAudience } from "./audience.mjs";
 import { moderationRoutes, moderatorAuthorized, moderationReviewPage } from "./moderation.mjs";
-import { allianceRoutes, RULES } from "./alliance.mjs";
+import { allianceRoutes, RULES, fanOutPackGifts } from "./alliance.mjs";
 import { telemetryRoutes, telemetryModRoutes } from "./telemetry.mjs";
 
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
@@ -165,6 +165,7 @@ const iap = createIap({
   packageName: PKG,
   rtdnToken: process.env.IAP_RTDN_PUSH_TOKEN || "",
   onRevoked: (info) => saves.onPurchaseRevoked(info),
+  onPackGranted: ({ playerId, purchaseId }) => fanOutPackGifts(q, { playerId, purchaseId }),
   audience: AUDIENCE,
   ageBandOf,
 });

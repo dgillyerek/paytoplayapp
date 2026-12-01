@@ -56,7 +56,10 @@ public sealed class HookIdTests
     {
         Assert.Equal(SurvIds.BasePlots, JsonList("base_plots_slice"));
         Assert.Equal(SurvIds.Stores, JsonList("stores"));
-        Assert.Equal(SurvIds.Offers.Concat(SurvIds.PowerOffers).Concat(SurvIds.TrackOffers), JsonList("offers"));
+        Assert.Equal(
+            SurvIds.Offers.Concat(SurvIds.PowerOffers).Concat(SurvIds.TrackOffers)
+                .Concat(SurvIds.FeaturedHeroOffers).Concat(SurvIds.SkinOffers).Concat(SurvIds.EventPackOffers),
+            JsonList("offers"));
         var gifts = JsonList("gifts");
         Assert.Contains(SurvIds.GiftSchedulerFree, gifts);
         foreach (var g in SurvIds.Gifts)

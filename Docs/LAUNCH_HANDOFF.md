@@ -51,7 +51,7 @@ CI secrets, prices, store listing) plus repo cleanup. Ordered by urgency.
 
 ## 3. In-app purchases (`Docs/IAP.md`)
 
-- [x] **Final prices.** `products.json` has US/CA/PH/AU/NZ `regional_prices` for all 22 SKUs (PH PPP tiers).
+- [x] **Final prices.** `products.json` has US/CA/PH/AU/NZ `regional_prices` for all 31 SKUs (PH PPP tiers).
   Still create matching Play Console prices.
 - [ ] **Create the Play Console in-app products** with the exact IDs `com.brightmoatstudios.kingdomdefense.` +
   `hard_s`, `hard_m`, `starter_pack`, `merchant_bundle`, `temp_builder`, `power_t1`…`power_t6`, `track_premium`,

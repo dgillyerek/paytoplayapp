@@ -1,0 +1,13 @@
+{
+  "_doc": "Purchasable cosmetics (non-power). RowanCoat is the first skin: own then equip; default look without it.",
+  "store": "store.skins",
+  "skins": [
+    {
+      "id": "skin.rowan_coat",
+      "offer": "offer.skin_rowan_coat",
+      "sku": "sku.skin_rowan_coat",
+      "entitlement": "ent.skin.rowan_coat",
+      "usd": 4.99
+    }
+  ]
+}

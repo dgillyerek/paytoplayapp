@@ -1,13 +1,35 @@
 {
+  "_doc": "Live events (1A): schedule/active window, per-event $4.99 pack shop, thin score stub via res.event_score. Deep combat modes deferred. OTA RemoteEventSchedule can override the baked window per type id.",
   "events": [
     {
-      "type": "event.type.siege"
+      "type": "event.type.siege",
+      "store": "store.event_siege",
+      "offer": "offer.event_siege_pack",
+      "sku": "sku.event_siege_pack",
+      "starts_at": "2026-11-01T00:00:00Z",
+      "ends_at": "2027-12-31T00:00:00Z",
+      "score_per_action": 10,
+      "usd": 4.99
     },
     {
-      "type": "event.type.guild_crusade"
+      "type": "event.type.guild_crusade",
+      "store": "store.event_guild_crusade",
+      "offer": "offer.event_guild_crusade_pack",
+      "sku": "sku.event_guild_crusade_pack",
+      "starts_at": "2026-11-15T00:00:00Z",
+      "ends_at": "2027-12-31T00:00:00Z",
+      "score_per_action": 10,
+      "usd": 4.99
     },
     {
-      "type": "event.type.banner"
+      "type": "event.type.banner",
+      "store": "store.event_banner",
+      "offer": "offer.event_banner_pack",
+      "sku": "sku.event_banner_pack",
+      "starts_at": "2026-12-01T00:00:00Z",
+      "ends_at": "2027-12-31T00:00:00Z",
+      "score_per_action": 10,
+      "usd": 4.99
     }
   ]
 }

@@ -11,6 +11,21 @@ import { FAMILIES, blockedByAudience } from "./audience.mjs";
 export const DEFAULT_PACKAGE = "com.brightmoatstudios.kingdomdefense";
 export const STORES = ["google_play", "app_store"];
 
+/**
+ * Pack SKUs that fan out alliance_gifts to guildmates on a fresh validated purchase.
+ * Claimed via the existing GET/POST /v1/gifts flow (same table as help_thanks).
+ * Includes: starter + power ladder, featured hero bundles, live-event packs.
+ * Does not include: gem packs, track/crusade passes, skins, temp builder, merchant bundle.
+ */
+export function isPackSku(sku) {
+  if (typeof sku !== "string") return false;
+  if (sku === "sku.starter_pack") return true;
+  if (/^sku\.power_t[1-6]$/.test(sku)) return true;
+  if (sku.startsWith("sku.hero_bundle_")) return true;
+  if (sku.startsWith("sku.event_") && sku.endsWith("_pack")) return true;
+  return false;
+}
+
 /** productId → { sku, productId, consumable, grants, entitlements }. Throws when a product has no reward row (or vice versa). */
 export function buildCatalog(products = productsJson, rewards = rewardsJson) {
   const bySku = new Map();
@@ -75,7 +90,7 @@ export function withFirstBuyGemBonus(grants, { firstBuy, sku }) {
  * The purchase service, independent of HTTP and Postgres. repo: see iap_repo.mjs (pg) / test/memory_repo.mjs.
  * verifiers: { google_play, app_store } async ({ productId, purchaseToken, signedTransaction, transactionId }) → result.
  */
-export function createIap({ repo, verifiers, catalog = buildCatalog(), packageName = DEFAULT_PACKAGE, rtdnToken = "", onRevoked = null, log = console,
+export function createIap({ repo, verifiers, catalog = buildCatalog(), packageName = DEFAULT_PACKAGE, rtdnToken = "", onRevoked = null, onPackGranted = null, log = console,
   audience = FAMILIES, ageBandOf = null }) {
   async function validate(player, b) {
     // teen_plus (13+ audience): an account marked under13 cannot buy. 13plus and unknown are not blocked here (the client's
@@ -125,6 +140,14 @@ export function createIap({ repo, verifiers, catalog = buildCatalog(), packageNa
     if (rec.outcome === "other_player") return reply(409, { error: "owned_by_other_account" });
     if (!item.consumable && !v.acknowledged && v.acknowledge) {
       await v.acknowledge().catch((e) => log.warn?.("iap acknowledge failed", e?.message || e));
+    }
+    // Fresh pack purchase → fan out guild gifts (idempotent source pack:<purchaseId>:<recipient>).
+    if (rec.outcome === "new" && isPackSku(item.sku) && onPackGranted) {
+      try {
+        await onPackGranted({ playerId: player.id, purchaseId: rec.purchaseId, sku: item.sku });
+      } catch (e) {
+        log.warn?.("iap pack gift fanout failed", e?.message || e);
+      }
     }
     // firstBonus only on a brand-new grant; a same_player redelivery returns the stored (already-bonus) grants without re-flagging.
     return granted(item, { ...rec, firstBonus: rec.outcome === "new" ? bonus.firstBonus : false });

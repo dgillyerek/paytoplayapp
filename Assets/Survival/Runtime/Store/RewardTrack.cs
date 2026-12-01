@@ -206,23 +206,7 @@ namespace Survival.Domain.Store
             return sum;
         }
 
-        private void Grant(IReadOnlyDictionary<string, int> rewards)
-        {
-            var wallet = new Dictionary<string, int>(StringComparer.Ordinal);
-            foreach (var r in rewards)
-            {
-                if (r.Key.StartsWith(RewardTrackCatalog.ShardPrefix, StringComparison.Ordinal))
-                {
-                    Campaign.Roster.AddShards(r.Key.Substring(RewardTrackCatalog.ShardPrefix.Length), r.Value);
-                }
-                else
-                {
-                    wallet[r.Key] = r.Value;
-                }
-            }
-
-            Campaign.Wallet.Grant(wallet);
-        }
+        private void Grant(IReadOnlyDictionary<string, int> rewards) => CampaignGrants.Apply(Campaign, rewards);
 
         // ---------- passes ----------
 

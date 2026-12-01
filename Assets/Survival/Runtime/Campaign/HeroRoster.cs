@@ -517,6 +517,23 @@ namespace Survival.Domain.Campaign
             return UnlockCheck.Ok;
         }
 
+        /// <summary>IAP / entitlement unlock: own the hero without spending shards or gems. Idempotent.</summary>
+        public bool GrantOwn(string heroId)
+        {
+            var p = Get(heroId);
+            if (p == null)
+            {
+                return false;
+            }
+
+            if (!p.Owned)
+            {
+                Own(heroId);
+            }
+
+            return true;
+        }
+
         private void Own(string heroId)
         {
             Get(heroId)!.Owned = true;
