@@ -14,6 +14,7 @@ import { deletionRoutes, deletePlayer } from "./deletion.mjs";
 import { audienceMode, blockedByAudience } from "./audience.mjs";
 import { moderationRoutes, moderatorAuthorized, moderationReviewPage } from "./moderation.mjs";
 import { allianceRoutes, RULES } from "./alliance.mjs";
+import { telemetryRoutes, telemetryModRoutes } from "./telemetry.mjs";
 
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
 pool.on("error", (e) => console.error("pg pool error", e));
@@ -21,7 +22,7 @@ attachDatabasePool(pool);
 const q = (sql, args = []) => pool.query(sql, args);
 
 export { RULES };
-const LIMITS = { signin: [10, 3600], signin_ip: [30, 3600], chat: [20, 60], write: [60, 60], read: [240, 60] };
+const LIMITS = { signin: [10, 3600], signin_ip: [30, 3600], chat: [20, 60], write: [60, 60], read: [240, 60], telemetry: [60, 60] };
 
 const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -192,10 +193,13 @@ Object.assign(routes, {
 });
 // Child safety (safety.mjs): chat mode / presets / report / block, restricted names, sticky under13. Wraps routes above.
 Object.assign(routes, safetyRoutes({ q, err, json, clean, limited, routes, audience: AUDIENCE }));
+// First-party telemetry & crash ingestion (telemetry.mjs, schema 010): 13+ only.
+Object.assign(routes, telemetryRoutes({ q, err, json, limited, ageBandOf }));
 // In-app account deletion (deletion.mjs): scrubs the player and removes their data (incl. player_saves / save_clawbacks).
 Object.assign(routes, deletionRoutes({ pool, err, json, limited }));
 // Chat moderation queue (moderation.mjs, schema 008): moderator token, not a player token.
 const modRoutes = moderationRoutes({ q, err, json });
+Object.assign(modRoutes, telemetryModRoutes({ q, err, json }));
 export default {
   async fetch(req) {
     if (req.method === "OPTIONS") return json({});
@@ -219,7 +223,7 @@ export default {
     const h = rtdn ? null : routes[key]; if (!h && !rtdn) return err("not_found", 404);
     try {
       let body = {};
-      const maxBody = key === "PUT /v1/save" ? 220000 : key.startsWith("POST /v1/iap/") ? 16384 : 4096; // App Store JWS + Pub/Sub envelopes are bigger
+      const maxBody = key === "PUT /v1/save" ? 220000 : key.startsWith("POST /v1/telemetry/") ? 32768 : key.startsWith("POST /v1/iap/") ? 16384 : 4096; // App Store JWS + Pub/Sub envelopes + telemetry batches are bigger
       if (req.method === "POST" || req.method === "PUT") {
         const parsed = await readJsonBody(req, maxBody);
         if (parsed.error) return err(...parsed.error);

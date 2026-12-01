@@ -19,8 +19,8 @@ public sealed class KidsPolicyTests
         Assert.True(c.ChildRules.NoPressure);
         Assert.False(c.Ads.Enabled);
         Assert.Empty(c.Ads.FamiliesSelfCertified);
-        Assert.Equal(ChildSafetyConfig.VendorNone, c.AnalyticsVendor);
-        Assert.Equal(ChildSafetyConfig.VendorNone, c.CrashVendor);
+        Assert.Equal("first_party", c.AnalyticsVendor);
+        Assert.Equal("first_party", c.CrashVendor);
         Assert.NotEmpty(c.ChatPresets);
         Assert.Equal("https://brightmoatstudios.com/delete.html", c.WebDeletionUrl);
     }
@@ -58,6 +58,8 @@ public sealed class KidsPolicyTests
         Assert.Equal(IapMode.Allowed, p.Iap);
         Assert.False(p.NoPressure);
         Assert.Equal(AgeBand.ThirteenPlus, p.AgeBand);
+        Assert.Equal(TelemetryMode.Full, p.Analytics);
+        Assert.Equal(TelemetryMode.Full, p.CrashReporting);
     }
 
     [Fact]
@@ -107,14 +109,16 @@ public sealed class KidsPolicyTests
         "{\"child\":{\"analytics\":\"" + childMode + "\",\"crash_reporting\":\"" + childMode + "\"},\"adult\":{\"analytics\":\"full\",\"crash_reporting\":\"full\"},\"telemetry\":{\"analytics_vendor\":\"test\",\"crash_vendor\":\"test\"}}");
 
     [Fact]
-    public void Default_telemetry_is_a_no_op()
+    public void Default_and_vendor_none_still_disable_telemetry_for_everyone()
     {
         var sink = new RecordingSink();
-        var t = new PolicyTelemetry(sink, () => KidsFiles.FamiliesPolicy(KidsFiles.Shipped(), "13plus"));
+        var t = new PolicyTelemetry(sink, () => KidsFiles.FamiliesPolicy(ChildSafetyConfig.Default, "13plus"));
         t.Event("ftue_step", new Dictionary<string, string> { ["step"] = "1" });
         t.Crash(new InvalidOperationException("x"));
         Assert.Empty(sink.Events);
         Assert.Empty(sink.Crashes);
+        Assert.Equal(ChildSafetyConfig.VendorNone, ChildSafetyConfig.Default.AnalyticsVendor);
+        Assert.Equal(ChildSafetyConfig.VendorNone, ChildSafetyConfig.Default.CrashVendor);
     }
 
     [Fact]

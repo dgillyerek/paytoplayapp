@@ -236,7 +236,7 @@ namespace Survival.Domain.Store
 
         public string? PremiumOfferNow => Tier == TrackTier.None ? Catalog.PremiumOffer : null;
 
-        public string PriceLabel(string offerId) => Store.ProductFor(Store.FindOffer(offerId)?.Sku)?.PriceLabel ?? "";
+        public string PriceLabel(string offerId) => Store.DisplayPrice(Store.FindOffer(offerId)?.Sku);
 
         public void BuyPremium(Action<PurchaseOutcome> done) => Buy(PremiumOfferNow, done);
 

@@ -172,6 +172,7 @@ namespace Survival.Unity.Kids
             Store.Clear();
             Chat.Clear();
             _consent.Revoke();
+            Survival.Unity.Analytics.SurvivalAnalytics.ClearPending();
             Changed?.Invoke();
         }
     }

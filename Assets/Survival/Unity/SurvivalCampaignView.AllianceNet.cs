@@ -106,7 +106,11 @@ namespace Survival.Unity
                 {
                     // Age band first (the server's restricted flag reads it), then the chat mode / safe name.
                     var band = Survival.Domain.Iap.AgeBands.Id(KidSafety.AgeBand);
-                    net.SetAgeBand(band, _ => AllianceSafety?.ApplyPolicy(KidSafety.Policy, safeName));
+                    net.SetAgeBand(band, _ =>
+                    {
+                        AllianceSafety?.ApplyPolicy(KidSafety.Policy, safeName);
+                        Analytics.SurvivalAnalytics.Flush();
+                    });
                     net.RefreshHelp();
                     net.RefreshGifts();
                     if (_session != null)

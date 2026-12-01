@@ -221,6 +221,8 @@ namespace Survival.Domain.Iap
         /// <summary>Re-deliver owned purchases from the store; each one is validated by the server like a new purchase.</summary>
         public void Restore(Action<bool, string?> done) => _store.Restore(done);
 
+        public string? TryLocalizedPrice(string productId) => _store.LocalizedPrice(productId);
+
         /// <summary>Resend transactions that could not be validated (call when the network comes back).</summary>
         public void RetryUnverified()
         {

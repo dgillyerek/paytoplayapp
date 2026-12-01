@@ -23,6 +23,8 @@ export const DELETE_STEPS = [
   ["DELETE FROM player_entitlements WHERE player_id=$1"],
   ["DELETE FROM save_clawbacks WHERE player_id=$1"],
   ["DELETE FROM player_saves WHERE player_id=$1"],
+  ["DELETE FROM telemetry_events WHERE player_id=$1"],
+  ["DELETE FROM telemetry_crashes WHERE player_id=$1"],
   ["DELETE FROM rate_hits WHERE player_id=$1"],
 ];
 

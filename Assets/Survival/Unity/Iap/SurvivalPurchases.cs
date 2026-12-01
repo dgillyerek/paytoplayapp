@@ -140,6 +140,8 @@ namespace Survival.Unity.Iap
 
         public bool IsSandbox => false;
 
+        public string? TryLocalizedPrice(string productId) => null;
+
         public void Purchase(string productId, Action<PurchaseOutcome> done) => done(new PurchaseOutcome(false, productId, "", _reason));
     }
 

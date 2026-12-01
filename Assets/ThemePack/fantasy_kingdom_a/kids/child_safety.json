@@ -49,8 +49,8 @@
     "families_self_certified": []
   },
 
-  "_telemetry_doc": "DEREK DECISION: analytics / crash vendor. 'none' = nothing is sent for anyone (no-op sink). Note: Google's Self-Certified program is for ADS SDKs only; an analytics vendor needs its own child-directed ToS + config review.",
-  "telemetry": { "analytics_vendor": "none", "crash_vendor": "none" },
+  "_telemetry_doc": "Analytics / crash vendor. 'first_party' = events and managed exceptions go to our own Neon backend (/v1/telemetry/*) for verified 13+ players only (no third-party SDKs, no AD_ID, deleted on account deletion). 'none' turns telemetry back off.",
+  "telemetry": { "analytics_vendor": "first_party", "crash_vendor": "first_party" },
 
   "_chat_presets_doc": "Preset phrases for chat 'presets' mode. Sent as the id only (server stores [[p:<id>]]), so no free text, links or personal info can travel. Localize via strings key kids.chat.preset.<id>.",
   "chat_presets": [

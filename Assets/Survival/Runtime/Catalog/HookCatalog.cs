@@ -79,7 +79,7 @@ namespace Survival.Domain.Catalog
         /// <summary>stores.json alone: { "stores": [ { "id", "offers": [..] } ] } (the runner balance model reads the power packs).</summary>
         public static IReadOnlyList<StoreDef> ParseStores(string storesJson) => ReadStores(Obj(JsonRead.Parse(storesJson), "stores"));
 
-        /// <summary>Theme pack store/products.json: { "products": [ { "sku", "product_id", "price_label" } ] }.</summary>
+        /// <summary>Theme pack store/products.json: { "products": [ { "sku", "product_id", "price_label", "regional_prices"? } ] }.</summary>
         public static IReadOnlyDictionary<string, ProductDef> ParseProducts(string productsJson)
         {
             var root = Obj(JsonRead.Parse(productsJson), "products");
@@ -88,7 +88,28 @@ namespace Survival.Domain.Catalog
             {
                 var o = Obj(item, "product");
                 var sku = Id(o, "sku");
-                map[sku] = new ProductDef(sku, Str(o, "product_id"), OptStr(o, "price_label") ?? "");
+                map[sku] = new ProductDef(sku, Str(o, "product_id"), OptStr(o, "price_label") ?? "", ReadRegionalPrices(o));
+            }
+
+            return map;
+        }
+
+        private static IReadOnlyDictionary<string, RegionalPrice>? ReadRegionalPrices(JsonNode.Obj productObj)
+        {
+            if (!productObj.TryGet("regional_prices", out var raw) || raw is JsonNode.Null)
+            {
+                return null;
+            }
+
+            var regions = Obj(raw, "regional_prices");
+            var map = new Dictionary<string, RegionalPrice>(StringComparer.OrdinalIgnoreCase);
+            foreach (var pair in regions.Fields)
+            {
+                var entry = Obj(pair.Value, "regional_price");
+                var currency = Str(entry, "currency");
+                var amount = Convert.ToDecimal(Num(entry, "amount"), CultureInfo.InvariantCulture);
+                var label = Str(entry, "label");
+                map[pair.Key] = new RegionalPrice(currency, amount, label);
             }
 
             return map;

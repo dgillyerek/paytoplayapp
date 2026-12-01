@@ -183,9 +183,19 @@ namespace Survival.Unity
 
             _view.TapWire(toss, () =>
             {
+                var nextCost = _well.NextCost;
                 var result = _well.Toss(wallet);
                 if (result == null)
                 {
+                    if (nextCost.Kind == WellCostKind.Gems)
+                    {
+                        var have = wallet.Get(SurvIds.ResHard);
+                        if (nextCost.Amount > have)
+                        {
+                            Analytics.SurvivalAnalytics.GemShortfall("wishing_well", "toss", nextCost.Amount, have);
+                        }
+                    }
+
                     _view.TapShake(tossRt);
                     if (_well.NextCost.Kind != WellCostKind.SoldOut)
                     {
