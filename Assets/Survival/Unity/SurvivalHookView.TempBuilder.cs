@@ -41,12 +41,22 @@ namespace Survival.Unity
             var body = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Body", S("builder.temp.body", "One more builder works for you for 12 hours. This job starts right away."), 20, TextAnchor.UpperLeft, SurvivalVisuals.Cream), 1.5f);
             HookSkin.Box(body.rectTransform, 0.33f, 0.63f, 0.95f, 0.78f);
 
-            var price = hook.TempBuilderProduct?.PriceLabel ?? "$1.99";
+            var price = hook.Store.DisplayPrice(SurvIds.SkuTempBuilder);
+            if (price.Length == 0)
+            {
+                price = hook.TempBuilderProduct?.PriceLabel ?? "$1.99";
+            }
             var buyText = SheetButton(panel, "Buy", HookArtKeys.ButtonGold, SurvivalVisuals.MineFill, 0.12f, 0.49f, 0.88f, 0.61f, 28, out var buy);
             buyText.text = Fmt("builder.temp.buy", "Hire for 12h  \u00b7  {0}", price);
             buyText.color = HookSkin.Cream; // never dark text on gold
             var sandbox = ShowSandboxBanner(panel, 0f, 0.44f, 1f, 0.485f, 15);
-            if (!Survival.Domain.Kids.NoPressure.ShowTimedOrPromptedSku(KidSafety.Policy))
+            var showTempOffer = Survival.Domain.Kids.NoPressure.ShowTimedOrPromptedSku(KidSafety.Policy);
+            if (showTempOffer)
+            {
+                Analytics.SurvivalAnalytics.StoreView("temp_builder", plotId != null ? "upgrade_busy" : "build_busy");
+                Analytics.SurvivalAnalytics.OfferShown("offer.temp_builder", "temp_builder", SurvIds.SkuTempBuilder);
+            }
+            else
             {
                 // Child mode: no "hire for $1.99" pop-up offer when blocked; the sheet just shows the busy builders.
                 buy.gameObject.SetActive(false);
@@ -68,15 +78,19 @@ namespace Survival.Unity
             Wire(close, CloseSheet);
             Wire(buy, () =>
             {
+                Analytics.SurvivalAnalytics.OfferTapped("offer.temp_builder", "temp_builder", SurvIds.SkuTempBuilder);
+                Analytics.SurvivalAnalytics.IapAttempt(SurvIds.SkuTempBuilder, "offer.temp_builder", "temp_builder");
                 void Done(bool ok)
                 {
                     if (!ok)
                     {
+                        Analytics.SurvivalAnalytics.IapFail(SurvIds.SkuTempBuilder, "cancelled_or_failed", "offer.temp_builder", "temp_builder");
                         SurvivalAudio.Play(Survival.Domain.Audio.AudioCues.UiDeny);
                         Toast(NormCenterOf(buyRt), S("builder.temp.failed", "Purchase cancelled"), Warn);
                         return;
                     }
 
+                    Analytics.SurvivalAnalytics.IapSuccess(SurvIds.SkuTempBuilder, "offer.temp_builder", "temp_builder");
                     SurvivalAudio.Play(Survival.Domain.Audio.AudioCues.UpgradeStart);
                     CloseSheet();
                     Toast(new Vector2(0.5f, 0.55f), S("builder.temp.hired", "Extra builder hired for 12h!"), SurvivalVisuals.PinBuild);

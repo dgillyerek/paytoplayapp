@@ -781,7 +781,7 @@ namespace Survival.Unity
             var slots = new List<(string Name, string Label, Action Open)>();
             if (PowerPacks != null)
             {
-                slots.Add(("PowerUp", S("store.power_packs.button", "POWER UP"), OpenPowerPacks));
+                slots.Add(("PowerUp", S("store.power_packs.button", "POWER UP"), () => OpenPowerPacks("heroes")));
             }
 
             if (FeaturedHeroes != null && FeaturedHeroes.Current(Campaign.Clock.Now) != null)
@@ -994,7 +994,7 @@ namespace Survival.Unity
             {
                 if (wallet.Get(SurvIds.ResHeroXp) <= 0)
                 {
-                    OpenPowerPacks();
+                    OpenPowerPacks("hero_tome_shortfall");
                     return;
                 }
 
@@ -1106,9 +1106,16 @@ namespace Survival.Unity
                 }
                 else
                 {
+                    var rushCost = roster.RushCost(def.Id);
+                    var have = wallet.Get(SurvIds.ResHard);
+                    if (rushCost > have)
+                    {
+                        Analytics.SurvivalAnalytics.GemShortfall("heroes", "rush_training", rushCost, have);
+                    }
+
                     _hook?.Say(rushRt, S("campaign.need_gems", "Not enough gems"), Warn);
                     var need = GemPacks.Shortfall(wallet.Get(SurvIds.ResHard), roster.RushCost(def.Id));
-                    _hook?.OpenGemShop(need);
+                    _hook?.OpenGemShop("hero_rush_shortfall", need);
                 }
 
                 Campaign.Touch();
@@ -1344,7 +1351,7 @@ namespace Survival.Unity
             Wire(getBtn, () =>
             {
                 var need = GemPacks.Shortfall(wallet.Get(SurvIds.ResHard), def.UnlockGems);
-                _hook?.OpenGemShop(need);
+                _hook?.OpenGemShop("hero_unlock_cta", need);
             });
             var close = SheetButton(panel, "Close", HookArtKeys.ButtonRed, SurvivalVisuals.PanelSoft, 0.52f, 0.03f, 0.94f, 0.12f, 22, out var closeBtn);
             close.text = S("hook.close", "Close");
@@ -1360,9 +1367,15 @@ namespace Survival.Unity
                 }
                 else
                 {
+                    var have = wallet.Get(SurvIds.ResHard);
+                    if (def.UnlockGems > have)
+                    {
+                        Analytics.SurvivalAnalytics.GemShortfall("hero_recruit", "unlock_hero", def.UnlockGems, have);
+                    }
+
                     _hook?.Say(gemRt, S("campaign.need_gems", "Not enough gems"), Warn);
                     var need = GemPacks.Shortfall(wallet.Get(SurvIds.ResHard), def.UnlockGems);
-                    _hook?.OpenGemShop(need);
+                    _hook?.OpenGemShop("hero_unlock_shortfall", need);
                 }
             });
             Wire(shardBtn, () =>
@@ -1415,7 +1428,9 @@ namespace Survival.Unity
         /// The power-up ladder sheet ($0.99 .. $39.99 + the one-time starter): title, contents, "+X% value" against the $0.99
         /// pack, price from the theme's products.json. The sandbox line shows only while purchases are not charged.
         /// </summary>
-        public void OpenPowerPacks()
+        public void OpenPowerPacks() => OpenPowerPacks("hud", true);
+
+        public void OpenPowerPacks(string source, bool trackOpen = true)
         {
             if (Campaign == null || PowerPacks == null || _overlay == null)
             {
@@ -1432,6 +1447,14 @@ namespace Survival.Unity
             ShowSandboxBanner(panel, 0f, 0.82f, 1f, 0.845f, 16);
 
             var rows = shop.Available();
+            if (trackOpen)
+            {
+                Analytics.SurvivalAnalytics.StoreView("power_packs", source);
+                foreach (var r in rows)
+                {
+                    Analytics.SurvivalAnalytics.OfferShown(r.Offer.Id, "power_packs", r.Offer.Sku);
+                }
+            }
             var top = 0.81f;
             var h = Mathf.Min(0.095f, (top - 0.10f) / Mathf.Max(1, rows.Count));
             for (var i = 0; i < rows.Count; i++)
@@ -1509,22 +1532,30 @@ namespace Survival.Unity
                 var buyRt = buyBtn.GetComponent<RectTransform>();
                 Ornaments.Shine(buyRt, hot ? 2.4f : 3.6f);
                 var offerId = r.Offer.Id;
+                var offerSku = r.Offer.Sku ?? "";
                 var grants = new Dictionary<string, int>(r.Offer.Grants);
                 var name = title.text;
-                Wire(buyBtn, () => shop.Buy(offerId, outcome =>
+                Wire(buyBtn, () =>
                 {
-                    if (outcome.Ok)
+                    Analytics.SurvivalAnalytics.OfferTapped(offerId, "power_packs", r.Offer.Sku);
+                    Analytics.SurvivalAnalytics.IapAttempt(offerSku, offerId, "power_packs");
+                    shop.Buy(offerId, outcome =>
                     {
-                        _hook?.Celebrate(name, grants);
-                        SaveNow();
-                        OpenPowerPacks();
-                        _refresh?.Invoke();
-                    }
-                    else
-                    {
-                        _hook?.Say(buyRt, S("store.power_packs.failed", "Purchase failed"), Warn);
-                    }
-                }));
+                        if (outcome.Ok)
+                        {
+                            Analytics.SurvivalAnalytics.IapSuccess(offerSku, offerId, "power_packs");
+                            _hook?.Celebrate(name, grants);
+                            SaveNow();
+                            OpenPowerPacks(source, trackOpen: false);
+                            _refresh?.Invoke();
+                        }
+                        else
+                        {
+                            Analytics.SurvivalAnalytics.IapFail(offerSku, outcome.Error ?? "purchase_failed", offerId, "power_packs");
+                            _hook?.Say(buyRt, S("store.power_packs.failed", "Purchase failed"), Warn);
+                        }
+                    });
+                });
             }
 
             var close = SheetButton(panel, "Close", HookArtKeys.ButtonRed, SurvivalVisuals.PanelSoft, 0.30f, 0.02f, 0.70f, 0.085f, 24, out var closeBtn);

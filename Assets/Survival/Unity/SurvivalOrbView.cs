@@ -300,6 +300,7 @@ namespace Survival.Unity
                     case OrbState.Resting:
                         if (_orb.Hasten(wallet) != OrbSpend.Ok)
                         {
+                            Analytics.SurvivalAnalytics.GemShortfall("crystal_orb", "hasten", _orb.Config.HastenGems, wallet.Get(SurvIds.ResHard));
                             _view.TapShake(mainRt);
                             _view.TapToast(mainRt, _view.TapS("hook.need_more", "Not enough resources"), SurvivalHookView.TapWarn);
                         }
@@ -316,9 +317,11 @@ namespace Survival.Unity
             });
             _view.TapWire(reroll, () =>
             {
+                var rerollCost = _orb.RerollCost;
                 var r = _orb.Reroll(wallet);
                 if (r == OrbSpend.NotEnoughGems)
                 {
+                    Analytics.SurvivalAnalytics.GemShortfall("crystal_orb", "reroll", rerollCost, wallet.Get(SurvIds.ResHard));
                     _view.TapShake(rerollRt);
                     _view.TapToast(rerollRt, _view.TapS("hook.need_more", "Not enough resources"), SurvivalHookView.TapWarn);
                 }

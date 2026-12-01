@@ -212,6 +212,8 @@ namespace Survival.Domain.Kids
 
         public bool IsSandbox => _inner.IsSandbox;
 
+        public string? TryLocalizedPrice(string productId) => _inner.TryLocalizedPrice(productId);
+
         public void Purchase(string productId, Action<PurchaseOutcome> done) =>
             _gate.Check(productId, (ok, reason) =>
             {

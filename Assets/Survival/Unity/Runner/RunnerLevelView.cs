@@ -492,6 +492,13 @@ namespace Survival.Unity
             }
 
             RunnerHitchLog.End(RunnerHitchLog.Section.Finish);
+            if (_catalog != null && _level != null)
+            {
+                var power = RunnerPower.Evaluate(_catalog, _level, _loadout);
+                Analytics.SurvivalAnalytics.RunnerResult(_level.Number, result.Won, power);
+                Analytics.SurvivalAnalytics.Flush();
+            }
+
             using (RunnerHitchLog.Heavy("result screen build"))
             {
                 ShowResult(result, bundle, saved);

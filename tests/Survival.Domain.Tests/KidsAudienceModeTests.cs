@@ -70,7 +70,7 @@ public sealed class KidsAudienceModeTests
         Assert.True(p.CanCreateAlliance);
         Assert.False(p.NoPressure);
         Assert.Equal(TelemetryMode.Full, p.Rules.Analytics);
-        Assert.Equal(TelemetryMode.Off, p.Analytics); // no vendor picked yet: nothing is sent
+        Assert.Equal(TelemetryMode.Full, p.Analytics); // first_party vendor: 13+ sends funnel + crashes
     }
 
     [Theory]
@@ -229,9 +229,10 @@ public sealed class KidsAudienceModeTests
             Assert.Empty(r.Events);
         }
 
-        // Shipped: vendor "none", so even 13+ sends nothing.
+        // Shipped: vendor "first_party", so 13+ telemetry is on; under13 / unknown stay off above.
         var shipped = P(Teen, AgeGateStatus.Answered, "13plus");
-        Assert.False(new KidGatedAnalytics(new Rec(), () => shipped.AgeBand, () => shipped.Analytics).Enabled);
+        Assert.Equal("first_party", Teen.AnalyticsVendor);
+        Assert.True(new KidGatedAnalytics(new Rec(), () => shipped.AgeBand, () => shipped.Analytics).Enabled);
     }
 
     [Fact]

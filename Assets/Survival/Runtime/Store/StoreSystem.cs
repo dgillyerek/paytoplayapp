@@ -27,8 +27,29 @@ namespace Survival.Domain.Store
 
     public sealed record StoreDef(string Id, IReadOnlyList<OfferDef> Offers);
 
-    /// <summary>Theme-pack product row: sku.* → store product id + display price.</summary>
-    public sealed record ProductDef(string Sku, string ProductId, string PriceLabel);
+    /// <summary>Localized fallback price for one soft-launch / release country in products.json.</summary>
+    public sealed record RegionalPrice(string Currency, decimal Amount, string Label);
+
+    /// <summary>Theme-pack product row: sku.* → store product id + display price + optional regional prices.</summary>
+    public sealed record ProductDef(
+        string Sku,
+        string ProductId,
+        string PriceLabel,
+        IReadOnlyDictionary<string, RegionalPrice>? RegionalPrices = null)
+    {
+        public string FallbackPriceFor(string? countryCode)
+        {
+            if (!string.IsNullOrEmpty(countryCode) &&
+                RegionalPrices != null &&
+                RegionalPrices.TryGetValue(countryCode, out var regional) &&
+                !string.IsNullOrEmpty(regional.Label))
+            {
+                return regional.Label;
+            }
+
+            return PriceLabel;
+        }
+    }
 
     /// <summary>
     /// Result of one real-money purchase. With a live store (<see cref="ISkuPurchaseService.IsSandbox"/> false) Ok is only
@@ -63,6 +84,8 @@ namespace Survival.Domain.Store
         bool IsSandbox { get; }
 
         void Purchase(string productId, Action<PurchaseOutcome> done);
+
+        string? TryLocalizedPrice(string productId);
     }
 
     /// <summary>Sandbox only: every purchase succeeds immediately, nothing is charged.</summary>
@@ -76,6 +99,8 @@ namespace Survival.Domain.Store
         public bool FailNext { get; set; }
 
         public IReadOnlyList<string> History => _history;
+
+        public string? TryLocalizedPrice(string productId) => null;
 
         public void Purchase(string productId, Action<PurchaseOutcome> done)
         {
@@ -136,6 +161,19 @@ namespace Survival.Domain.Store
 
         public ProductDef? ProductFor(string? sku) =>
             sku != null && _products.TryGetValue(sku, out var p) ? p : null;
+
+        /// <summary>Live localized store price when fetched from Play/App Store, otherwise regional/USD fallback.</summary>
+        public string DisplayPrice(string? sku, string? fallbackCountry = null)
+        {
+            var product = ProductFor(sku);
+            if (product == null)
+            {
+                return "";
+            }
+
+            var live = Purchases.TryLocalizedPrice(product.ProductId);
+            return !string.IsNullOrEmpty(live) ? live : product.FallbackPriceFor(fallbackCountry);
+        }
 
         public bool CanAfford(OfferDef offer) =>
             !string.Equals(offer.Kind, OfferKinds.Currency, StringComparison.Ordinal) || Wallet.CanAfford(offer.Price);

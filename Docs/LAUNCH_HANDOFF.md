@@ -51,8 +51,8 @@ CI secrets, prices, store listing) plus repo cleanup. Ordered by urgency.
 
 ## 3. In-app purchases (`Docs/IAP.md`)
 
-- [ ] **Final prices.** `Assets/ThemePack/fantasy_kingdom_a/store/products.json` is marked `PLACEHOLDER PRICES`.
-  Set them per product for CA, PH, AU and NZ.
+- [x] **Final prices.** `products.json` has US/CA/PH/AU/NZ `regional_prices` for all 31 SKUs (PH PPP tiers).
+  Still create matching Play Console prices.
 - [ ] **Create the Play Console in-app products** with the exact IDs `com.brightmoatstudios.kingdomdefense.` +
   `hard_s`, `hard_m`, `starter_pack`, `merchant_bundle`, `temp_builder`, `power_t1`…`power_t6`, `track_premium`,
   `track_royal`, `track_royal_upgrade`, `pass_season`.
@@ -60,8 +60,9 @@ CI secrets, prices, store listing) plus repo cleanup. Ordered by urgency.
   API, and set `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` on the function.
 - [ ] **Real-time developer notifications (RTDN).** Create the Pub/Sub topic, grant the Play publisher role, and add a push
   subscription to `/v1/iap/rtdn?token=<IAP_RTDN_PUSH_TOKEN>`.
-- [ ] **Backend deploy.** Apply migrations `004`–`009` (including the new `009_indexes.sql`) to the Neon main database,
-  set the env vars, and redeploy the `alliance` function. The live function lacks the IAP routes until then.
+- [ ] **Backend deploy.** Apply migrations `004`–`010` (including `009_indexes.sql` and `010_telemetry.sql`) to the Neon
+  main database, set the env vars, and redeploy the `alliance` function. The live function lacks the IAP + telemetry
+  routes until then.
 - [ ] **Link the Unity Services cloud project** (Project Settings → Services).
 - [ ] **Re-run the player bake** so `iap_rewards.json` ships.
 - Known gap: a track or crusade unlock that is redelivered while another screen is open is recorded as a server
@@ -85,10 +86,9 @@ Present: 512 px icon (`store-listing/fantasy_kingdom_a/play_store_icon_512.png`)
 
 ## 5. Decisions only Derek can make
 
-- [ ] **Analytics and crash vendor.** `child_safety.json` has `telemetry.analytics_vendor` and `crash_vendor` set to
-  `"none"`, so the game would launch with no crash reports and no funnel data. Options are in
-  `Docs/analytics-vendors.md`: Firebase, GameAnalytics, Unity Analytics, Sentry.
-- [ ] **Counsel sign-off** on the Data safety answers and the privacy policy for the chosen SDKs.
+- [x] **Analytics and crash vendor.** Soft launch uses `first_party` (Neon `/v1/telemetry/*`). See
+  `Docs/analytics-vendors.md`. Play Vitals still covers store crash/ANR reporting.
+- [ ] **Counsel sign-off** on the Data safety answers and the privacy policy for first-party telemetry.
 - [ ] **Confirm the economy numbers.** Placeholder values marked `_invented` are in `Assets/Survival/Resources/Survival/power_packs.json`
   and `runner_balance.json`.
 - [ ] **Confirm 13+ with counsel.** The launch is 13+ with parental consent off. Check this especially for Quebec Law 25

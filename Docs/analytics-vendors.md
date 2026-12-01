@@ -1,12 +1,10 @@
 # Analytics & crash vendors
 
-**Status: HOLD — Derek picks the vendor + accounts before any SDK package is added.**
+**Status: ACTIVE — soft launch uses first-party telemetry on the Neon alliance backend (`telemetry.analytics_vendor` / `crash_vendor` = `first_party`). No third-party analytics/crash SDK is packaged.**
 
-**Audience update (2026-11-16):** the soft launch is **13+** (`audience_mode: "teen_plus"`; see `Docs/kids-audience.md`). Analytics and crash reporting are **allowed for 13+ players** through the same vendor-agnostic `IAnalytics` / `ICrashReporter` and `KidGated*` wrappers. `child_safety.json` `adult.analytics` / `adult.crash_reporting` are now `full`, so a 13+ player is tracked once `telemetry.analytics_vendor` / `crash_vendor` names a vendor. Today they are still `"none"`, so the no-op sink sends nothing. Under-13 players are blocked from play and never send. Unknown age (before the age screen) never sends. Product's checklist asks us to **prefer Families-capable vendors** so a later flip back to Families is cheap; the evaluation below still applies. `AndroidFamiliesManifest` keeps stripping `AD_ID` in both modes. That can be revisited only if a 13+ ads or attribution SDK is ever added. A minimal `age_gate_blocked` event for blocked attempts is **not** sent; add it only if counsel agrees it isn't child PII.
+**Audience update (2026-11-16):** the soft launch is **13+** (`audience_mode: "teen_plus"`; see `Docs/kids-audience.md`). Analytics and crash reporting are **allowed for 13+ players** through the same vendor-agnostic `IAnalytics` / `ICrashReporter` and `KidGated*` wrappers. `child_safety.json` `adult.analytics` / `adult.crash_reporting` are `full`, and `telemetry.*_vendor` is `first_party`, so verified 13+ players send funnel events and managed crashes to `/v1/telemetry/*`. Under-13 players are blocked from play and never send. Unknown age (before the age screen) never sends. Server endpoints refuse non-13plus accounts (`403` / `409`). Product's checklist still prefers Families-capable vendors if we later flip back to Families; the candidate SDK notes below stay as that reference. `AndroidFamiliesManifest` keeps stripping `AD_ID`. Play Vitals / ANR crash reporting stays with Google Play — first-party crash rows are product diagnostics only, not a Crashlytics replacement. A minimal `age_gate_blocked` event for blocked attempts is **not** sent; add it only if counsel agrees it isn't child PII.
 
-The rest of this page was written for the Families audience and stays the reference for that mode and for vendor choice.
-
-The soft launch is 13+ in Canada, the Philippines, Australia and New Zealand (`Docs/kids-audience.md`). The Families notes below stay as the reference if the audience later includes children under 13. Code today ships a vendor-agnostic `IAnalytics` / `ICrashReporter` with a no-op sink, hard-gated off for **under-13 and unknown age** (`KidGatedAnalytics` / `KidGatedCrashReporter`). `child_safety.json` keeps `telemetry.*_vendor = "none"` and child analytics/crash = `off`.
+The soft launch is 13+ in Canada, the Philippines, Australia and New Zealand (`Docs/kids-audience.md`). The Families notes below stay as the reference if the audience later includes children under 13.
 
 ## Play Families rules that apply to every candidate
 
@@ -60,15 +58,17 @@ If Theme A later shows ads to children / unknown age, only versions on Google’
 
 ## What this repo does today
 
-- Domain: `IAnalytics`, `ICrashReporter`, `NoOp*`, `FunnelEvents` schema, `KidGatedAnalytics` / `KidGatedCrashReporter`.
-- Unity: `Survival.Unity.Analytics.SurvivalAnalytics` → kid gate → `KidSafety.Telemetry` (`PolicyTelemetry` + no-op vendor).
-- Funnel events: `first_open`, `age_gate_shown` / `age_gate_completed` (**band only**), tutorial step start/complete, quest step complete, `level_up`, `first_battle`, `store_view`, `iap_attempt` / `success` / `fail`, `return_d1` / `return_d7`.
-- **No vendor SDK package, no ProjectSettings / workflow edits.**
+- Domain: `IAnalytics`, `ICrashReporter`, `NoOp*`, `FunnelEvents` schema, `KidGatedAnalytics` / `KidGatedCrashReporter`, `BackendTelemetrySink` (`first_party`).
+- Unity: `Survival.Unity.Analytics.SurvivalAnalytics` → kid gate → `BackendTelemetrySink` when vendor is `first_party`.
+- Backend: `Backend/alliance/src/telemetry.mjs` + schema `Backend/schema/010_telemetry.sql` (`POST /v1/telemetry/events`, `POST /v1/telemetry/crashes`, `GET /v1/mod/telemetry/summary`). Rows delete with the account (`DELETE_STEPS`).
+- Funnel events: `first_open`, `age_gate_shown` / `age_gate_completed` (**band only**), tutorial step start/complete, quest step complete, `level_up`, `first_battle`, `store_view` (+ optional `source`), `offer_shown` / `offer_tapped`, `iap_attempt` / `success` / `fail` (+ optional `offer` / `surface`), `runner_result`, `gem_shortfall`, `return_d1` / `return_d7`.
+- **No third-party analytics/crash SDK package.** Flip `telemetry.*_vendor` back to `none` to disable sending.
+
+## Candidate SDKs (held — not wired)
+
+The Firebase / Sentry / GameAnalytics / Unity Analytics notes below remain the shortlist if we ever leave first-party. Soft launch does not need their accounts or packages.
 
 ## Derek decisions needed
 
-1. Analytics vendor (Firebase / GameAnalytics / Unity Analytics / other / stay none).
-2. Crash vendor (Firebase Crashlytics / Sentry / other / stay none) — confirm Families review risk for Sentry.
-3. Create the vendor accounts + app keys (and Firebase/Unity projects if chosen).
-4. Whether adult (13+) analytics should move from `off` → `limited` or `full` in `child_safety.json` once a vendor is wired.
-5. Counsel sign-off on Data safety form answers and privacy policy text for the chosen SDKs.
+1. Counsel sign-off on Data safety form answers and privacy policy text for first-party telemetry (events + managed crashes on Neon).
+2. Whether a later Families flip should keep `first_party` or switch to a Families-reviewed third-party SDK from the shortlist above.

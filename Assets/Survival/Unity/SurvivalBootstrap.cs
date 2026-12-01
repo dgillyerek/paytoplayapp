@@ -199,6 +199,7 @@ namespace Survival.Unity
         {
             if (KidSafety.NeedsAgeGate)
             {
+                Analytics.SurvivalAnalytics.AgeGateShown();
                 AgeGateScreen.Show(transform, () => AfterAgeGate(next));
                 return;
             }
@@ -210,6 +211,7 @@ namespace Survival.Unity
                 return;
             }
 
+            Analytics.SurvivalAnalytics.RecordSessionStart();
             next();
         }
 
@@ -220,6 +222,7 @@ namespace Survival.Unity
         {
             SurvivalArt.EnsureLoaded(flavor, pack);
             KidSafety.Load(flavor);
+            Analytics.SurvivalAnalytics.Initialize();
             KidUi.Strings = pack.StringOr;
             KidSafety.InstallPurchaseConsent();
             var catalogDir = ResolveCatalogDir();

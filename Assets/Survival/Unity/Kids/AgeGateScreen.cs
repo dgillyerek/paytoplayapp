@@ -170,6 +170,13 @@ namespace Survival.Unity.Kids
             }
 
             KidSafety.SaveAnswer(band);
+            var resolved = KidSafety.AgeBand;
+            if (!KidSafety.IsBlocked)
+            {
+                Analytics.SurvivalAnalytics.AgeGateCompleted(resolved);
+                Analytics.SurvivalAnalytics.RecordSessionStart();
+            }
+
             _year.Clear();
             _month = null;
             var done = _done;

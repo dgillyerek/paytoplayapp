@@ -36,6 +36,7 @@ namespace Survival.Domain.Tests
                 FunnelEvents.LevelUp, FunnelEvents.FirstBattle, FunnelEvents.StoreView,
                 FunnelEvents.IapAttempt, FunnelEvents.IapSuccess, FunnelEvents.IapFail,
                 FunnelEvents.ReturnD1, FunnelEvents.ReturnD7,
+                FunnelEvents.OfferShown, FunnelEvents.OfferTapped, FunnelEvents.RunnerResult, FunnelEvents.GemShortfall,
             };
             foreach (var name in expected)
             {
@@ -43,6 +44,32 @@ namespace Survival.Domain.Tests
             }
 
             Assert.Equal(expected.Length, FunnelEvents.AllNames.Count);
+        }
+
+        [Fact]
+        public void New_funnel_events_accept_valid_payloads_and_reject_bad_ones()
+        {
+            Assert.Null(FunnelEvents.Validate(FunnelEvents.OfferShown, FunnelEvents.Offer("offer.gems_m", "gem_shop", "sku.hard_m")));
+            Assert.Null(FunnelEvents.Validate(FunnelEvents.OfferTapped, FunnelEvents.Offer("offer.power_t1", "power_packs")));
+            Assert.Equal("offer_required", FunnelEvents.Validate(FunnelEvents.OfferShown, new Dictionary<string, string> { ["surface"] = "gem_shop" }));
+            Assert.Equal("surface_required", FunnelEvents.Validate(FunnelEvents.OfferTapped, new Dictionary<string, string> { ["offer"] = "x" }));
+
+            Assert.Null(FunnelEvents.Validate(FunnelEvents.RunnerResult, FunnelEvents.RunnerOutcome(7, false, 0.5, 1.0, 0.5, 50, 0.5)));
+            Assert.Equal("bad_result", FunnelEvents.Validate(FunnelEvents.RunnerResult, new Dictionary<string, string>
+            {
+                ["level"] = "1", ["result"] = "draw", ["squad_power"] = "1", ["required_power"] = "1",
+                ["power_shortfall"] = "0", ["power_shortfall_pct"] = "0", ["power_ratio"] = "1",
+            }));
+
+            Assert.Null(FunnelEvents.Validate(FunnelEvents.GemShortfall, FunnelEvents.Shortfall("wishing_well", "well_toss", 40, 10)));
+            Assert.Equal("action_required", FunnelEvents.Validate(FunnelEvents.GemShortfall, new Dictionary<string, string> { ["surface"] = "orb" }));
+
+            Assert.Null(FunnelEvents.Validate(FunnelEvents.StoreView, new Dictionary<string, string> { ["screen"] = "gem_shop", ["source"] = "shortfall" }));
+            Assert.Null(FunnelEvents.Validate(FunnelEvents.IapAttempt, new Dictionary<string, string> { ["sku"] = "sku.hard_m", ["offer"] = "offer.gems_m", ["surface"] = "gem_shop" }));
+            Assert.StartsWith("forbidden_prop:", FunnelEvents.Validate(FunnelEvents.OfferShown, new Dictionary<string, string>
+            {
+                ["offer"] = "x", ["surface"] = "y", ["email"] = "a@b.c",
+            })!);
         }
 
         [Theory]
@@ -117,6 +144,114 @@ namespace Survival.Domain.Tests
         {
             NoOpAnalytics.Instance.Track(FunnelEvents.FirstOpen);
             NoOpCrashReporter.Instance.Report(new Exception("x"));
+        }
+
+        private sealed class ScriptedTransport : Survival.Domain.Alliance.IAllianceTransport
+        {
+            public readonly List<(string Method, string Path, string? Body, string? Token)> Calls = new();
+            public readonly Queue<int> Statuses = new();
+
+            public void Send(string method, string path, string? jsonBody, string? token, Action<int, string> done)
+            {
+                Calls.Add((method, path, jsonBody, token));
+                done(Statuses.Count > 0 ? Statuses.Dequeue() : 200, "{}");
+            }
+        }
+
+        [Fact]
+        public void Backend_sink_queues_while_unsigned_in_and_flushes_on_batch_or_explicit_flush()
+        {
+            var http = new ScriptedTransport();
+            string? token = null;
+            var sink = new BackendTelemetrySink(http, () => token, () => 1_700_000_000L, maxBatchSize: 3, maxQueueSize: 10);
+
+            sink.Event(FunnelEvents.FirstOpen, null);
+            sink.Event(FunnelEvents.StoreView, new Dictionary<string, string> { ["screen"] = "gem_shop" });
+            Assert.Equal(2, sink.PendingEvents);
+            Assert.Empty(http.Calls);
+
+            token = "tok";
+            sink.Flush();
+            Assert.Equal(0, sink.PendingEvents);
+            Assert.Single(http.Calls);
+            Assert.Equal("POST", http.Calls[0].Method);
+            Assert.Equal(BackendTelemetrySink.EventsPath, http.Calls[0].Path);
+            Assert.Contains("\"first_open\"", http.Calls[0].Body);
+
+            http.Calls.Clear();
+            sink.Event(FunnelEvents.ReturnD1, null);
+            sink.Event(FunnelEvents.ReturnD7, null);
+            sink.Event(FunnelEvents.LevelUp, FunnelEvents.Level(2));
+            Assert.Single(http.Calls);
+            Assert.Equal(0, sink.PendingEvents);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(401)]
+        [InlineData(409)]
+        [InlineData(429)]
+        [InlineData(500)]
+        public void Backend_sink_retries_transient_failures(int status)
+        {
+            var http = new ScriptedTransport();
+            http.Statuses.Enqueue(status);
+            var sink = new BackendTelemetrySink(http, () => "tok", maxBatchSize: 1);
+            sink.Event(FunnelEvents.FirstOpen, null);
+            Assert.Equal(1, sink.PendingEvents);
+
+            http.Statuses.Enqueue(200);
+            sink.Flush();
+            Assert.Equal(0, sink.PendingEvents);
+        }
+
+        [Fact]
+        public void Backend_sink_drops_permanent_400_clears_on_403_and_evicts_when_full()
+        {
+            var http = new ScriptedTransport();
+            http.Statuses.Enqueue(400);
+            var sink = new BackendTelemetrySink(http, () => "tok", maxBatchSize: 1, maxQueueSize: 2);
+            sink.Event(FunnelEvents.FirstOpen, null);
+            Assert.Equal(0, sink.PendingEvents);
+
+            http.Statuses.Clear();
+            http.Statuses.Enqueue(403);
+            sink.Event(FunnelEvents.ReturnD1, null);
+            sink.Event(FunnelEvents.ReturnD7, null);
+            Assert.Equal(0, sink.PendingEvents);
+            Assert.Equal(0, sink.PendingCrashes);
+
+            http.Calls.Clear();
+            http.Statuses.Clear();
+            var capped = new BackendTelemetrySink(http, () => null, maxBatchSize: 2, maxQueueSize: 2);
+            capped.Event(FunnelEvents.FirstOpen, null);
+            capped.Event(FunnelEvents.ReturnD1, null);
+            capped.Event(FunnelEvents.ReturnD7, null);
+            Assert.Equal(2, capped.PendingEvents);
+        }
+
+        [Fact]
+        public void Backend_sink_crash_flush_redacts_and_clear_drops_queues()
+        {
+            var http = new ScriptedTransport();
+            var sink = new BackendTelemetrySink(http, () => "tok", maxCrashQueueSize: 5);
+            sink.Crash(new RedactedCrash("System.NullReferenceException"));
+            Assert.Equal(0, sink.PendingCrashes);
+            Assert.Single(http.Calls);
+            Assert.Equal(BackendTelemetrySink.CrashesPath, http.Calls[0].Path);
+            Assert.Contains("NullReferenceException", http.Calls[0].Body);
+            Assert.DoesNotContain("secret", http.Calls[0].Body);
+
+            http.Calls.Clear();
+            http.Statuses.Clear();
+            var offline = new BackendTelemetrySink(http, () => null);
+            offline.Event(FunnelEvents.FirstOpen, null);
+            offline.Crash(new InvalidOperationException("secret path"));
+            Assert.Equal(1, offline.PendingEvents);
+            Assert.Equal(1, offline.PendingCrashes);
+            offline.Clear();
+            Assert.Equal(0, offline.PendingEvents);
+            Assert.Equal(0, offline.PendingCrashes);
         }
     }
 }
