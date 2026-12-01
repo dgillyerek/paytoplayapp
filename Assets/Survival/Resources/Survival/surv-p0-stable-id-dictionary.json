@@ -104,6 +104,8 @@
     "sku.hard_m",
     "sku.hard_l",
     "sku.hard_xl",
+    "sku.hard_xxl",
+    "sku.hard_mega",
     "sku.power_t1",
     "sku.power_t2",
     "sku.power_t3",
@@ -113,8 +115,9 @@
     "sku.track_premium",
     "sku.track_royal",
     "sku.track_royal_upgrade",
-    "sku.speedup_bundle",
     "sku.starter_pack",
+    "sku.merchant_bundle",
+    "sku.temp_builder",
     "sku.pass_season"
   ],
   "quest": [
