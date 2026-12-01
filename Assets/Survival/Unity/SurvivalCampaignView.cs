@@ -1317,6 +1317,7 @@ namespace Survival.Unity
             }
 
             var roster = Campaign.Roster;
+            var wallet = Campaign.Wallet;
             var panel = OpenSheet("RecruitSheet", Fmt("campaign.recruit_title", "Recruit {0}", HeroName(def.Id)), 0.50f);
             BalanceBar.Above(panel, Campaign.Wallet, BalanceBarIds.Recruit);
             Portrait(panel, def, 0.05f, 0.50f, 0.36f, 0.84f, out _);
