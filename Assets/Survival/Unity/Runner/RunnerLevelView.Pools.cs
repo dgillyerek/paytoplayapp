@@ -284,9 +284,10 @@ namespace Survival.Unity
                     v.Head = v.Thorn;
                     v.Thorn.sharedMaterials = ThornMaterials(core);
                     // Blightroot is the biggest walker (scale 1.9): his thorn is a hefty spike that reads from far down the road.
-                    v.Thorn.transform.localScale = Vector3.one * (look == FighterNames.Blightroot ? 1.8f : 1f);
+                    var blight = look == FighterNames.Blightroot;
+                    v.Thorn.transform.localScale = Vector3.one * (blight ? 2.6f : 1f);
                     v.Trail!.time = 0.12f;
-                    v.Trail.startWidth = 0.06f;
+                    v.Trail.startWidth = blight ? 0.087f : 0.06f;
                     v.Trail.sharedMaterial = RunnerShotArt.Wake(new Color(glow.r, glow.g, glow.b, 0.45f));
                     break;
                 default:
@@ -315,19 +316,33 @@ namespace Survival.Unity
             var at = new Vector3(s.X, ShotHeight, s.Z);
             v.Launch = Vector3.zero;
             v.LaunchLeft = 0f;
-            if (s.ByFoe && _foes.TryGetValue(s.Shooter, out var shooter) && shooter.HandPoint() is { } hands && (hands - at).sqrMagnitude < 9f)
+            Vector3? from = null;
+            if (s.ByFoe && _foes.TryGetValue(s.Shooter, out var shooter))
             {
-                // Out of the hands that pushed it (Vespera's conjure, Bonequill's draw), not out of her chest height.
-                v.Launch = hands - at;
-                v.LaunchLeft = ShotLaunchBlendSeconds;
-                at = hands;
+                if (shooter.Data.Name == FighterNames.Blightroot)
+                {
+                    // The swipe throws from the left claw (LockedBattleHits.Blightroot.StrikeBone), not the
+                    // midpoint of both hands. No 3 m gate: at scale 1.9 the claw can sit farther than that
+                    // from the chest-height sim point, and the thorn must still leave the hand.
+                    from = shooter.NamedHandPoint(LockedBattleHits.Blightroot.StrikeBone) ?? shooter.HandPoint();
+                }
+                else if (shooter.HandPoint() is { } hands && (hands - at).sqrMagnitude < 9f)
+                {
+                    // Out of the hands that pushed it (Vespera's conjure, Bonequill's draw), not out of her chest height.
+                    from = hands;
+                }
             }
             else if (!s.ByFoe && _members.TryGetValue(s.Shooter, out var hero) && hero.HandPoint() is { } tip && (tip - at).sqrMagnitude < 9f)
             {
                 // A hero's shot leaves its weapon: the staff head or the arrow on the bow (RunnerWeaponPose), else its hands.
-                v.Launch = tip - at;
+                from = tip;
+            }
+
+            if (from is { } origin)
+            {
+                v.Launch = origin - at;
                 v.LaunchLeft = ShotLaunchBlendSeconds;
-                at = tip;
+                at = origin;
             }
 
             v.Root.position = at;

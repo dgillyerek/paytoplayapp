@@ -787,6 +787,40 @@ namespace Survival.Unity
             return sum / _hands.Length;
         }
 
+        /// <summary>
+        /// One named hand in world space (exact bone name, or a Mixamo-style suffix such as LeftHand).
+        /// Null when the rig has no such bone or is dead (the shot then starts at its sim point).
+        /// </summary>
+        public Vector3? NamedHandPoint(string bone)
+        {
+            if (Dead || string.IsNullOrEmpty(bone))
+            {
+                return null;
+            }
+
+            var found = FindBone(Host, bone);
+            if (found == null)
+            {
+                var leaf = bone;
+                var cut = bone.LastIndexOf(':');
+                if (cut >= 0)
+                {
+                    leaf = bone.Substring(cut + 1);
+                }
+
+                foreach (var t in Host.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name.EndsWith(leaf, System.StringComparison.Ordinal))
+                    {
+                        found = t;
+                        break;
+                    }
+                }
+            }
+
+            return found != null ? found.position : (Vector3?)null;
+        }
+
         /// <summary>A bone by name under <paramref name="root"/>; "Scope/Bone" looks inside the named child (as the battle's).</summary>
         private static Transform? FindBone(Transform root, string name)
         {
