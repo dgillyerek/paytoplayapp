@@ -149,6 +149,7 @@ namespace Survival.Domain.Ids
         public const string SkuPowerT4 = "sku.power_t4";
         public const string SkuPowerT5 = "sku.power_t5";
         public const string SkuPowerT6 = "sku.power_t6";
+        public const string SkuPowerBreakthrough = "sku.power_breakthrough";
         public const string SkuSpeedupBundle = "sku.speedup_bundle";
         public const string SkuStarterPack = "sku.starter_pack";
 
@@ -237,9 +238,10 @@ namespace Survival.Domain.Ids
         public const string OfferSpeedup15 = "offer.speedup_15";
         public const string OfferFreeGift = "offer.free_gift";
 
-        // Power-up pack ladder (power_packs.json): one-time starter, then tiers t1..t6 ($0.99 .. $39.99 in Theme A).
+        // Power-up pack ladder (power_packs.json): one-time starter & breakthrough, then tiers t1..t6 ($0.99 .. $39.99 in Theme A).
         public const string StorePowerPacks = "store.power_packs";
         public const string OfferPowerStarter = "offer.power_starter";
+        public const string OfferPowerBreakthrough = "offer.power_breakthrough";
         public const string OfferPowerT1 = "offer.power_t1";
         public const string OfferPowerT2 = "offer.power_t2";
         public const string OfferPowerT3 = "offer.power_t3";
@@ -288,7 +290,7 @@ namespace Survival.Domain.Ids
 
         public static readonly IReadOnlyList<string> PowerOffers = new[]
         {
-            OfferPowerStarter, OfferPowerT1, OfferPowerT2, OfferPowerT3, OfferPowerT4, OfferPowerT5, OfferPowerT6
+            OfferPowerStarter, OfferPowerBreakthrough, OfferPowerT1, OfferPowerT2, OfferPowerT3, OfferPowerT4, OfferPowerT5, OfferPowerT6
         };
 
         public static readonly IReadOnlyList<string> TrackOffers = new[]

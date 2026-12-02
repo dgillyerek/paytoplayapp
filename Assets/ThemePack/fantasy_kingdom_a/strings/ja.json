@@ -765,5 +765,20 @@
   "world.reports.claim": "すべて受け取る",
   "world.reports.explain": "留守中の出来事です。受け取ると戦利品が財布に入ります。",
   "world.reports.losses": "損失 {0}  ·  相手の損失 {1}",
-  "world.reports.title": "戦闘レポート"
+  "world.reports.title": "戦闘レポート",
+  "offer.power_breakthrough.title": "突破パック",
+  "offer.tag.limited": "期間限定",
+  "runner.defeat.bought": "購入完了！リトライをタップ",
+  "runner.defeat.bought_banner": "購入完了！戦旗発動 — リトライをタップ",
+  "runner.defeat.boost_tip": "戦旗で攻撃力とHPが+{0}%アップ",
+  "runner.defeat.breakthrough_note": "1回限定 — レベル31〜33突破用",
+  "runner.defeat.close_tip": "戦力は十分です — 罠を回避するか英雄を強化しましょう",
+  "runner.defeat.losses_free": "敗北は無料 — 戦旗は勝利時のみ消費",
+  "runner.defeat.near_boss": "ボスまであと{0} m！",
+  "runner.defeat.near_boss_fight": "あと少し！ボスの残りHP {0}%",
+  "runner.defeat.near_finish": "あと少し！{0}%到達（ゴールまで{1} m）！",
+  "runner.defeat.reached_boss": "ボスに到達（残りHP {0}%）",
+  "runner.defeat.short_banner": "部隊戦力が{0}%不足 — 戦旗で攻撃力・HPが+{1}%",
+  "runner.defeat.short_with_banner": "戦旗使用時でも{0}%不足 — 英雄の書で強化しましょう",
+  "runner.defeat.time_left": "残り {0}"
 }

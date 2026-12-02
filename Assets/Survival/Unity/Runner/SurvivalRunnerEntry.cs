@@ -198,7 +198,7 @@ namespace Survival.Unity
                 yield return into.WaitCovered();
                 render = Capture();
                 hidden = Hide(playScene);
-                RunnerHandoff.Begin(levelId, unlocked);
+                RunnerHandoff.Begin(levelId, unlocked, _campaign?.Campaign, _campaign?.PowerPacks, _campaign != null ? (System.Action)_campaign.SaveNow : null);
                 // The runner builds its pools over many frames after the scene loads: watch that boot for the bar.
                 var boot = RunnerBoot.Arm();
                 var load = SceneManager.LoadSceneAsync(RunnerLevelView.SceneName, LoadSceneMode.Additive);

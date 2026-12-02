@@ -94,6 +94,8 @@ namespace Survival.Domain.Iap
         }
 
         private static string? OfferFor(string productId) =>
-            productId.EndsWith(".starter_pack", StringComparison.Ordinal) ? SurvIds.OfferPowerStarter : null;
+            productId.EndsWith(".starter_pack", StringComparison.Ordinal) ? SurvIds.OfferPowerStarter :
+            productId.EndsWith(".power_breakthrough", StringComparison.Ordinal) ? SurvIds.OfferPowerBreakthrough :
+            null;
     }
 }

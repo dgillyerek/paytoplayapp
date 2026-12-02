@@ -45,18 +45,23 @@ public sealed class PowerPackTests
     }
 
     [Fact]
-    public void The_ladder_is_the_six_price_tiers_plus_a_one_time_starter_with_white_label_products()
+    public void The_ladder_is_the_six_price_tiers_plus_one_time_starter_and_breakthrough_packs()
     {
         var rows = Rows();
         foreach (var r in rows)
         {
-            _out.WriteLine($"{r.Offer.Id,-20} ${r.Pack.Usd,6:0.00} value {r.Value,6:0} ({r.ValuePerUsd,5:0.0}/$) {r.BonusLabel,-5} {(r.Pack.OneTime ? "one-time" : "")} {string.Join(", ", r.Grants.Select(g => g.Key + " " + g.Value))}");
+            _out.WriteLine($"{r.Offer.Id,-24} ${r.Pack.Usd,6:0.00} value {r.Value,6:0} ({r.ValuePerUsd,5:0.0}/$) {r.BonusLabel,-5} {(r.Pack.OneTime ? "one-time" : "")} {string.Join(", ", r.Grants.Select(g => g.Key + " " + g.Value))}");
         }
 
         Assert.Equal(new[] { 0.99, 1.99, 4.99, 9.99, 19.99, 39.99 }, rows.Where(r => !r.Pack.OneTime).Select(r => r.Pack.Usd).ToArray());
-        var starter = Assert.Single(rows, r => r.Pack.OneTime);
-        Assert.Equal(SurvIds.OfferPowerStarter, starter.Offer.Id);
-        Assert.Equal(new[] { SurvIds.OfferPowerStarter, SurvIds.OfferPowerT1, SurvIds.OfferPowerT2, SurvIds.OfferPowerT3, SurvIds.OfferPowerT4, SurvIds.OfferPowerT5, SurvIds.OfferPowerT6 }, rows.Select(r => r.Offer.Id).ToArray());
+        var oneTimes = rows.Where(r => r.Pack.OneTime).ToList();
+        Assert.Equal(new[] { SurvIds.OfferPowerStarter, SurvIds.OfferPowerBreakthrough }, oneTimes.Select(r => r.Offer.Id).ToArray());
+        var breakthrough = oneTimes[1];
+        Assert.Equal(4.99, breakthrough.Pack.Usd, 2);
+        Assert.Equal(31, breakthrough.Pack.TriggerLossLevel);
+        Assert.Equal(48, breakthrough.Pack.WindowHours);
+        Assert.True(breakthrough.ValuePerUsd > rows.Single(r => r.Offer.Id == SurvIds.OfferPowerT3).ValuePerUsd);
+        Assert.Equal(SurvIds.PowerOffers, rows.Select(r => r.Offer.Id).ToArray());
 
         var products = Hook.Products();
         foreach (var r in rows)
@@ -107,6 +112,15 @@ public sealed class PowerPackTests
             var (shop, campaign, sandbox) = Shop();
             var before = row.Grants.ToDictionary(g => g.Key, g => campaign.Wallet.Get(g.Key));
             PurchaseOutcome? got = null;
+            if (row.Pack.IsTimedTrigger)
+            {
+                shop.Buy(row.Offer.Id, o => got = o);
+                Assert.False(got?.Ok);
+                Assert.Equal("store.offer_expired", got?.Error);
+                Assert.True(shop.NoteRunnerLoss(row.Pack.TriggerLossLevel));
+            }
+
+            got = null;
             shop.Buy(row.Offer.Id, o => got = o);
             Assert.True(got?.Ok, row.Offer.Id + ": " + got?.Error);
             Assert.Equal(Hook.Products()[row.Offer.Sku!].ProductId, got!.ProductId);
@@ -263,5 +277,35 @@ public sealed class PowerPackTests
         // It is a boost, not the end game: without more spend the wall comes back before L50.
         Assert.Contains(r.Rows["stuck_39"].Skip(through), x => x.Ratio < 1.0);
         Assert.InRange(r.Rows["stuck_39"][^1].UsdSpent, 39.98, 40.0);
+    }
+
+    [Fact]
+    public void One_4_99_breakthrough_pack_clears_L31_to_33_and_stops_at_L34()
+    {
+        var r = BalanceReport.Get();
+        var bt = r.Economies["breakthrough"];
+        var buy = Assert.Single(bt.StuckBuys);
+        var p = Assert.Single(bt.Purchases);
+        Assert.Equal(SurvIds.OfferPowerBreakthrough, p.OfferId);
+        Assert.Equal(r.Wall("free"), buy.Level);
+        Assert.Equal(31, buy.Level);
+        Assert.Equal(3, buy.Burst);
+        _out.WriteLine($"breakthrough at L{buy.Level} (session {buy.Session}, day {(buy.Session - 1) / (double)r.Def.SessionsPerDay:0.0}): one $4.99 pack clears L{buy.Level}-L{buy.Level + buy.Burst - 1} and stops at L{buy.Level + buy.Burst}");
+
+        Assert.True(r.Row("breakthrough", 31).ClearedDay < r.Row("free", 31).ClearedDay);
+        Assert.True(r.Row("breakthrough", 33).ClearedDay <= r.Row("breakthrough", 31).ClearedDay + 1e-6);
+        Assert.True(r.Row("breakthrough", 34).ClearedDay > r.Row("breakthrough", 33).ClearedDay + 1.0,
+            $"breakthrough must stop at L34, not clear in burst (L33={r.Row("breakthrough", 33).ClearedDay}, L34={r.Row("breakthrough", 34).ClearedDay})");
+        Assert.Contains(r.Rows["breakthrough"].Skip(33), x => x.Ratio < 1.0);
+        Assert.InRange(r.Rows["breakthrough"][^1].UsdSpent, 4.98, 5.00);
+
+        // Even before spending Hero Tomes, War Banner alone clears L31-33 for a stuck free L31 squad and stops at L34.
+        var freeEco = r.Economies["free"];
+        var l31Free = freeEco.LoadoutOf(r.Timelines["free"][30].AtPace);
+        var bannerBoosted = l31Free.Boosted(r.Runner, r.Src.Packs!.BoostDamageMul, r.Src.Packs!.BoostHpMul);
+        Assert.True(freeEco.Ratio(31, bannerBoosted) >= 1.0);
+        Assert.True(freeEco.Ratio(32, bannerBoosted) >= 1.0);
+        Assert.True(freeEco.Ratio(33, bannerBoosted) >= 1.0);
+        Assert.True(freeEco.Ratio(34, bannerBoosted) < 1.0);
     }
 }

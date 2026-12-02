@@ -101,6 +101,7 @@ namespace Survival.Domain.Campaign
             }
 
             w.EndArray();
+            w.Field("breakthrough_until", s.BreakthroughUntil);
             w.End();
             return w.ToString();
         }
@@ -202,6 +203,7 @@ namespace Survival.Domain.Campaign
             }
 
             s.RestoreChests(chests);
+            s.RestoreBreakthrough(CampaignCatalog.Num(o, "breakthrough_until", 0));
             return true;
         }
     }

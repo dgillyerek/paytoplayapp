@@ -1,11 +1,18 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 using Survival.Domain.Campaign;
+using Survival.Domain.Clock;
+using Survival.Domain.Economy;
 using Survival.Domain.Ids;
+using Survival.Domain.Kids;
 using Survival.Domain.Roster;
 using Survival.Domain.Runner;
+using Survival.Domain.Store;
 using Survival.Domain.Theme;
+using Survival.Unity.Kids;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -37,6 +44,11 @@ namespace Survival.Unity
         private Text? _startHint;
         private float _startPulse;
         private RectTransform? _result;
+        private RectTransform? _offerCard;
+        private Text? _offerCountdownText;
+        private IGameClock? _offerClock;
+        private double _offerExpiresAt;
+        private long _offerShownSec = -1;
         private RectTransform? _levelList;
         private RectTransform? _banner;
         private Text? _bannerText;
@@ -426,6 +438,35 @@ namespace Survival.Unity
 
             TickFloaters(dt);
             TickPopups(dt);
+            TickOfferCountdown();
+        }
+
+        private void TickOfferCountdown()
+        {
+            if (_result == null || _offerCountdownText == null || _offerClock == null || _offerExpiresAt <= 0)
+            {
+                return;
+            }
+
+            var left = _offerExpiresAt - _offerClock.Now;
+            if (left <= 0)
+            {
+                _offerExpiresAt = 0;
+                _offerCountdownText = null;
+                if (_offerCard != null)
+                {
+                    _offerCard.gameObject.SetActive(false);
+                }
+
+                return;
+            }
+
+            var sec = (long)Math.Ceiling(left);
+            if (sec != _offerShownSec)
+            {
+                _offerShownSec = sec;
+                _offerCountdownText.text = Fmt("runner.defeat.time_left", "{0} left", RunnerDefeatOffer.FormatCountdown(left));
+            }
         }
 
         private void SetChip(Text? chip, float mul, string key, string fallback, ref int shown)
@@ -1048,6 +1089,11 @@ namespace Survival.Unity
 
         private void HideResult()
         {
+            _offerCard = null;
+            _offerCountdownText = null;
+            _offerClock = null;
+            _offerExpiresAt = 0;
+            _offerShownSec = -1;
             if (_result != null)
             {
                 Destroy(_result.gameObject);
@@ -1076,9 +1122,25 @@ namespace Survival.Unity
             }
 
             var panel = HookSkin.Panel(_result, "Panel", HookArtKeys.Panel, SurvivalVisuals.InspectFill, 1f);
-            Anchor(panel.rectTransform, 0.06f, 0.16f, 0.94f, 0.79f);
+            if (result.Won)
+            {
+                Anchor(panel.rectTransform, 0.06f, 0.16f, 0.94f, 0.79f);
+            }
+            else
+            {
+                Anchor(panel.rectTransform, 0.05f, 0.09f, 0.95f, 0.86f);
+            }
+
             var ribbon = HookSkin.Panel(panel.transform, "Ribbon", result.Won ? HookArtKeys.RibbonBlue : HookArtKeys.RibbonRed, result.Won ? new Color(0.15f, 0.3f, 0.6f, 1f) : new Color(0.55f, 0.15f, 0.12f, 1f), 0.7f);
-            Anchor(ribbon.rectTransform, -0.06f, 0.86f, 1.06f, 1.04f);
+            if (result.Won)
+            {
+                Anchor(ribbon.rectTransform, -0.06f, 0.86f, 1.06f, 1.04f);
+            }
+            else
+            {
+                Anchor(ribbon.rectTransform, -0.06f, 0.90f, 1.06f, 1.03f);
+            }
+
             var title = HookSkin.Outlined(SurvivalVisuals.Text(ribbon.transform, "Title", result.Won ? S("runner.victory", "VICTORY!") : S("runner.defeat", "DEFEAT"), 64, TextAnchor.MiddleCenter, result.Won ? new Color(1f, 0.9f, 0.45f, 1f) : Color.white));
             SurvivalVisuals.Stretch(title.rectTransform);
 
@@ -1092,15 +1154,21 @@ namespace Survival.Unity
             // Cream labels and gold values with a dark outline: readable on the navy panel, like the painted UI.
             for (var i = 0; i < rows.Length; i++)
             {
-                var y = 0.79f - (i * 0.07f);
-                var k = Fit(HookSkin.Outlined(SurvivalVisuals.Text(panel.transform, "Stat" + i, rows[i].Item1, 36, TextAnchor.MiddleLeft, SurvivalVisuals.Cream)), 22, 36);
-                Anchor(k.rectTransform, 0.08f, y - 0.032f, 0.64f, y + 0.032f);
-                var v = Fit(HookSkin.Outlined(SurvivalVisuals.Text(panel.transform, "Value" + i, rows[i].Item2, 38, TextAnchor.MiddleRight, ValueGold)), 22, 38);
+                var y = result.Won ? 0.79f - (i * 0.07f) : 0.855f - (i * 0.052f);
+                var halfH = result.Won ? 0.032f : 0.023f;
+                var k = Fit(HookSkin.Outlined(SurvivalVisuals.Text(panel.transform, "Stat" + i, rows[i].Item1, result.Won ? 36 : 30, TextAnchor.MiddleLeft, SurvivalVisuals.Cream)), 18, result.Won ? 36 : 30);
+                Anchor(k.rectTransform, 0.08f, y - halfH, 0.64f, y + halfH);
+                var v = Fit(HookSkin.Outlined(SurvivalVisuals.Text(panel.transform, "Value" + i, rows[i].Item2, result.Won ? 38 : 32, TextAnchor.MiddleRight, ValueGold)), 18, result.Won ? 38 : 32);
                 v.fontStyle = FontStyle.Bold;
-                Anchor(v.rectTransform, 0.64f, y - 0.032f, 0.92f, y + 0.032f);
+                Anchor(v.rectTransform, 0.64f, y - halfH, 0.92f, y + halfH);
             }
 
-            // Rewards on a win only (kills + boxes + win gold, hero shards); a defeat shows none, just Retry.
+            if (!result.Won)
+            {
+                BuildDefeatOfferSection(panel.transform, result);
+            }
+
+            // Rewards on a win only (kills + boxes + win gold, hero shards); a defeat shows none, just Retry + optional power-up offer.
             var rewards = result.Won ? bundle.AsRows() : new Dictionary<string, int>();
             var x = 0.5f - ((rewards.Count - 1) * 0.16f);
             foreach (var pair in rewards)
@@ -1156,6 +1224,194 @@ namespace Survival.Unity
             }
 
             _result.localScale = Vector3.one;
+        }
+
+        private void BuildDefeatOfferSection(Transform panel, RunnerResult result)
+        {
+            if (_catalog == null || _level == null)
+            {
+                return;
+            }
+
+            var shop = RunnerHandoff.PowerPacks;
+            var plan = RunnerDefeatOffer.Plan(_catalog, _level, result, _loadout, _requiredPower, shop, KidSafety.Policy);
+            var nearText = NearMissMessage(plan.NearMiss);
+            var gapText = PowerGapMessage(plan);
+            if (nearText.Length > 0)
+            {
+                var near = Fit(HookSkin.Outlined(SurvivalVisuals.Text(panel, "NearMiss", nearText, 24, TextAnchor.MiddleCenter, ValueGold), 1.4f), 14, 24);
+                near.fontStyle = FontStyle.Bold;
+                Anchor(near.rectTransform, 0.06f, 0.615f, 0.94f, 0.67f);
+                var gap = Fit(HookSkin.Outlined(SurvivalVisuals.Text(panel, "PowerGap", gapText, 22, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 1.3f), 12, 22);
+                Anchor(gap.rectTransform, 0.06f, 0.555f, 0.94f, 0.613f);
+            }
+            else
+            {
+                var gap = Fit(HookSkin.Outlined(SurvivalVisuals.Text(panel, "PowerGap", gapText, 24, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 1.3f), 13, 24);
+                Anchor(gap.rectTransform, 0.06f, 0.57f, 0.94f, 0.665f);
+            }
+
+            var freeMsg = S("runner.defeat.losses_free", "Losses are free \u2014 War Banners are only spent on a win");
+            if (plan.Offer == null || shop == null)
+            {
+                var note = Fit(HookSkin.Outlined(SurvivalVisuals.Text(panel, "LossesFree", freeMsg, 22, TextAnchor.MiddleCenter, new Color(0.75f, 0.95f, 0.78f, 1f)), 1.3f), 13, 22);
+                Anchor(note.rectTransform, 0.06f, 0.41f, 0.94f, 0.50f);
+                return;
+            }
+
+            var row = plan.Offer;
+            var card = HookSkin.Panel(panel, "DefeatOffer", HookArtKeys.Plate,
+                plan.IsBreakthrough ? new Color(0.24f, 0.22f, 0.44f, 0.98f) : new Color(0.14f, 0.22f, 0.40f, 0.96f), 0.5f);
+            _offerCard = card.rectTransform;
+            Anchor(_offerCard, 0.05f, 0.295f, 0.95f, 0.545f);
+            Ornaments.Frame(card.transform, plan.IsBreakthrough ? Ornaments.Gold : Ornaments.Bronze, 2f);
+
+            var packTitle = Fit(HookSkin.Outlined(SurvivalVisuals.Text(card.transform, "OfferTitle", S(row.Offer.Id + ".title", row.Offer.Id), 24, TextAnchor.MiddleLeft,
+                plan.IsBreakthrough ? ValueGold : SurvivalVisuals.Cream), 1.4f), 14, 24);
+            packTitle.fontStyle = FontStyle.Bold;
+            Anchor(packTitle.rectTransform, 0.04f, 0.68f, 0.62f, 0.96f);
+
+            if (plan.IsBreakthrough && plan.CountdownSeconds > 0)
+            {
+                var timer = Fit(HookSkin.Outlined(SurvivalVisuals.Text(card.transform, "OfferTimer",
+                    Fmt("runner.defeat.time_left", "{0} left", RunnerDefeatOffer.FormatCountdown(plan.CountdownSeconds)),
+                    20, TextAnchor.MiddleRight, new Color(1f, 0.78f, 0.35f, 1f)), 1.3f), 12, 20);
+                timer.fontStyle = FontStyle.Bold;
+                Anchor(timer.rectTransform, 0.63f, 0.68f, 0.96f, 0.96f);
+                _offerCountdownText = timer;
+                _offerClock = shop.Campaign.Clock;
+                _offerExpiresAt = shop.Campaign.BreakthroughUntil;
+                _offerShownSec = (long)Math.Ceiling(plan.CountdownSeconds);
+            }
+            else if (plan.ShowSalesTag && plan.IsBreakthrough)
+            {
+                var badge = Fit(HookSkin.Outlined(SurvivalVisuals.Text(card.transform, "OfferTag", S("offer.tag.limited", "LIMITED"), 20, TextAnchor.MiddleRight, ValueGold), 1.3f), 12, 20);
+                badge.fontStyle = FontStyle.Bold;
+                Anchor(badge.rectTransform, 0.63f, 0.68f, 0.96f, 0.96f);
+            }
+            else if (plan.ShowSalesTag && row.BonusLabel.Length > 0)
+            {
+                var bonus = Fit(HookSkin.Outlined(SurvivalVisuals.Text(card.transform, "OfferValue",
+                    row.BonusLabel + " " + S("store.power_packs.value_word", "VALUE"),
+                    20, TextAnchor.MiddleRight, HeroFill), 1.3f), 12, 20);
+                bonus.fontStyle = FontStyle.Bold;
+                Anchor(bonus.rectTransform, 0.63f, 0.68f, 0.96f, 0.96f);
+            }
+
+            var grantsSummary = FormatOfferGrants(row.Grants);
+            if (plan.IsBreakthrough)
+            {
+                var note = Fit(HookSkin.Outlined(SurvivalVisuals.Text(card.transform, "OfferNote",
+                    S("runner.defeat.breakthrough_note", "One-time offer \u2014 built to clear Levels 31\u201333"),
+                    16, TextAnchor.MiddleLeft, new Color(1f, 0.92f, 0.72f, 1f)), 1.1f), 10, 16);
+                Anchor(note.rectTransform, 0.04f, 0.50f, 0.96f, 0.67f);
+                var contents = Fit(HookSkin.Outlined(SurvivalVisuals.Text(card.transform, "OfferGrants", grantsSummary, 17, TextAnchor.MiddleLeft, SurvivalVisuals.Cream), 1.1f), 10, 17);
+                Anchor(contents.rectTransform, 0.04f, 0.31f, 0.96f, 0.49f);
+            }
+            else
+            {
+                var contents = Fit(HookSkin.Outlined(SurvivalVisuals.Text(card.transform, "OfferGrants", grantsSummary, 19, TextAnchor.MiddleLeft, SurvivalVisuals.Cream), 1.1f), 11, 19);
+                Anchor(contents.rectTransform, 0.04f, 0.33f, 0.96f, 0.66f);
+            }
+
+            var statusText = Fit(HookSkin.Outlined(SurvivalVisuals.Text(card.transform, "OfferStatus", freeMsg, 15, TextAnchor.MiddleLeft, new Color(0.75f, 0.95f, 0.78f, 1f)), 1.1f), 10, 15);
+            Anchor(statusText.rectTransform, 0.04f, 0.04f, 0.59f, 0.30f);
+
+            var buyBtn = HookSkin.Button(card.transform, "BuyOffer", HookArtKeys.ButtonGold, SurvivalVisuals.MineFill, 0.5f);
+            Anchor(buyBtn.GetComponent<RectTransform>(), 0.61f, 0.04f, 0.96f, 0.31f);
+            var buyLabel = Fit(HookSkin.Outlined(SurvivalVisuals.Text(buyBtn.transform, "Label", shop.PriceLabel(row), 22, TextAnchor.MiddleCenter, Color.white), 1.4f), 13, 22);
+            buyLabel.fontStyle = FontStyle.Bold;
+            Pad(buyLabel.rectTransform);
+            buyBtn.gameObject.AddComponent<PressSquash>();
+
+            var offerId = row.Offer.Id;
+            var hasBanner = row.Grant(SurvIds.ResRunnerBoost) > 0 || RunnerBanner.Active(shop.Campaign, RunnerHandoff.PendingBannerSpends);
+            buyBtn.onClick.AddListener(() =>
+            {
+                buyBtn.interactable = false;
+                shop.Buy(offerId, outcome =>
+                {
+                    if (outcome.Ok)
+                    {
+                        RunnerHandoff.SaveNow?.Invoke();
+                        RefreshLoadout();
+                        _offerExpiresAt = 0;
+                        if (_offerCountdownText != null)
+                        {
+                            _offerCountdownText.gameObject.SetActive(false);
+                            _offerCountdownText = null;
+                        }
+
+                        buyLabel.text = S("store.power_packs.bought", "Bought!");
+                        statusText.text = hasBanner
+                            ? S("runner.defeat.bought_banner", "Bought! War Banner active \u2014 tap Retry")
+                            : S("runner.defeat.bought", "Bought! Tap Retry");
+                        statusText.color = HeroFill;
+                    }
+                    else
+                    {
+                        buyBtn.interactable = true;
+                        statusText.text = S("store.power_packs.failed", "Purchase failed");
+                        statusText.color = FoeFill;
+                    }
+                });
+            });
+        }
+
+        private string NearMissMessage(RunnerNearMiss near)
+        {
+            switch (near.Kind)
+            {
+                case RunnerNearMissKind.BossFight:
+                    return near.BossHpLeftPct <= 50
+                        ? Fmt("runner.defeat.near_boss_fight", "So close! The boss had only {0}% HP left", near.BossHpLeftPct)
+                        : Fmt("runner.defeat.reached_boss", "You reached the boss ({0}% HP left)", near.BossHpLeftPct);
+                case RunnerNearMissKind.NearBoss:
+                    return Fmt("runner.defeat.near_boss", "Almost to the boss \u2014 only {0} m away!", near.MetresToGoal);
+                case RunnerNearMissKind.NearFinish:
+                    return Fmt("runner.defeat.near_finish", "So close! You reached {0}% ({1} m from the finish)!", near.ProgressPct, near.MetresToGoal);
+                default:
+                    return "";
+            }
+        }
+
+        private string PowerGapMessage(RunnerDefeatPlan plan)
+        {
+            var pct = Mathf.RoundToInt((float)plan.BoostDamagePct);
+            if (plan.ShortfallPct > 0)
+            {
+                return plan.BannerActive
+                    ? Fmt("runner.defeat.short_with_banner", "Your squad was {0}% short even with a War Banner \u2014 boost heroes with Hero Tomes", plan.ShortfallPct)
+                    : Fmt("runner.defeat.short_banner", "Your squad was {0}% short \u2014 a War Banner adds +{1}% damage and HP", plan.ShortfallPct, pct);
+            }
+
+            return plan.BannerActive
+                ? S("runner.defeat.close_tip", "Your squad is strong enough \u2014 dodge hazards or train heroes for extra margin")
+                : Fmt("runner.defeat.boost_tip", "A War Banner adds +{0}% damage and HP to help clear this run", pct);
+        }
+
+        private string FormatOfferGrants(IReadOnlyDictionary<string, int> grants)
+        {
+            var sb = new StringBuilder();
+            foreach (var pair in grants)
+            {
+                if (pair.Value <= 0)
+                {
+                    continue;
+                }
+
+                if (sb.Length > 0)
+                {
+                    sb.Append(" \u00b7 ");
+                }
+
+                var amount = string.Equals(pair.Key, SurvIds.ResSpeedupM, StringComparison.Ordinal)
+                    ? SurvivalCampaignView.FormatMinutes(pair.Value)
+                    : ChipWallet.FormatCompact(pair.Value);
+                sb.Append('+').Append(amount).Append(' ').Append(S(pair.Key + ".name", pair.Key));
+            }
+
+            return sb.ToString();
         }
 
         private string LevelName(RunnerLevelDef level) => S(level.Title, level.DisplayName.Length > 0 ? level.DisplayName : "Runner");

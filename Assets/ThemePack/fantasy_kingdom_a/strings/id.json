@@ -747,5 +747,20 @@
   "world.reports.claim": "Ambil semua",
   "world.reports.explain": "Yang terjadi selama kamu pergi. Ambil menambahkan jarahan ke dompetmu.",
   "world.reports.losses": "Hilang {0}  ·  Mereka kehilangan {1}",
-  "world.reports.title": "Laporan Pertempuran"
+  "world.reports.title": "Laporan Pertempuran",
+  "offer.power_breakthrough.title": "Paket Terobosan",
+  "offer.tag.limited": "TERBATAS",
+  "runner.defeat.bought": "Dibeli! Ketuk Coba Lagi",
+  "runner.defeat.bought_banner": "Dibeli! Panji Perang aktif — ketuk Coba Lagi",
+  "runner.defeat.boost_tip": "Panji Perang memberi +{0}% damage dan HP untuk membantu menang",
+  "runner.defeat.breakthrough_note": "Penawaran sekali — dibuat untuk menembus Level 31–33",
+  "runner.defeat.close_tip": "Regumu cukup kuat — hindari jebakan atau latih pahlawan",
+  "runner.defeat.losses_free": "Kalah gratis — Panji Perang hanya terpakai saat menang",
+  "runner.defeat.near_boss": "Hampir sampai bos — tinggal {0} m lagi!",
+  "runner.defeat.near_boss_fight": "Hampir menang! HP bos tersisa {0}%",
+  "runner.defeat.near_finish": "Hampir menang! Mencapai {0}% ({1} m dari finis)!",
+  "runner.defeat.reached_boss": "Mencapai bos ({0}% HP tersisa)",
+  "runner.defeat.short_banner": "Kekuatan regumu kurang {0}% — Panji Perang tambah +{1}% damage dan HP",
+  "runner.defeat.short_with_banner": "Kurang {0}% walau pakai Panji Perang — tingkatkan pahlawan",
+  "runner.defeat.time_left": "Sisa {0}"
 }

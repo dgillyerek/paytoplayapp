@@ -755,5 +755,20 @@
   "world.reports.claim": "Reclamar todo",
   "world.reports.explain": "Lo que pasó mientras no estabas. Reclamar añade el botín a tu bolsa.",
   "world.reports.losses": "Perdiste {0}  ·  Ellos perdieron {1}",
-  "world.reports.title": "Informes de batalla"
+  "world.reports.title": "Informes de batalla",
+  "offer.power_breakthrough.title": "Lote de Avance",
+  "offer.tag.limited": "LIMITADO",
+  "runner.defeat.bought": "¡Comprado! Pulsa Reintentar",
+  "runner.defeat.bought_banner": "¡Comprado! Estandarte activo — pulsa Reintentar",
+  "runner.defeat.boost_tip": "Un Estandarte añade +{0}% de daño y PS para superar esta fase",
+  "runner.defeat.breakthrough_note": "Oferta única — diseñada para superar los niveles 31–33",
+  "runner.defeat.close_tip": "Tu escuadrón es suficiente — esquiva trampas o entrena héroes",
+  "runner.defeat.losses_free": "Las derrotas son gratis — solo gastas Estandartes al ganar",
+  "runner.defeat.near_boss": "Casi en el jefe — ¡a solo {0} m!",
+  "runner.defeat.near_boss_fight": "¡Por poco! Al jefe solo le quedaba {0}% de PS",
+  "runner.defeat.near_finish": "¡Por poco! Alcanzaste el {0}% ({1} m hasta la meta)!",
+  "runner.defeat.reached_boss": "Llegaste al jefe ({0}% PS restante)",
+  "runner.defeat.short_banner": "A tu escuadrón le faltó un {0}% — un Estandarte suma +{1}% de daño y PS",
+  "runner.defeat.short_with_banner": "Faltó un {0}% incluso con Estandarte — mejora héroes con Tomos",
+  "runner.defeat.time_left": "Quedan {0}"
 }

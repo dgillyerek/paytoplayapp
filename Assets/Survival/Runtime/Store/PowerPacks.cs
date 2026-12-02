@@ -10,8 +10,12 @@ using Survival.Domain.Serialization;
 
 namespace Survival.Domain.Store
 {
-    /// <summary>One rung of the power-up ladder: its store offer, the reference USD price (value maths only), one-time or not.</summary>
-    public sealed record PowerPackDef(string OfferId, double Usd, bool OneTime);
+    /// <summary>One rung of the power-up ladder: its store offer, the reference USD price (value maths only), one-time or not, optional runner-loss trigger and 48h window.</summary>
+    public sealed record PowerPackDef(string OfferId, double Usd, bool OneTime, int TriggerLossLevel = 0, double WindowHours = 0)
+    {
+        public bool IsTimedTrigger => TriggerLossLevel > 0 && WindowHours > 0;
+        public double WindowSeconds => WindowHours * 3600.0;
+    }
 
     /// <summary>A rung with its store offer and its value: gem-equivalents, per dollar, and the bonus over the baseline rung.</summary>
     public sealed record PowerPackRow(PowerPackDef Pack, OfferDef Offer, double Value, double ValuePerUsd, double BonusPct)
@@ -62,7 +66,12 @@ namespace Survival.Domain.Store
 
             var boost = root.TryGet("runner_boost", out var bn) && bn is JsonNode.Obj b ? b : new JsonNode.Obj();
             var packs = LayoutJson.Objs(root, "packs")
-                .Select(p => new PowerPackDef(LayoutJson.Str(p, "offer"), Usd(p), LayoutJson.OptBool(p, "one_time", false)))
+                .Select(p => new PowerPackDef(
+                    LayoutJson.Str(p, "offer"),
+                    Usd(p),
+                    LayoutJson.OptBool(p, "one_time", false),
+                    Math.Max(0, LayoutJson.OptInt(p, "trigger_loss_level", 0)),
+                    Math.Max(0f, LayoutJson.OptNum(p, "window_hours", 0f))))
                 .ToList();
             if (packs.Any(p => p.Usd <= 0))
             {
@@ -127,14 +136,53 @@ namespace Survival.Domain.Store
         public StoreSystem Store { get; }
         public CampaignSession Campaign { get; }
 
-        /// <summary>The rungs on sale now (a bought one-time offer is gone).</summary>
+        /// <summary>True when <paramref name="pack"/> can be shown/bought right now (unbought one-time offers, and Breakthrough only within its active window).</summary>
+        public bool IsOfferAvailable(PowerPackDef pack)
+        {
+            if (pack.OneTime && Campaign.HasBought(pack.OfferId))
+            {
+                return false;
+            }
+
+            if (pack.IsTimedTrigger)
+            {
+                return string.Equals(pack.OfferId, SurvIds.OfferPowerBreakthrough, StringComparison.Ordinal)
+                    && Campaign.IsBreakthroughActive(Campaign.Clock.Now);
+            }
+
+            return true;
+        }
+
+        /// <summary>The rungs on sale now (a bought one-time offer is gone; timed offers show only while their window is active).</summary>
         public IReadOnlyList<PowerPackRow> Available()
         {
             var store = Store.Find(Catalog.StoreId);
             return store == null
                 ? Array.Empty<PowerPackRow>()
-                : Catalog.Rows(store).Where(r => !(r.Pack.OneTime && Campaign.HasBought(r.Pack.OfferId))).ToList();
+                : Catalog.Rows(store).Where(r => IsOfferAvailable(r.Pack)).ToList();
         }
+
+        /// <summary>Records a runner level loss; triggers the one-time Breakthrough Pack window on the first loss at its configured level.</summary>
+        public bool NoteRunnerLoss(int levelNumber)
+        {
+            var triggered = false;
+            foreach (var p in Catalog.Packs)
+            {
+                if (p.IsTimedTrigger
+                    && string.Equals(p.OfferId, SurvIds.OfferPowerBreakthrough, StringComparison.Ordinal)
+                    && Campaign.TriggerBreakthrough(levelNumber, p.TriggerLossLevel, p.WindowSeconds))
+                {
+                    triggered = true;
+                }
+            }
+
+            return triggered;
+        }
+
+        public double RemainingSeconds(PowerPackDef pack) =>
+            string.Equals(pack.OfferId, SurvIds.OfferPowerBreakthrough, StringComparison.Ordinal)
+                ? Campaign.BreakthroughRemaining(Campaign.Clock.Now)
+                : 0;
 
         public string PriceLabel(PowerPackRow row) =>
             Store.ProductFor(row.Offer.Sku)?.PriceLabel is { Length: > 0 } label ? label : "$" + row.Pack.Usd.ToString("0.00", CultureInfo.InvariantCulture);
@@ -151,6 +199,12 @@ namespace Survival.Domain.Store
             if (pack.OneTime && Campaign.HasBought(offerId))
             {
                 done(new PurchaseOutcome(false, Store.ProductFor(Store.FindOffer(offerId)?.Sku)?.ProductId ?? "", "", "store.already_bought"));
+                return;
+            }
+
+            if (pack.IsTimedTrigger && !IsOfferAvailable(pack))
+            {
+                done(new PurchaseOutcome(false, Store.ProductFor(Store.FindOffer(offerId)?.Sku)?.ProductId ?? "", "", "store.offer_expired"));
                 return;
             }
 
@@ -182,13 +236,20 @@ namespace Survival.Domain.Store
     /// </summary>
     public static class RunnerBanner
     {
-        public static bool Active(CampaignSession campaign) => campaign.Wallet.Get(SurvIds.ResRunnerBoost) > 0;
+        public static bool Active(CampaignSession campaign) => Active(campaign, 0);
+
+        public static bool Active(CampaignSession campaign, int pendingBannerSpends) =>
+            campaign.Wallet.Get(SurvIds.ResRunnerBoost) > Math.Max(0, pendingBannerSpends);
 
         /// <summary>The saved heroes' loadout, boosted when a banner charge is held.</summary>
-        public static RunnerLoadout Loadout(RunnerCatalog runner, CampaignSession campaign, PowerPackCatalog? packs)
+        public static RunnerLoadout Loadout(RunnerCatalog runner, CampaignSession campaign, PowerPackCatalog? packs) =>
+            Loadout(runner, campaign, packs, 0);
+
+        /// <summary>The saved heroes' loadout, accounting for banner charges already earmarked by banked wins in the current trip.</summary>
+        public static RunnerLoadout Loadout(RunnerCatalog runner, CampaignSession campaign, PowerPackCatalog? packs, int pendingBannerSpends)
         {
             var loadout = RunnerLoadout.From(runner, campaign.Roster);
-            return packs != null && Active(campaign) ? loadout.Boosted(runner, packs.BoostDamageMul, packs.BoostHpMul) : loadout;
+            return packs != null && Active(campaign, pendingBannerSpends) ? loadout.Boosted(runner, packs.BoostDamageMul, packs.BoostHpMul) : loadout;
         }
     }
 }

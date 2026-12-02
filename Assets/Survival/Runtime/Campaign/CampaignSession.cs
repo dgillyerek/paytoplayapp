@@ -78,6 +78,30 @@ namespace Survival.Domain.Campaign
             }
         }
 
+        /// <summary>Absolute clock seconds when the one-time Breakthrough Pack window closes (0 = not yet triggered). Saved as "breakthrough_until".</summary>
+        public double BreakthroughUntil { get; private set; }
+
+        /// <summary>Starts the 48h Breakthrough Pack window on the first loss at <paramref name="triggerLevel"/> (idempotent once triggered or bought).</summary>
+        public bool TriggerBreakthrough(int lostLevel, int triggerLevel, double durationSeconds)
+        {
+            if (triggerLevel <= 0 || durationSeconds <= 0 || lostLevel != triggerLevel || BreakthroughUntil > 0 || HasBought(SurvIds.OfferPowerBreakthrough))
+            {
+                return false;
+            }
+
+            BreakthroughUntil = Clock.Now + durationSeconds;
+            Touch();
+            return true;
+        }
+
+        public bool IsBreakthroughActive(double now) =>
+            BreakthroughUntil > 0 && now < BreakthroughUntil && !HasBought(SurvIds.OfferPowerBreakthrough);
+
+        public double BreakthroughRemaining(double now) =>
+            IsBreakthroughActive(now) ? Math.Max(0, BreakthroughUntil - now) : 0;
+
+        internal void RestoreBreakthrough(double until) => BreakthroughUntil = Math.Max(0, until);
+
         private readonly HashSet<string> _trackClaimed = new(StringComparer.Ordinal);
 
         /// <summary>Reward-track cells already claimed ("level:column"). Saved as "track_claimed".</summary>
