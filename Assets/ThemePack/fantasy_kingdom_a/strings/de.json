@@ -364,6 +364,7 @@
   "campaign.tab.heroes": "Helden",
   "campaign.tab.foes": "Feinde",
   "campaign.training_slots": "Training {0}/{1}",
+  "campaign.back": "Zurück",
   "campaign.card.shards": "{0}/{1} Splitter",
   "campaign.training": "Training!",
   "campaign.speedups_used": "-{0} Min.",

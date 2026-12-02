@@ -403,6 +403,7 @@
   "campaign.tab.heroes": "Heroes",
   "campaign.tab.foes": "Foes",
   "campaign.training_slots": "Training {0}/{1}",
+  "campaign.back": "Back",
   "campaign.card.level": "Lv {0}  ·  ⚔ {1}",
   "campaign.card.shards": "{0}/{1} shards",
   "campaign.training": "Training!",

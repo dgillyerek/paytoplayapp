@@ -210,9 +210,7 @@ namespace Survival.Unity
             switch (row.Go)
             {
                 case TimerGoKind.HeroDetail:
-                    _foesTab = false;
-                    _selected = row.Target;
-                    OpenHeroes();
+                    OpenHeroDetail(row.Target);
                     break;
                 case TimerGoKind.WorldEntity:
                     _play?.ShowScreen(PlayScreen.World);

@@ -364,6 +364,7 @@
   "campaign.tab.heroes": "Helden",
   "campaign.tab.foes": "Vijanden",
   "campaign.training_slots": "Training {0}/{1}",
+  "campaign.back": "Terug",
   "campaign.card.shards": "{0}/{1} scherven",
   "campaign.training": "Training!",
   "campaign.speedups_used": "-{0} min",
