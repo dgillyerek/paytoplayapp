@@ -6,7 +6,7 @@ namespace Survival.Domain.Tests;
 
 /// <summary>
 /// Blightroot's runner throw (Derek 2026-12-01: a rock from the arm as he throws forward, bigger, harder, less often).
-/// The visual is a tumbling mossy rock (BossRockMesh, scale 3.9) that leaves on the swipe's forward swing; cadence and
+/// The visual is a tumbling mossy rock (BossRockMesh, scale 3.1) that leaves on the swipe's forward swing; cadence and
 /// damage stay at cycle 1.75 s / 24, the values that keep the locked free wall at L31.
 /// Release is LockedBattleHits.BlightrootContactFrame = 42 of the 80-frame "mutant swiping" take (52.6%, 1.4 s), the
 /// frame the left claw is furthest forward (1.36 m). The Unity view prefers mixamorig:LeftHand when that bone is ahead

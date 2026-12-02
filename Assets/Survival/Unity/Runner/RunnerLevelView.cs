@@ -52,9 +52,9 @@ namespace Survival.Unity
         private const float DragMetresPerScreen = 9.5f;
         private const float ShotHeight = 1.15f;
 
-        /// <summary>Blightroot's thrown rock: 50% bigger than the old 2.6 thorn (2.6 * 1.5 = 3.9).
+        /// <summary>Blightroot's thrown rock: 20% smaller than the 3.9 first pass (Derek 2026-12-01: 3.9 * 0.8 ≈ 3.1).
         /// The mesh radius is chosen so the rock reads about 1.5× the thorn's on-screen bulk, not a full boulder.</summary>
-        private const float BlightrootRockScale = 3.9f;
+        private const float BlightrootRockScale = 3.1f;
 
         /// <summary>Metres of extra apex on the throw (on top of the hand-to-target lerp).</summary>
         private const float BlightrootRockArc = 1.6f;

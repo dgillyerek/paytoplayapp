@@ -232,7 +232,7 @@ namespace Survival.Unity
         private static Mesh? BlightrootRockMesh;
         private static Material? BlightrootRockMat;
 
-        /// <summary>Mesh radius so that at <see cref="BlightrootRockScale"/> 3.9 the rock is about 0.9 m across, ~1.5× the old 2.6 thorn's bulk.</summary>
+        /// <summary>Mesh radius so that at <see cref="BlightrootRockScale"/> 3.1 the rock is about 0.7 m across.</summary>
         private const float BlightrootRockMeshRadius = 0.115f;
 
         private static void EnsureBlightrootRock()
