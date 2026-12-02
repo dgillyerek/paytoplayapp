@@ -852,13 +852,55 @@ namespace Survival.Unity
             Tab(body, "TabHeroes", S("campaign.tab.heroes", "Heroes"), HeroesScreen.TabHighlighted(false, _foesTab), 0.04f, 0.27f, () => { if (_foesTab) { _foesTab = false; _selected = ""; OpenHeroes(); } });
             Tab(body, "TabFoes", S("campaign.tab.foes", "Foes"), HeroesScreen.TabHighlighted(true, _foesTab), 0.29f, 0.52f, () => { if (!_foesTab) { _foesTab = true; _selected = ""; OpenHeroes(); } });
 
-            for (var i = 0; i < defs.Count && i < 6; i++)
+            // The roster scrolls vertically between the tabs and the detail pane: two rows show at once,
+            // the rest are a drag away. All sizes are in panel fractions so the cards keep their old look.
+            const float viewBottom = 0.432f, viewTop = 0.843f, pad = 0.006f, pitch = 0.204f, cardH = 0.195f;
+            var viewH = viewTop - viewBottom;
+            var rows = (defs.Count + 2) / 3;
+            var contentH = Mathf.Max(viewH, (pad * 2f) + (rows * pitch) - (pitch - cardH));
+
+            var viewport = SurvivalVisuals.Image(body, "RosterViewport", new Color(0f, 0f, 0f, 0f));
+            HookSkin.Box(viewport.rectTransform, 0f, viewBottom, 1f, viewTop);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var content = new GameObject("RosterContent", typeof(RectTransform)).GetComponent<RectTransform>();
+            content.SetParent(viewport.rectTransform, false);
+            content.anchorMin = new Vector2(0f, 1f - (contentH / viewH));
+            content.anchorMax = Vector2.one;
+            content.pivot = new Vector2(0.5f, 1f);
+            content.offsetMin = Vector2.zero;
+            content.offsetMax = Vector2.zero;
+            var scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = viewport.rectTransform;
+            scroll.content = content;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Elastic;
+            scroll.scrollSensitivity = 30f;
+
+            // Side scrollbar so it is obvious the roster scrolls; hidden when everything already fits.
+            var track = SurvivalVisuals.Image(body, "RosterScrollbar", new Color(0f, 0f, 0f, 0.45f));
+            HookSkin.Box(track.rectTransform, 0.946f, viewBottom + pad, 0.966f, viewTop - pad);
+            var slideArea = new GameObject("SlidingArea", typeof(RectTransform)).GetComponent<RectTransform>();
+            slideArea.SetParent(track.rectTransform, false);
+            SurvivalVisuals.Stretch(slideArea);
+            slideArea.offsetMin = new Vector2(2f, 2f);
+            slideArea.offsetMax = new Vector2(-2f, -2f);
+            var handle = SurvivalVisuals.Image(slideArea, "Handle", Ornaments.Gold);
+            SurvivalVisuals.Stretch(handle.rectTransform);
+            var bar = track.gameObject.AddComponent<Scrollbar>();
+            bar.direction = Scrollbar.Direction.BottomToTop;
+            bar.handleRect = handle.rectTransform;
+            bar.targetGraphic = handle;
+            scroll.verticalScrollbar = bar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+
+            for (var i = 0; i < defs.Count; i++)
             {
                 var col = i % 3;
                 var row = i / 3;
-                var x0 = 0.035f + col * 0.315f;
-                var y1 = 0.837f - row * 0.204f;
-                _heroesBodyRefreshers.Add(HeroCard(body, defs[i], x0, y1 - 0.195f, x0 + 0.30f, y1));
+                var x0 = 0.03f + col * 0.305f;
+                var y1 = 1f - ((pad + row * pitch) / contentH);
+                _heroesBodyRefreshers.Add(HeroCard(content, defs[i], x0, y1 - (cardH / contentH), x0 + 0.29f, y1));
             }
 
             ShowHeroDetail();
