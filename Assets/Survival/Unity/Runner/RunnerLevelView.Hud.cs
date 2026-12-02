@@ -1017,7 +1017,7 @@ namespace Survival.Unity
             f.Text.fontSize = size;
             f.Text.color = color;
             f.Rt.localScale = Vector3.one;
-            var jitter = new Vector3(Random.Range(-0.35f, 0.35f), 0f, 0f);
+            var jitter = new Vector3(UnityEngine.Random.Range(-0.35f, 0.35f), 0f, 0f);
             f.World = world + jitter;
             f.Age = 0f;
             f.Life = 0.85f;
@@ -1407,7 +1407,7 @@ namespace Survival.Unity
 
                 var amount = string.Equals(pair.Key, SurvIds.ResSpeedupM, StringComparison.Ordinal)
                     ? SurvivalCampaignView.FormatMinutes(pair.Value)
-                    : ChipWallet.FormatCompact(pair.Value);
+                    : Survival.Domain.World.ChipWallet.FormatCompact(pair.Value);
                 sb.Append('+').Append(amount).Append(' ').Append(S(pair.Key + ".name", pair.Key));
             }
 
