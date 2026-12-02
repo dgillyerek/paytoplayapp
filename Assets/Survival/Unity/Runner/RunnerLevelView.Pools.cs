@@ -217,7 +217,7 @@ namespace Survival.Unity
         }
 
         /// <summary>
-        /// Arrow-shooters fly a real arrow; Oakenshield throws a thorn; Blightroot lobs a rock (Derek 2026-12-01: the
+        /// Arrow-shooters fly a real arrow; Oakenshield throws a thorn; Blightroot throws a tumbling rock straight from his claw (Derek 2026-12-01: the
         /// thorn read as a bullet); everyone else casts a glowing bolt.
         /// </summary>
         private static ShotKind KindOf(string look) => look switch
@@ -247,29 +247,29 @@ namespace Survival.Unity
         }
 
         /// <summary>
-        /// The left claw if it is in front of his body, otherwise the left forearm (the hand can sit behind the head
-        /// mid-windup). Falls back to <see cref="RunnerRig.HandPoint"/>, then the sim point. Release is frame 42 of the
-        /// swipe, where the left claw is furthest forward (LockedBattleHits.BlightrootContactFrame).
+        /// Blightroot's rock look on a renderer and its trail (Dress's Rock case; shared with BlightrootRunnerPreview): the
+        /// mossy boulder mesh at <see cref="BlightrootRockScale"/> and a faint dust puff, not a bullet streak.
         /// </summary>
-        private static Vector3? BlightrootThrowOrigin(RunnerRig rig)
+        internal static void DressBlightrootRock(MeshFilter? filter, Renderer rock, TrailRenderer trail)
         {
-            var hand = rig.NamedHandPoint(LockedBattleHits.Blightroot.StrikeBone);
-            var arm = rig.NamedHandPoint("mixamorig:LeftForeArm");
-            var hips = rig.Slot.position;
-            var fwd = rig.Slot.forward;
-            bool Ahead(Vector3 p) => Vector3.Dot(p - hips, fwd) > 0.05f;
-            if (hand is { } h && Ahead(h))
+            EnsureBlightrootRock();
+            if (filter != null)
             {
-                return h;
+                filter.sharedMesh = BlightrootRockMesh;
             }
 
-            if (arm is { } a && Ahead(a))
-            {
-                return a;
-            }
-
-            return hand ?? arm ?? rig.HandPoint();
+            rock.sharedMaterial = BlightrootRockMat;
+            rock.transform.localScale = Vector3.one * BlightrootRockScale;
+            trail.time = 0.16f;
+            trail.startWidth = 0.2f;
+            trail.sharedMaterial = RunnerShotArt.Wake(new Color(0.45f, 0.38f, 0.28f, 0.2f));
+            trail.startColor = new Color(0.55f, 0.48f, 0.38f, 0.35f);
+            trail.endColor = new Color(0.45f, 0.38f, 0.28f, 0f);
         }
+
+        /// <summary>A rock's random tumble (degrees per second about its own axes).</summary>
+        internal static Vector3 RockSpin() =>
+            new Vector3(UnityEngine.Random.Range(180f, 420f), UnityEngine.Random.Range(-80f, 80f), UnityEngine.Random.Range(-140f, 140f));
 
         private static readonly Dictionary<Color32, Material[]> ArrowMats = new();
         private static readonly Dictionary<Color32, Material[]> ThornMats = new();
@@ -292,7 +292,7 @@ namespace Survival.Unity
             return mats;
         }
 
-        private static Material[] ThornMaterials(Color core)
+        internal static Material[] ThornMaterials(Color core)
         {
             Color32 key = core;
             if (!ThornMats.TryGetValue(key, out var mats) || mats[0] == null)
@@ -344,14 +344,8 @@ namespace Survival.Unity
                     v.Trail.sharedMaterial = RunnerShotArt.Wake(new Color(glow.r, glow.g, glow.b, 0.45f));
                     break;
                 case ShotKind.Rock:
-                    EnsureBlightrootRock();
                     v.Head = v.Rock;
-                    v.Rock!.sharedMaterial = BlightrootRockMat;
-                    v.Rock.transform.localScale = Vector3.one * BlightrootRockScale;
-                    // A faint dust puff, not a bullet streak.
-                    v.Trail!.time = 0.16f;
-                    v.Trail.startWidth = 0.2f;
-                    v.Trail.sharedMaterial = RunnerShotArt.Wake(new Color(0.45f, 0.38f, 0.28f, 0.2f));
+                    DressBlightrootRock(null, v.Rock!, v.Trail!);
                     break;
                 default:
                     v.Head = v.Orb;
@@ -364,16 +358,86 @@ namespace Survival.Unity
                     break;
             }
 
-            if (v.Kind == ShotKind.Rock)
-            {
-                v.Trail.startColor = new Color(0.55f, 0.48f, 0.38f, 0.35f);
-                v.Trail.endColor = new Color(0.45f, 0.38f, 0.28f, 0f);
-            }
-            else
+            if (v.Kind != ShotKind.Rock)
             {
                 v.Trail.startColor = Color.white;
                 v.Trail.endColor = Color.white;
             }
+        }
+
+        /// <summary>The bone Blightroot's rock leaves from: the knuckles of his throwing claw, else its wrist, else his hands.</summary>
+        internal const string BlightrootThrowBone = "mixamorig:LeftHandMiddle1";
+
+        internal static Vector3? BlightrootClaw(RunnerRig rig) =>
+            rig.NamedHandPoint(BlightrootThrowBone) ?? rig.NamedHandPoint(LockedBattleHits.Blightroot.StrikeBone) ?? rig.HandPoint();
+
+        /// <summary>
+        /// After the clips posed this frame: a rock thrown this frame starts in the claw as drawn now, and from there flies
+        /// one straight line to where the sim's shot meets its target (<see cref="StraightFrom"/>).
+        /// </summary>
+        private void SeatThrowsInClaws()
+        {
+            foreach (var v in _shots.Values)
+            {
+                if (v.ClawOf == null)
+                {
+                    continue;
+                }
+
+                var claw = BlightrootClaw(v.ClawOf);
+                v.ClawOf = null;
+                if (claw is not { } c)
+                {
+                    continue;
+                }
+
+                if (v.Aim <= 0f)
+                {
+                    // No target to line up on: ease onto the flight line from the claw, as other shooters' shots do.
+                    v.Launch = c - v.FlightAt;
+                    v.LaunchLeft = ShotLaunchBlendSeconds;
+                    v.Root.position = c;
+                    v.Trail?.Clear();
+                }
+                else
+                {
+                    StraightFrom(v, c, v.FlightAt, Mathf.Max(0.5f, v.Aim - Vector3.Distance(v.FlightAt, v.Start)));
+                    if (v.Kind != ShotKind.Rock)
+                    {
+                        v.Root.rotation = Quaternion.LookRotation(((v.Start + (v.Line * v.Aim)) - c).normalized, Vector3.up);
+                    }
+
+                    v.Root.position = c;
+                    v.Trail?.Clear();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Derek 2026-12-02: "the projectile should go in a straight line from its origin towards the target from the point
+        /// the projectile starts its movement". Drawn at the sim's point plus the hand offset, the offset shrinking in step
+        /// with the distance flown: a straight line from <paramref name="origin"/> to the sim's point
+        /// <paramref name="aim"/> m down its line (the target), then on along the sim's line. Damage stays on the sim's line.
+        /// </summary>
+        private static void StraightFrom(ShotView v, Vector3 origin, Vector3 simAt, float aim)
+        {
+            v.Start = simAt;
+            v.Aim = aim;
+            v.Launch = origin - simAt;
+            v.LaunchLeft = 0f;
+        }
+
+        /// <summary>How far down the shot's line (m) its shooter's target stands as it is thrown; 0 when unknown.</summary>
+        private float AimDistance(RunnerShot s)
+        {
+            var foe = _run?.Foe(s.Shooter);
+            var m = foe != null ? _run!.Member(foe.TargetId) : null;
+            if (m == null)
+            {
+                return 0f;
+            }
+
+            return Mathf.Max(1f, ((m.X - s.X) * s.DX) + ((m.Z - s.Z) * s.DZ));
         }
 
         private ShotView TakeShot(RunnerShot s)
@@ -387,13 +451,23 @@ namespace Survival.Unity
             var at = new Vector3(s.X, ShotHeight, s.Z);
             v.Launch = Vector3.zero;
             v.LaunchLeft = 0f;
+            v.ClawOf = null;
+            v.FlightAt = at;
+            v.Start = at;
+            v.Aim = 0f;
             Vector3? from = null;
+            var straight = false;
             if (s.ByFoe && _foes.TryGetValue(s.Shooter, out var shooter))
             {
                 if (shooter.Data.Name == FighterNames.Blightroot)
                 {
-                    // Leaves from the throwing arm on the forward swing (frame 42: left claw furthest forward).
-                    from = BlightrootThrowOrigin(shooter);
+                    // The swipe throws from the left claw, not the midpoint of both hands. No 3 m gate: at scale
+                    // 1.9 the claw can sit farther than that from the chest-height sim point, and the rock must
+                    // still leave the hand. This is last frame's pose; LateUpdate re-seats it on this frame's claw
+                    // (SeatThrowsInClaws), which moves ~0.6 m a frame through the throw.
+                    from = BlightrootClaw(shooter);
+                    v.ClawOf = shooter;
+                    straight = true;
                 }
                 else if (shooter.HandPoint() is { } hands && (hands - at).sqrMagnitude < 9f)
                 {
@@ -407,22 +481,20 @@ namespace Survival.Unity
                 from = tip;
             }
 
-            if (from is { } origin)
+            if (from is { } origin && straight && AimDistance(s) is var aim && aim > 0f)
             {
-                v.Launch = origin - at;
-                v.LaunchLeft = v.Kind == ShotKind.Rock ? 0f : ShotLaunchBlendSeconds;
-                v.Origin = origin;
+                v.Line = new Vector3(s.DX, 0f, s.DZ);
+                StraightFrom(v, origin, at, aim);
                 at = origin;
             }
-            else
+            else if (from is { } o)
             {
-                v.Origin = at;
+                v.Launch = o - at;
+                v.LaunchLeft = ShotLaunchBlendSeconds;
+                at = o;
             }
 
-            v.FlightRange = s.Range;
-            v.Spin = v.Kind == ShotKind.Rock
-                ? new Vector3(UnityEngine.Random.Range(180f, 420f), UnityEngine.Random.Range(-80f, 80f), UnityEngine.Random.Range(-140f, 140f))
-                : Vector3.zero;
+            v.Spin = v.Kind == ShotKind.Rock ? RockSpin() : Vector3.zero;
             v.Root.position = at;
             if (v.Kind == ShotKind.Rock)
             {

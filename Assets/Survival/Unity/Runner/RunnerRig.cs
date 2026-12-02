@@ -534,6 +534,16 @@ namespace Survival.Unity
         public bool HasAttackSpeed => _attackSpeed != null;
 
         /// <summary>
+        /// Blightroot's swipe plays on to the later of the rock's throw (LockedBattleHits.BlightrootThrowFrame) and the
+        /// claw's full reach (<see cref="LockedBattleHits.BlightrootContactFrame"/>) before it hands back to the walk. The
+        /// sim's take ends on the throw, so the view treats the foe as still in its take until then.
+        /// </summary>
+        public bool HoldsSwipe =>
+            !Dead && Data.Name == FighterNames.Blightroot && Pose == AttackPose
+            && Time.time - _attackStarted
+            < Mathf.Max(LockedBattleHits.BlightrootContactFrame, LockedBattleHits.BlightrootThrowFrame) / (float)BlenderRigAttackSpec.FrameRate;
+
+        /// <summary>
         /// One attack take from its first frame at <paramref name="speed"/>x (the runner sim's AttackStarted). The take is
         /// as long as the fire interval, so this lands exactly as the last take reaches its end frame: both are the rest
         /// pose, and the restart does not pop. The shot follows at the take's release (the sim's Fired).
