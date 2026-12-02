@@ -813,5 +813,20 @@
   "merchant.deal.bundle_timber": "Vagón del leñador",
   "merchant.deal.bundle_harvest": "Carreta de provisiones reales",
   "merchant.deal.bundle_clockmaker": "Expreso del relojero",
-  "merchant.tailored": "Cargado con {0} para tu próxima mejora"
+  "merchant.tailored": "Cargado con {0} para tu próxima mejora",
+  "offer.power_breakthrough.title": "Paquete Avance",
+  "offer.tag.limited": "LIMITADO",
+  "runner.defeat.bought": "¡Comprado! Toca Reintentar",
+  "runner.defeat.bought_banner": "¡Comprado! Estandarte activo — toca Reintentar",
+  "runner.defeat.boost_tip": "Un Estandarte añade +{0}% de daño y PS para superar este nivel",
+  "runner.defeat.breakthrough_note": "Oferta única — diseñada para superar los niveles 31–33",
+  "runner.defeat.close_tip": "Tu escuadrón es fuerte — esquiva trampas o entrena héroes",
+  "runner.defeat.losses_free": "Las derrotas no cuestan nada — solo gastas Estandartes al ganar",
+  "runner.defeat.near_boss": "Casi llegas al jefe — ¡solo {0} m!",
+  "runner.defeat.near_boss_fight": "¡Muy cerca! Al jefe solo le quedaba {0}% de PS",
+  "runner.defeat.near_finish": "¡Muy cerca! Llegaste al {0}% ({1} m de la meta)!",
+  "runner.defeat.reached_boss": "Llegaste al jefe ({0}% de PS restante)",
+  "runner.defeat.short_banner": "A tu escuadrón le faltó {0}% — un Estandarte da +{1}% de daño y PS",
+  "runner.defeat.short_with_banner": "Te faltó {0}% incluso con Estandarte — mejora héroes con Tomos",
+  "runner.defeat.time_left": "Quedan {0}"
 }

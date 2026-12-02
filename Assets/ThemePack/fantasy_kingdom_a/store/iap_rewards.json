@@ -12,6 +12,7 @@
     { "sku": "sku.energy_m", "type": "consumable", "grants": { "res.energy": 100 } },
     { "sku": "sku.energy_l", "type": "consumable", "grants": { "res.energy": 200 } },
     { "sku": "sku.starter_pack", "type": "consumable", "grants": { "res.hard": 300, "res.hero_xp": 2, "res.speedup_m": 30 } },
+    { "sku": "sku.power_breakthrough", "type": "consumable", "grants": { "res.hero_xp": 2, "res.runner_boost": 3, "res.hard": 150, "res.speedup_m": 120, "res.soft": 50000, "res.food": 25000 } },
     { "sku": "sku.merchant_bundle", "type": "consumable", "grants": { "res.hard": 150, "res.soft": 12000, "res.speedup_m": 60 } },
     { "sku": "sku.merchant_mason", "type": "consumable", "grants": { "res.hard": 120, "res.stone": 8000, "res.soft": 6000, "res.speedup_m": 45 } },
     { "sku": "sku.merchant_timber", "type": "consumable", "grants": { "res.hard": 120, "res.wood": 8000, "res.soft": 6000, "res.speedup_m": 45 } },

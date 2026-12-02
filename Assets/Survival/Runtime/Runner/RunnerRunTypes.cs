@@ -110,5 +110,10 @@ namespace Survival.Domain.Runner
         int FollowersLeft,
         float Distance,
         float Seconds,
-        int Number = 1);
+        int Number = 1,
+        float Finish = 0f,
+        float ArenaLine = 0f,
+        bool HasBoss = false,
+        bool ReachedBoss = false,
+        float BossHpFraction = 0f);
 }

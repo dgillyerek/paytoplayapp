@@ -101,6 +101,7 @@ namespace Survival.Domain.Campaign
             }
 
             w.EndArray();
+            w.Field("breakthrough_until", s.BreakthroughUntil);
             w.Key("skins");
             w.Begin();
             w.Key("owned");
@@ -220,6 +221,7 @@ namespace Survival.Domain.Campaign
             }
 
             s.RestoreChests(chests);
+            s.RestoreBreakthrough(CampaignCatalog.Num(o, "breakthrough_until", 0));
             if (o.TryGet("skins", out var sn) && sn is JsonNode.Obj skinsObj)
             {
                 var owned = new List<string>();

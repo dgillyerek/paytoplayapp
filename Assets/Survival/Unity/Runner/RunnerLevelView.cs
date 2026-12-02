@@ -63,6 +63,8 @@ namespace Survival.Unity
         private ThemePackBinder? _pack;
         private RunnerCatalog? _catalog;
         private RunnerLevelDef? _level;
+        private PowerPackCatalog? _powerPacks;
+        private RunnerRequiredPower? _requiredPower;
         private RunnerLoadout _loadout = RunnerLoadout.None;
         private RunnerRun? _run;
         private Camera? _cam;
@@ -177,7 +179,9 @@ namespace Survival.Unity
             }
 
             _unlocked = RunnerHandoff.FromPlay ? RunnerHandoff.Unlocked : StandaloneUnlocked();
-            _loadout = SavedLoadout(_catalog);
+            _powerPacks = LoadPowerPacks();
+            _requiredPower = LoadRequiredPower();
+            RefreshLoadout();
             var wanted = RunnerHandoff.PendingLevel ?? (levelId.Length > 0 ? levelId : null);
             // A beaten level never opens again: a named level that is already beaten falls back to the frontier.
             var count = _catalog.Levels.Count;
@@ -271,6 +275,7 @@ namespace Survival.Unity
 
             StopTopUp();
             ClearActors();
+            RefreshLoadout();
             _attempt++;
             _run = new RunnerRun(_catalog, _level, _loadout);
             // Frozen until the first steer (a key, or a drag on touch) or a mouse press: Derek 2026-10-29.
@@ -484,10 +489,20 @@ namespace Survival.Unity
             var saved = false;
             if (RunnerHandoff.FromPlay)
             {
+                if (!result.Won && RunnerHandoff.PowerPacks != null && RunnerHandoff.PowerPacks.NoteRunnerLoss(result.Number))
+                {
+                    RunnerHandoff.SaveNow?.Invoke();
+                }
+
                 RunnerHandoff.Bank(result, bundle);
             }
             else
             {
+                if (!result.Won)
+                {
+                    TriggerBreakthroughStandalone(result.Number, _powerPacks);
+                }
+
                 saved = PayStandalone(bundle);
             }
 
@@ -576,6 +591,94 @@ namespace Survival.Unity
             {
                 Debug.LogWarning("Runner: save unreadable, untrained squad. " + ex.Message);
                 return RunnerLoadout.None;
+            }
+        }
+
+        private void RefreshLoadout()
+        {
+            if (_catalog == null)
+            {
+                return;
+            }
+
+            if (RunnerHandoff.FromPlay && RunnerHandoff.Campaign != null)
+            {
+                _loadout = RunnerBanner.Loadout(_catalog, RunnerHandoff.Campaign, _powerPacks ?? RunnerHandoff.PowerPacks?.Catalog, RunnerHandoff.PendingBannerSpends);
+            }
+            else
+            {
+                _loadout = SavedLoadout(_catalog);
+            }
+        }
+
+        private static PowerPackCatalog? LoadPowerPacks()
+        {
+            try
+            {
+                var path = Path.Combine(SurvivalBootstrap.ResolveCatalogDir(), PowerPackCatalog.FileName);
+                return PlayerAssets.FileExists(path) ? PowerPackCatalog.Parse(PlayerAssets.ReadAllText(path)) : null;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("Runner: power_packs.json unreadable. " + ex.Message);
+                return null;
+            }
+        }
+
+        private static RunnerRequiredPower? LoadRequiredPower()
+        {
+            try
+            {
+                var path = Path.Combine(SurvivalBootstrap.ResolveCatalogDir(), RunnerRequiredPower.FileName);
+                return PlayerAssets.FileExists(path) ? RunnerRequiredPower.Parse(PlayerAssets.ReadAllText(path)) : null;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("Runner: runner_balance.json unreadable. " + ex.Message);
+                return null;
+            }
+        }
+
+        private static void TriggerBreakthroughStandalone(int levelNumber, PowerPackCatalog? packs)
+        {
+            if (packs == null)
+            {
+                return;
+            }
+
+            try
+            {
+                var savePath = SurvivalCampaignView.SavePath;
+                var catalogPath = Path.Combine(SurvivalBootstrap.ResolveCatalogDir(), CampaignCatalog.FileName);
+                if (!File.Exists(savePath) || !PlayerAssets.FileExists(catalogPath))
+                {
+                    return;
+                }
+
+                var campaign = new CampaignSession(CampaignCatalog.Parse(PlayerAssets.ReadAllText(catalogPath)), new Wallet(), new WallClock());
+                if (!campaign.Load(File.ReadAllText(savePath)))
+                {
+                    return;
+                }
+
+                var triggered = false;
+                foreach (var p in packs.Packs)
+                {
+                    if (p.IsTimedTrigger && p.OfferId == Survival.Domain.Ids.SurvIds.OfferPowerBreakthrough
+                        && campaign.TriggerBreakthrough(levelNumber, p.TriggerLossLevel, p.WindowSeconds))
+                    {
+                        triggered = true;
+                    }
+                }
+
+                if (triggered)
+                {
+                    File.WriteAllText(savePath, campaign.Save());
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("Runner: breakthrough trigger not saved. " + ex.Message);
             }
         }
 

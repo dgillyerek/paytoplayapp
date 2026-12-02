@@ -813,5 +813,20 @@
   "merchant.deal.bundle_timber": "Wagon barona drewna",
   "merchant.deal.bundle_harvest": "Królewski wóz zapasów",
   "merchant.deal.bundle_clockmaker": "Ekspres zegarmistrza",
-  "merchant.tailored": "Zaopatrzony w {0} na kolejne ulepszenie"
+  "merchant.tailored": "Zaopatrzony w {0} na kolejne ulepszenie",
+  "offer.power_breakthrough.title": "Pakiet Przełomu",
+  "offer.tag.limited": "LIMITOWANA",
+  "runner.defeat.bought": "Kupiono! Dotknij Ponów",
+  "runner.defeat.bought_banner": "Kupiono! Sztandar aktywny — dotknij Ponów",
+  "runner.defeat.boost_tip": "Sztandar Wojny daje +{0}% obrażeń i PŻ",
+  "runner.defeat.breakthrough_note": "Oferta jednorazowa — na poziomy 31–33",
+  "runner.defeat.close_tip": "Twój oddział jest dość silny — unikaj pułapek lub szkol bohaterów",
+  "runner.defeat.losses_free": "Porażki są darmowe — Sztandar zużywa się tylko przy wygranej",
+  "runner.defeat.near_boss": "Prawie u bossa — zostało tylko {0} m!",
+  "runner.defeat.near_boss_fight": "Tak blisko! Bossowi zostało tylko {0}% PŻ",
+  "runner.defeat.near_finish": "Tak blisko! Osiągnąłeś {0}% ({1} m do mety)!",
+  "runner.defeat.reached_boss": "Dotarto do bossa ({0}% PŻ)",
+  "runner.defeat.short_banner": "Oddziałowi zabrakło {0}% — Sztandar daje +{1}% obrażeń i PŻ",
+  "runner.defeat.short_with_banner": "Zabrakło {0}% nawet ze Sztandarem — wzmocnij bohaterów Tomami",
+  "runner.defeat.time_left": "Zostało {0}"
 }

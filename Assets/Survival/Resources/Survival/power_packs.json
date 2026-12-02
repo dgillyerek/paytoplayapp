@@ -18,6 +18,7 @@
   },
   "packs": [
     { "offer": "offer.power_starter", "usd": 1.99, "one_time": true },
+    { "offer": "offer.power_breakthrough", "usd": 4.99, "one_time": true, "trigger_loss_level": 31, "window_hours": 48 },
     { "offer": "offer.power_t1", "usd": 0.99 },
     { "offer": "offer.power_t2", "usd": 1.99 },
     { "offer": "offer.power_t3", "usd": 4.99 },

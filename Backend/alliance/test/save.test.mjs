@@ -97,3 +97,18 @@ test("clawback via onPurchaseRevoked is idempotent", async () => {
   assert.equal(stalePut.body.merged, true);
   assert.equal(stalePut.body.blob.campaign.wallet["res.hard"], 300);
 });
+
+test("merge: preserves breakthrough_until and takes earliest trigger deadline", () => {
+  const oneSide = mergeBlobs(
+    { schema: 1, campaign: { runner_unlocked: 31, breakthrough_until: 172800 } },
+    { schema: 1, campaign: { runner_unlocked: 31 } },
+  );
+  assert.equal(oneSide.campaign.breakthrough_until, 172800);
+
+  const both = mergeBlobs(
+    { schema: 1, campaign: { runner_unlocked: 31, breakthrough_until: 200000 } },
+    { schema: 1, campaign: { runner_unlocked: 31, breakthrough_until: 180000, bought_once: ["offer.power_breakthrough"] } },
+  );
+  assert.equal(both.campaign.breakthrough_until, 180000);
+  assert.deepEqual(both.campaign.bought_once, ["offer.power_breakthrough"]);
+});

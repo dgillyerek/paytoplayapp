@@ -823,5 +823,20 @@
   "merchant.deal.bundle_timber": "材木商の馬車",
   "merchant.deal.bundle_harvest": "王室補給荷車",
   "merchant.deal.bundle_clockmaker": "時計師の急便",
-  "merchant.tailored": "次の強化に必要な {0} を入荷中"
+  "merchant.tailored": "次の強化に必要な {0} を入荷中",
+  "offer.power_breakthrough.title": "突破パック",
+  "offer.tag.limited": "期間限定",
+  "runner.defeat.bought": "購入完了！リトライをタップ",
+  "runner.defeat.bought_banner": "購入完了！戦旗発動 — リトライをタップ",
+  "runner.defeat.boost_tip": "戦旗で攻撃力とHPが+{0}%アップ",
+  "runner.defeat.breakthrough_note": "1回限定 — レベル31〜33突破用",
+  "runner.defeat.close_tip": "戦力は十分です — 罠を回避するか英雄を強化しましょう",
+  "runner.defeat.losses_free": "敗北は無料 — 戦旗は勝利時のみ消費",
+  "runner.defeat.near_boss": "ボスまであと{0} m！",
+  "runner.defeat.near_boss_fight": "あと少し！ボスの残りHP {0}%",
+  "runner.defeat.near_finish": "あと少し！{0}%到達（ゴールまで{1} m）！",
+  "runner.defeat.reached_boss": "ボスに到達（残りHP {0}%）",
+  "runner.defeat.short_banner": "部隊戦力が{0}%不足 — 戦旗で攻撃力・HPが+{1}%",
+  "runner.defeat.short_with_banner": "戦旗使用時でも{0}%不足 — 英雄の書で強化しましょう",
+  "runner.defeat.time_left": "残り {0}"
 }

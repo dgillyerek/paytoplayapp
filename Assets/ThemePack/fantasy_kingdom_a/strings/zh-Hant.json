@@ -825,5 +825,20 @@
   "merchant.deal.bundle_timber": "木材大亨貨車",
   "merchant.deal.bundle_harvest": "皇家補給車",
   "merchant.deal.bundle_clockmaker": "鐘錶匠快車",
-  "merchant.tailored": "為你下次升級備足了 {0}"
+  "merchant.tailored": "為你下次升級備足了 {0}",
+  "offer.power_breakthrough.title": "突破禮包",
+  "offer.tag.limited": "限時",
+  "runner.defeat.bought": "已購買！點擊重試",
+  "runner.defeat.bought_banner": "已購買！戰旗已生效 — 點擊重試",
+  "runner.defeat.boost_tip": "戰旗為本局增加 +{0}% 傷害與生命",
+  "runner.defeat.breakthrough_note": "僅限一次 — 專為通關 31–33 關打造",
+  "runner.defeat.close_tip": "隊伍戰力已足夠 — 躲避陷阱或訓練英雄提升容錯",
+  "runner.defeat.losses_free": "失敗免費 — 戰旗僅在獲勝時消耗",
+  "runner.defeat.near_boss": "差一點到首領 — 僅剩 {0} 米！",
+  "runner.defeat.near_boss_fight": "太可惜了！首領僅剩 {0}% 生命",
+  "runner.defeat.near_finish": "太可惜了！已推進 {0}%（距終點 {1} 米）！",
+  "runner.defeat.reached_boss": "已遭遇首領（剩餘 {0}% 生命）",
+  "runner.defeat.short_banner": "隊伍戰力尚差 {0}% — 戰旗可增加 +{1}% 傷害與生命",
+  "runner.defeat.short_with_banner": "使用戰旗後仍差 {0}% — 用英雄典籍提升英雄",
+  "runner.defeat.time_left": "剩餘 {0}"
 }

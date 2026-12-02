@@ -78,6 +78,11 @@ function mergeCampaign(a, b) {
   if (isPlain(a.wallet) || isPlain(b.wallet)) out.wallet = mergeWallet(a.wallet, b.wallet);
   for (const k of CAMPAIGN_MAX_INT) out[k] = maxNum(a[k], b[k]) ?? out[k];
   for (const k of CAMPAIGN_UNION) out[k] = unionStr(a[k], b[k]);
+  // breakthrough_until: preserve once triggered; take earliest positive deadline so a merge never resets the 48h window.
+  const btA = typeof a.breakthrough_until === "number" && Number.isFinite(a.breakthrough_until) && a.breakthrough_until > 0 ? a.breakthrough_until : 0;
+  const btB = typeof b.breakthrough_until === "number" && Number.isFinite(b.breakthrough_until) && b.breakthrough_until > 0 ? b.breakthrough_until : 0;
+  if (btA > 0 && btB > 0) out.breakthrough_until = Math.min(btA, btB);
+  else if (btA > 0 || btB > 0) out.breakthrough_until = btA || btB;
   // heroes: per-hero max level/stars/shards, owned = either
   if (isPlain(a.heroes) || isPlain(b.heroes)) {
     const heroes = {};

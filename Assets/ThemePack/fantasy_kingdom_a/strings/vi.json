@@ -811,5 +811,20 @@
   "merchant.deal.bundle_timber": "Xe gỗ đại gia",
   "merchant.deal.bundle_harvest": "Xe lương thực Hoàng Gia",
   "merchant.deal.bundle_clockmaker": "Tốc hành thợ đồng hồ",
-  "merchant.tailored": "Đầy {0} cho lần nâng cấp tới"
+  "merchant.tailored": "Đầy {0} cho lần nâng cấp tới",
+  "offer.power_breakthrough.title": "Gói Đột Phá",
+  "offer.tag.limited": "GIỚI HẠN",
+  "runner.defeat.bought": "Đã mua! Chạm Thử lại",
+  "runner.defeat.bought_banner": "Đã mua! Cờ Chiến bật — chạm Thử lại",
+  "runner.defeat.boost_tip": "Cờ Chiến tăng +{0}% sát thương và HP cho lượt chạy",
+  "runner.defeat.breakthrough_note": "Ưu đãi một lần — thiết kế vượt Màn 31–33",
+  "runner.defeat.close_tip": "Đội đủ mạnh — né bẫy hoặc luyện tướng để dư sức",
+  "runner.defeat.losses_free": "Thua miễn phí — Cờ Chiến chỉ tốn khi thắng",
+  "runner.defeat.near_boss": "Sắp tới trùm — chỉ còn {0} m!",
+  "runner.defeat.near_boss_fight": "Suýt thắng! Trùm chỉ còn {0}% HP",
+  "runner.defeat.near_finish": "Suýt thắng! Đạt {0}% (cách đích {1} m)!",
+  "runner.defeat.reached_boss": "Đã tới trùm (còn {0}% HP)",
+  "runner.defeat.short_banner": "Đội thiếu {0}% sức — Cờ Chiến tăng +{1}% sát thương và HP",
+  "runner.defeat.short_with_banner": "Dù có Cờ vẫn thiếu {0}% — tăng cấp tướng bằng Sách",
+  "runner.defeat.time_left": "Còn {0}"
 }

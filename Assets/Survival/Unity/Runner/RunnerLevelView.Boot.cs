@@ -568,6 +568,7 @@ namespace Survival.Unity
                 }
 
                 _level = _catalog!.ByNumber(number);
+                RefreshLoadout();
                 _world = new GameObject("RunnerWorld").transform;
                 _world.SetParent(transform, false);
                 _actors = new GameObject("RunnerActors").transform;

@@ -808,5 +808,20 @@
   "merchant.deal.bundle_timber": "Holzbaron-Wagen",
   "merchant.deal.bundle_harvest": "Königlicher Proviantwagen",
   "merchant.deal.bundle_clockmaker": "Uhrmacher-Express",
-  "merchant.tailored": "Gefüllt mit {0} für dein nächstes Upgrade"
+  "merchant.tailored": "Gefüllt mit {0} für dein nächstes Upgrade",
+  "offer.power_breakthrough.title": "Durchbruchspaket",
+  "offer.tag.limited": "LIMITIERT",
+  "runner.defeat.bought": "Gekauft! Tippe auf Erneut",
+  "runner.defeat.bought_banner": "Gekauft! Kriegsbanner aktiv — tippe auf Erneut",
+  "runner.defeat.boost_tip": "Ein Kriegsbanner gibt +{0}% Schaden und LP für diesen Lauf",
+  "runner.defeat.breakthrough_note": "Einmaliges Angebot — für Level 31–33 gemacht",
+  "runner.defeat.close_tip": "Dein Trupp ist stark genug — weiche Fallen aus oder trainiere Helden",
+  "runner.defeat.losses_free": "Niederlagen sind kostenlos — Kriegsbanner verbrauchen sich nur bei Sieg",
+  "runner.defeat.near_boss": "Fast beim Boss — nur noch {0} m!",
+  "runner.defeat.near_boss_fight": "So knapp! Der Boss hatte nur noch {0}% LP",
+  "runner.defeat.near_finish": "So knapp! {0}% geschafft ({1} m bis zum Ziel)!",
+  "runner.defeat.reached_boss": "Boss erreicht ({0}% LP übrig)",
+  "runner.defeat.short_banner": "Dein Trupp lag {0}% zurück — ein Kriegsbanner gibt +{1}% Schaden und LP",
+  "runner.defeat.short_with_banner": "Dein Trupp lag trotz Kriegsbanner {0}% zurück — stärke Helden mit Folianten",
+  "runner.defeat.time_left": "Noch {0}"
 }

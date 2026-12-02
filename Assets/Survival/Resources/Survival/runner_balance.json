@@ -20,11 +20,13 @@
     "_doc": "Best power per cost: cost = gold + food_value * food.",
     "food_value": 2.0
   },
+  "required_power": [0.6136, 0.5862, 0.7081, 0.4457, 0.9631, 1.0489, 1.078, 0.8898, 0.9869, 1.782, 0.9173, 1.453, 1.3465, 1.7712, 2.6966, 4.4711, 3.7815, 3.4512, 8.9272, 8.5806, 4.4711, 5.0351, 10.8818, 5.1124, 12.0325, 10.2699, 11.8507, 8.5025, 13.3862, 13.0242, 16.8732, 14.2271, 16.467, 20.8833, 23.8784, 24.5421, 19.8294, 18.2638, 24.7674, 23.5175, 17.4481, 24.2449, 21.2038, 33.7921, 34.4154, 33.6893, 32.5792, 27.2201, 37.2518, 37.2518],
   "profiles": [
     { "id": "free", "buys": [] },
     { "id": "light", "_invented": "about $5 a week: the $1.99 starter once, then the $4.99 Knight's Satchel every week", "buys": [ { "offer": "offer.power_starter", "once": true }, { "offer": "offer.power_t3", "per_week": 1 } ] },
     { "id": "mid", "_invented": "about $20 a week: the starter once, then the $19.99 Warlord's Hoard every week", "buys": [ { "offer": "offer.power_starter", "once": true }, { "offer": "offer.power_t5", "per_week": 1 } ] },
     { "id": "whale", "_invented": "about $80 a week: the starter once, then the $39.99 King's Treasury twice a week", "buys": [ { "offer": "offer.power_starter", "once": true }, { "offer": "offer.power_t6", "per_week": 2 } ] },
-    { "id": "stuck_39", "_invented": "a free player who buys ONE $39.99 King's Treasury the first time he fails a level from L31 on (the free wall), and nothing else", "buys": [ { "offer": "offer.power_t6", "when_stuck_from": 31 } ] }
+    { "id": "stuck_39", "_invented": "a free player who buys ONE $39.99 King's Treasury the first time he fails a level from L31 on (the free wall), and nothing else", "buys": [ { "offer": "offer.power_t6", "when_stuck_from": 31 } ] },
+    { "id": "breakthrough", "_invented": "a free player who buys the one-time $4.99 Breakthrough Pack on the first loss at L31 (48h window), and nothing else", "buys": [ { "offer": "offer.power_breakthrough", "when_stuck_from": 31 } ] }
   ]
 }

@@ -17,20 +17,19 @@ public static class FreePaceTarget
     public const double Tolerance = 0.03;
 
     /// <summary>
-    /// Day the free profile first clears each checkpoint level. L50 828.67 and L44/L46 are the pre-5193159 values;
-    /// L31 is 13 (was 11): the sim's discrete wins could not bring it back without moving the wall to L32.
+    /// Day the free profile first clears each checkpoint level. Refreshed 2026-12-01 after Blightroot/Malzareth became
+    /// advancing ranged throwers (#247): wall stays L31; late clears stretch and L50 is no longer reached in max_days.
     /// </summary>
     public static readonly IReadOnlyDictionary<int, double> ClearedDay = new Dictionary<int, double>
     {
         [10] = 3.0,
         [20] = 6.33,
-        [31] = 13.0,
-        [34] = 48.67,
-        [36] = 149.0,
-        [40] = 150.33,
-        [44] = 341.0,
-        [46] = 488.67,
-        [50] = 828.67,
+        [31] = 23.33,
+        [34] = 63.67,
+        [36] = 149.67,
+        [40] = 151.0,
+        [44] = 713.33,
+        [46] = 714.0,
     };
 }
 

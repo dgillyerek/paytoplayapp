@@ -813,5 +813,20 @@
   "merchant.deal.bundle_timber": "Carro del barone del legno",
   "merchant.deal.bundle_harvest": "Carro delle provviste reali",
   "merchant.deal.bundle_clockmaker": "Espresso dell'orologiaio",
-  "merchant.tailored": "Rifornito di {0} per il tuo prossimo potenziamento"
+  "merchant.tailored": "Rifornito di {0} per il tuo prossimo potenziamento",
+  "offer.power_breakthrough.title": "Pacchetto Svolta",
+  "offer.tag.limited": "LIMITATA",
+  "runner.defeat.bought": "Acquistato! Tocca Riprova",
+  "runner.defeat.bought_banner": "Acquistato! Stendardo attivo — tocca Riprova",
+  "runner.defeat.boost_tip": "Uno Stendardo aggiunge +{0}% danni e PS per superare la corsa",
+  "runner.defeat.breakthrough_note": "Offerta unica — pensata per superare i livelli 31–33",
+  "runner.defeat.close_tip": "La tua squadra è abbastanza forte — schiva le trappole o allena gli eroi",
+  "runner.defeat.losses_free": "Le sconfitte sono gratuite — gli Stendardi si consumano solo vincendo",
+  "runner.defeat.near_boss": "Quasi al boss — mancano solo {0} m!",
+  "runner.defeat.near_boss_fight": "Così vicino! Il boss aveva solo il {0}% di PS",
+  "runner.defeat.near_finish": "Così vicino! Hai raggiunto il {0}% ({1} m dal traguardo)!",
+  "runner.defeat.reached_boss": "Boss raggiunto ({0}% PS rimasti)",
+  "runner.defeat.short_banner": "Alla squadra mancava il {0}% — uno Stendardo dà +{1}% danni e PS",
+  "runner.defeat.short_with_banner": "Mancava il {0}% anche con Stendardo — potenzia gli eroi con i Tomi",
+  "runner.defeat.time_left": "Restano {0}"
 }

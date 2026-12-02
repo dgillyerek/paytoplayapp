@@ -1465,8 +1465,8 @@ namespace Survival.Unity
                 var y1 = top - (i * h);
                 // Child mode: no BEST VALUE / POPULAR / ONE TIME ribbons or sparkles (Families: no pressure to buy).
                 var tag = Survival.Domain.Kids.NoPressure.ShowSalesTag(KidSafety.Policy, r.Offer.Tag) ? r.Offer.Tag ?? "" : "";
-                var hot = tag == "popular" || tag == "best_value";
-                var accent = tag == "best_value" ? SurvivalVisuals.MineFill : tag == "popular" ? HeroGlow : FreeGreen;
+                var hot = tag == "popular" || tag == "best_value" || tag == "limited";
+                var accent = tag == "best_value" ? SurvivalVisuals.MineFill : tag == "popular" ? HeroGlow : tag == "limited" ? Warn : FreeGreen;
                 if (hot)
                 {
                     // Highlighted cards: soft glow and a gold border behind the plate.
@@ -1484,7 +1484,7 @@ namespace Survival.Unity
                 Ornaments.Bevel(row.transform);
                 Ornaments.Frame(row.transform, hot ? Ornaments.Gold : Ornaments.Bronze, 1f);
                 // Pack art: satchel/chest/hoard by ladder position; the best-value pack gets the open hoard.
-                var artKey = tag == "best_value" ? HookArtKeys.ChestOpen : tag == "starter" ? HookArtKeys.Gift : i <= 1 ? HookArtKeys.GemsTier1 : i == 2 ? HookArtKeys.GemsTier2 : i == 3 ? HookArtKeys.ChestClosed : HookArtKeys.GemsTier3;
+                var artKey = tag == "best_value" || tag == "limited" ? HookArtKeys.ChestOpen : tag == "starter" ? HookArtKeys.Gift : i <= 1 ? HookArtKeys.GemsTier1 : i == 2 ? HookArtKeys.GemsTier2 : i == 3 ? HookArtKeys.ChestClosed : HookArtKeys.GemsTier3;
                 if (hot)
                 {
                     var halo = HookSkin.Glow(row.transform, "ArtGlow", new Color(accent.r, accent.g, accent.b, 0.6f));
@@ -1495,7 +1495,11 @@ namespace Survival.Unity
                 var packArt = HookSkin.Art(row.transform, "PackArt", artKey, SurvivalVisuals.MineFill);
                 packArt.raycastTarget = false;
                 HookSkin.Box(packArt.rectTransform, 0.015f, 0.05f, 0.155f, 0.68f);
-                var title = HookSkin.Outlined(SurvivalVisuals.Text(row.transform, "Name", S(r.Offer.Id + ".title", r.Offer.Id), 24, TextAnchor.MiddleLeft, SurvivalVisuals.Cream), 1.5f);
+                var remaining = r.Offer.Id == SurvIds.OfferPowerBreakthrough && Survival.Domain.Kids.NoPressure.ShowOfferCountdown(KidSafety.Policy)
+                    ? shop.RemainingSeconds(r.Pack)
+                    : 0;
+                var rowTitle = S(r.Offer.Id + ".title", r.Offer.Id) + (remaining > 0 ? " \u00b7 " + Fmt("runner.defeat.time_left", "{0} left", Survival.Domain.Runner.RunnerDefeatOffer.FormatCountdown(remaining)) : "");
+                var title = HookSkin.Outlined(SurvivalVisuals.Text(row.transform, "Name", rowTitle, 24, TextAnchor.MiddleLeft, SurvivalVisuals.Cream), 1.5f);
                 title.fontStyle = FontStyle.Bold;
                 HookSkin.Fit(title, 14, 24);
                 HookSkin.Box(title.rectTransform, 0.20f, 0.60f, 0.60f, 0.96f);

@@ -172,6 +172,11 @@ namespace Survival.Domain.Iap
                 return SurvIds.OfferPowerStarter;
             }
 
+            if (productId.EndsWith(".power_breakthrough", StringComparison.Ordinal))
+            {
+                return SurvIds.OfferPowerBreakthrough;
+            }
+
             // Gem packs: mark the matching offer so the first-buy 2× badge clears after an unsolicited grant.
             // Longer suffixes first so hard_xxl is not mistaken for hard_xl.
             if (productId.EndsWith(".hard_mega", StringComparison.Ordinal)) return SurvIds.OfferGemsMega;

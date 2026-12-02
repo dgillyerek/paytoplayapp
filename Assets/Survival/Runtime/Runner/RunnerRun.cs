@@ -172,7 +172,40 @@ namespace Survival.Domain.Runner
         public bool Over => Outcome != RunnerOutcome.Running;
 
         public RunnerResult Result =>
-            new RunnerResult(Level.Id, Outcome == RunnerOutcome.Won, Kills, BoxesBroken, BoxesMissed, FollowersPeak, Followers, Distance, Seconds, Level.Number);
+            new RunnerResult(
+                Level.Id,
+                Outcome == RunnerOutcome.Won,
+                Kills,
+                BoxesBroken,
+                BoxesMissed,
+                FollowersPeak,
+                Followers,
+                Distance,
+                Seconds,
+                Level.Number,
+                Finish,
+                ArenaLine,
+                Level.HasBoss,
+                BossFight,
+                CurrentBossHpFraction());
+
+        private float CurrentBossHpFraction()
+        {
+            if (!Level.HasBoss || Outcome == RunnerOutcome.Won)
+            {
+                return 0f;
+            }
+
+            for (var i = 0; i < _foes.Count; i++)
+            {
+                if (_foes[i].Boss)
+                {
+                    return _foes[i].HpFraction;
+                }
+            }
+
+            return BossFight ? 0f : 1f;
+        }
 
         public float MaxSteer => Math.Max(0.5f, Level.HalfWidth - Hero.Unit.Radius);
 

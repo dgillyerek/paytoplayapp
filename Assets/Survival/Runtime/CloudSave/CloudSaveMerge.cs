@@ -130,7 +130,18 @@ namespace Survival.Domain.CloudSave
                 Union(ArrStr(a, "cleared"), ArrStr(b, "cleared")),
                 Union(ArrStr(a, "bought_once"), ArrStr(b, "bought_once")),
                 Obj(a, "heroes"),
-                Obj(b, "heroes"));
+                Obj(b, "heroes"),
+                MergeEarliestPositive(Num(a, "breakthrough_until"), Num(b, "breakthrough_until")));
+        }
+
+        private static double MergeEarliestPositive(double a, double b)
+        {
+            if (a > 0 && b > 0)
+            {
+                return Math.Min(a, b);
+            }
+
+            return a > 0 ? a : b > 0 ? b : 0;
         }
 
         private static string RebuildCampaign(
@@ -143,7 +154,8 @@ namespace Survival.Domain.CloudSave
             List<string> cleared,
             List<string> bought,
             JsonNode.Obj? heroesA,
-            JsonNode.Obj? heroesB)
+            JsonNode.Obj? heroesB,
+            double breakthroughUntil)
         {
             var w = new StringBuilder();
             w.Append("{\"version\":").Append(Int(b, "version").ToString(CultureInfo.InvariantCulture));
@@ -228,6 +240,11 @@ namespace Survival.Domain.CloudSave
             }
 
             w.Append(']');
+            if (breakthroughUntil > 0)
+            {
+                w.Append(",\"breakthrough_until\":").Append(breakthroughUntil.ToString("R", CultureInfo.InvariantCulture));
+            }
+
             if (b.Fields.TryGetValue("training", out var tr))
             {
                 w.Append(",\"training\":").Append(JsonWrite.Write(tr));

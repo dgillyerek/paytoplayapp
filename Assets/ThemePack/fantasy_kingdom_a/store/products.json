@@ -20,7 +20,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 25,
-          "label": "₱25.00"
+          "label": "\u00e2\u201a\u00b125.00"
         },
         "AU": {
           "currency": "AUD",
@@ -52,7 +52,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 125,
-          "label": "₱125.00"
+          "label": "\u00e2\u201a\u00b1125.00"
         },
         "AU": {
           "currency": "AUD",
@@ -84,7 +84,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 249,
-          "label": "₱249.00"
+          "label": "\u00e2\u201a\u00b1249.00"
         },
         "AU": {
           "currency": "AUD",
@@ -116,7 +116,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 499,
-          "label": "₱499.00"
+          "label": "\u00e2\u201a\u00b1499.00"
         },
         "AU": {
           "currency": "AUD",
@@ -148,7 +148,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 1499,
-          "label": "₱1499.00"
+          "label": "\u00e2\u201a\u00b11499.00"
         },
         "AU": {
           "currency": "AUD",
@@ -180,7 +180,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 2999,
-          "label": "₱2999.00"
+          "label": "\u00e2\u201a\u00b12999.00"
         },
         "AU": {
           "currency": "AUD",
@@ -212,7 +212,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 25,
-          "label": "₱25.00"
+          "label": "\u00e2\u201a\u00b125.00"
         },
         "AU": {
           "currency": "AUD",
@@ -244,7 +244,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 49,
-          "label": "₱49.00"
+          "label": "\u00e2\u201a\u00b149.00"
         },
         "AU": {
           "currency": "AUD",
@@ -276,7 +276,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 125,
-          "label": "₱125.00"
+          "label": "\u00e2\u201a\u00b1125.00"
         },
         "AU": {
           "currency": "AUD",
@@ -308,7 +308,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 49,
-          "label": "₱49.00"
+          "label": "\u00e2\u201a\u00b149.00"
         },
         "AU": {
           "currency": "AUD",
@@ -319,6 +319,38 @@
           "currency": "NZD",
           "amount": 3.49,
           "label": "NZ$3.49"
+        }
+      }
+    },
+    {
+      "sku": "sku.power_breakthrough",
+      "product_id": "com.brightmoatstudios.kingdomdefense.power_breakthrough",
+      "price_label": ".99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 4.99,
+          "label": "$4.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 6.99,
+          "label": "CA$6.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 125,
+          "label": "\u00e2\u201a\u00b1125.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 7.99,
+          "label": "A$7.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 8.99,
+          "label": "NZ$8.99"
         }
       }
     },
@@ -340,7 +372,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 49,
-          "label": "₱49.00"
+          "label": "\u00e2\u201a\u00b149.00"
         },
         "AU": {
           "currency": "AUD",
@@ -372,7 +404,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 49,
-          "label": "₱49.00"
+          "label": "\u00e2\u201a\u00b149.00"
         },
         "AU": {
           "currency": "AUD",
@@ -404,7 +436,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 49,
-          "label": "₱49.00"
+          "label": "\u00e2\u201a\u00b149.00"
         },
         "AU": {
           "currency": "AUD",
@@ -436,7 +468,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 49,
-          "label": "₱49.00"
+          "label": "\u00e2\u201a\u00b149.00"
         },
         "AU": {
           "currency": "AUD",
@@ -468,7 +500,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 49,
-          "label": "₱49.00"
+          "label": "\u00e2\u201a\u00b149.00"
         },
         "AU": {
           "currency": "AUD",
@@ -500,7 +532,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 49,
-          "label": "₱49.00"
+          "label": "\u00e2\u201a\u00b149.00"
         },
         "AU": {
           "currency": "AUD",
@@ -532,7 +564,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 125,
-          "label": "₱125.00"
+          "label": "\u00e2\u201a\u00b1125.00"
         },
         "AU": {
           "currency": "AUD",
@@ -564,7 +596,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 125,
-          "label": "₱125.00"
+          "label": "\u00e2\u201a\u00b1125.00"
         },
         "AU": {
           "currency": "AUD",
@@ -596,7 +628,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 25,
-          "label": "₱25.00"
+          "label": "\u00e2\u201a\u00b125.00"
         },
         "AU": {
           "currency": "AUD",
@@ -628,7 +660,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 49,
-          "label": "₱49.00"
+          "label": "\u00e2\u201a\u00b149.00"
         },
         "AU": {
           "currency": "AUD",
@@ -660,7 +692,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 125,
-          "label": "₱125.00"
+          "label": "\u00e2\u201a\u00b1125.00"
         },
         "AU": {
           "currency": "AUD",
@@ -692,7 +724,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 249,
-          "label": "₱249.00"
+          "label": "\u00e2\u201a\u00b1249.00"
         },
         "AU": {
           "currency": "AUD",
@@ -724,7 +756,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 499,
-          "label": "₱499.00"
+          "label": "\u00e2\u201a\u00b1499.00"
         },
         "AU": {
           "currency": "AUD",
@@ -756,7 +788,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 999,
-          "label": "₱999.00"
+          "label": "\u00e2\u201a\u00b1999.00"
         },
         "AU": {
           "currency": "AUD",
@@ -788,7 +820,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 75,
-          "label": "₱75.00"
+          "label": "\u00e2\u201a\u00b175.00"
         },
         "AU": {
           "currency": "AUD",
@@ -820,7 +852,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 99,
-          "label": "₱99.00"
+          "label": "\u00e2\u201a\u00b199.00"
         },
         "AU": {
           "currency": "AUD",
@@ -852,7 +884,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 25,
-          "label": "₱25.00"
+          "label": "\u00e2\u201a\u00b125.00"
         },
         "AU": {
           "currency": "AUD",
@@ -884,7 +916,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 125,
-          "label": "₱125.00"
+          "label": "\u00e2\u201a\u00b1125.00"
         },
         "AU": {
           "currency": "AUD",
@@ -916,7 +948,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 249,
-          "label": "₱249.00"
+          "label": "\u00e2\u201a\u00b1249.00"
         },
         "AU": {
           "currency": "AUD",
@@ -948,7 +980,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 249,
-          "label": "₱249.00"
+          "label": "\u00e2\u201a\u00b1249.00"
         },
         "AU": {
           "currency": "AUD",
@@ -980,7 +1012,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 249,
-          "label": "₱249.00"
+          "label": "\u00e2\u201a\u00b1249.00"
         },
         "AU": {
           "currency": "AUD",
@@ -1012,7 +1044,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 249,
-          "label": "₱249.00"
+          "label": "\u00e2\u201a\u00b1249.00"
         },
         "AU": {
           "currency": "AUD",
@@ -1044,7 +1076,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 249,
-          "label": "₱249.00"
+          "label": "\u00e2\u201a\u00b1249.00"
         },
         "AU": {
           "currency": "AUD",
@@ -1076,7 +1108,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 125,
-          "label": "₱125.00"
+          "label": "\u00e2\u201a\u00b1125.00"
         },
         "AU": {
           "currency": "AUD",
@@ -1108,7 +1140,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 125,
-          "label": "₱125.00"
+          "label": "\u00e2\u201a\u00b1125.00"
         },
         "AU": {
           "currency": "AUD",
@@ -1140,7 +1172,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 125,
-          "label": "₱125.00"
+          "label": "\u00e2\u201a\u00b1125.00"
         },
         "AU": {
           "currency": "AUD",
@@ -1172,7 +1204,7 @@
         "PH": {
           "currency": "PHP",
           "amount": 125,
-          "label": "₱125.00"
+          "label": "\u00e2\u201a\u00b1125.00"
         },
         "AU": {
           "currency": "AUD",

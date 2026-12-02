@@ -813,5 +813,20 @@
   "merchant.deal.bundle_timber": "Vagão do barão da madeira",
   "merchant.deal.bundle_harvest": "Carroça de provisões reais",
   "merchant.deal.bundle_clockmaker": "Expresso do relojoeiro",
-  "merchant.tailored": "Abastecido com {0} para sua próxima melhoria"
+  "merchant.tailored": "Abastecido com {0} para sua próxima melhoria",
+  "offer.power_breakthrough.title": "Pacote Avanço",
+  "offer.tag.limited": "LIMITADO",
+  "runner.defeat.bought": "Comprado! Toque em Tentar",
+  "runner.defeat.bought_banner": "Comprado! Estandarte ativo — toque em Tentar",
+  "runner.defeat.boost_tip": "Um Estandarte adiciona +{0}% de dano e PV nesta fase",
+  "runner.defeat.breakthrough_note": "Oferta única — feita para vencer os níveis 31–33",
+  "runner.defeat.close_tip": "Seu esquadrão é forte — desvie das armadilhas ou treine heróis",
+  "runner.defeat.losses_free": "Derrotas não custam nada — Estandartes só gastam ao vencer",
+  "runner.defeat.near_boss": "Quase no chefe — só faltavam {0} m!",
+  "runner.defeat.near_boss_fight": "Quase lá! O chefe ficou com só {0}% de PV",
+  "runner.defeat.near_finish": "Quase lá! Você chegou a {0}% ({1} m do fim)!",
+  "runner.defeat.reached_boss": "Chegou ao chefe ({0}% PV restante)",
+  "runner.defeat.short_banner": "Faltaram {0}% ao seu esquadrão — um Estandarte dá +{1}% de dano e PV",
+  "runner.defeat.short_with_banner": "Faltaram {0}% mesmo com Estandarte — fortaleça heróis com Tomos",
+  "runner.defeat.time_left": "Restam {0}"
 }

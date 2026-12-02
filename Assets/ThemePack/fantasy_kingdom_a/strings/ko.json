@@ -823,5 +823,20 @@
   "merchant.deal.bundle_timber": "목재 거상의 마차",
   "merchant.deal.bundle_harvest": "왕실 보급 수레",
   "merchant.deal.bundle_clockmaker": "시계공 특급 마차",
-  "merchant.tailored": "다음 업그레이드에 필요한 {0} 입고"
+  "merchant.tailored": "다음 업그레이드에 필요한 {0} 입고",
+  "offer.power_breakthrough.title": "돌파 패키지",
+  "offer.tag.limited": "한정",
+  "runner.defeat.bought": "구매 완료! 재도전을 누르세요",
+  "runner.defeat.bought_banner": "구매 완료! 전쟁 깃발 활성 — 재도전",
+  "runner.defeat.boost_tip": "전쟁 깃발은 피해와 HP를 +{0}%높여줍니다",
+  "runner.defeat.breakthrough_note": "1회 한정 — 31~33단계 통과용",
+  "runner.defeat.close_tip": "부대 전투력은 충분합니다 — 함정을 피하거나 영웅을 훈련하세요",
+  "runner.defeat.losses_free": "패배는 무료 — 전쟁 깃발은 승리 시에만 소모됩니다",
+  "runner.defeat.near_boss": "보스까지 거의 다 왔어요 — {0} m 남음!",
+  "runner.defeat.near_boss_fight": "아쉽다! 보스 HP가 {0}%만 남았습니다",
+  "runner.defeat.near_finish": "아쉽다! {0}% 도달(결승점까지 {1} m)!",
+  "runner.defeat.reached_boss": "보스 도달(남은 HP {0}%)",
+  "runner.defeat.short_banner": "부대 전투력이 {0}% 부족 — 전쟁 깃발로 공격력·HP +{1}%",
+  "runner.defeat.short_with_banner": "전쟁 깃발 적용 후에도 {0}% 부족 — 영웅 서적으로 강화하세요",
+  "runner.defeat.time_left": "{0} 남음"
 }

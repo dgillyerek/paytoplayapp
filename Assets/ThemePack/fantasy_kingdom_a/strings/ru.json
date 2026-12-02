@@ -832,5 +832,20 @@
   "merchant.deal.bundle_timber": "Фургон лесного барона",
   "merchant.deal.bundle_harvest": "Королевский обоз провизии",
   "merchant.deal.bundle_clockmaker": "Экспресс часовщика",
-  "merchant.tailored": "Запас {0} для вашего следующего улучшения"
+  "merchant.tailored": "Запас {0} для вашего следующего улучшения",
+  "offer.power_breakthrough.title": "Набор прорыва",
+  "offer.tag.limited": "СРОЧНО",
+  "runner.defeat.bought": "Куплено! Нажмите Повтор",
+  "runner.defeat.bought_banner": "Куплено! Знамя активно — повторите забег",
+  "runner.defeat.boost_tip": "Боевое знамя даёт +{0}% к урону и ОЗ",
+  "runner.defeat.breakthrough_note": "Разовое предложение — для уровней 31–33",
+  "runner.defeat.close_tip": "Отряд достаточно силён — уклоняйтесь от ловушек",
+  "runner.defeat.losses_free": "Поражения бесплатны — знамёна тратятся только при победе",
+  "runner.defeat.near_boss": "Почти дошли до босса — осталось {0} м!",
+  "runner.defeat.near_boss_fight": "Так близко! У босса осталось {0}% ОЗ",
+  "runner.defeat.near_finish": "Так близко! Пройдено {0}% ({1} м до финиша)!",
+  "runner.defeat.reached_boss": "Вы дошли до босса (осталось {0}% ОЗ)",
+  "runner.defeat.short_banner": "Отряду не хватило {0}% — знамя даёт +{1}% урона и ОЗ",
+  "runner.defeat.short_with_banner": "Не хватило {0}% даже со знаменем — усильте героев Томами",
+  "runner.defeat.time_left": "Осталось {0}"
 }

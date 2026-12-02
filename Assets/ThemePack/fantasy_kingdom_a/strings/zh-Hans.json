@@ -825,5 +825,20 @@
   "merchant.deal.bundle_timber": "木材大亨货车",
   "merchant.deal.bundle_harvest": "皇家补给车",
   "merchant.deal.bundle_clockmaker": "钟表匠快车",
-  "merchant.tailored": "为你下次升级备足了 {0}"
+  "merchant.tailored": "为你下次升级备足了 {0}",
+  "offer.power_breakthrough.title": "突破礼包",
+  "offer.tag.limited": "限时",
+  "runner.defeat.bought": "已购买！点击重试",
+  "runner.defeat.bought_banner": "已购买！战旗已生效 — 点击重试",
+  "runner.defeat.boost_tip": "战旗为本局增加 +{0}% 伤害与生命",
+  "runner.defeat.breakthrough_note": "仅限一次 — 专为通关 31–33 关打造",
+  "runner.defeat.close_tip": "队伍战力已足够 — 躲避陷阱或训练英雄提升容错",
+  "runner.defeat.losses_free": "失败免费 — 战旗仅在获胜时消耗",
+  "runner.defeat.near_boss": "差一点到首领 — 仅剩 {0} 米！",
+  "runner.defeat.near_boss_fight": "太可惜了！首领仅剩 {0}% 生命",
+  "runner.defeat.near_finish": "太可惜了！已推进 {0}%（距终点 {1} 米）！",
+  "runner.defeat.reached_boss": "已遭遇首领（剩余 {0}% 生命）",
+  "runner.defeat.short_banner": "队伍战力尚差 {0}% — 战旗可增加 +{1}% 伤害与生命",
+  "runner.defeat.short_with_banner": "使用战旗后仍差 {0}% — 用英雄典籍提升英雄",
+  "runner.defeat.time_left": "剩余 {0}"
 }

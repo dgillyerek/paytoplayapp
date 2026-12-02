@@ -808,5 +808,20 @@
   "merchant.deal.bundle_timber": "Houtbaronswagen",
   "merchant.deal.bundle_harvest": "Koninklijke proviandkar",
   "merchant.deal.bundle_clockmaker": "Klokkenmakers-expres",
-  "merchant.tailored": "Gevuld met {0} voor je volgende upgrade"
+  "merchant.tailored": "Gevuld met {0} voor je volgende upgrade",
+  "offer.power_breakthrough.title": "Doorbraakpakket",
+  "offer.tag.limited": "BEPERKT",
+  "runner.defeat.bought": "Gekocht! Tik op Opnieuw",
+  "runner.defeat.bought_banner": "Gekocht! Oorlogsbanier actief — tik op Opnieuw",
+  "runner.defeat.boost_tip": "Een Oorlogsbanier geeft +{0}% schade en HP voor deze run",
+  "runner.defeat.breakthrough_note": "Eenmalige aanbieding — gemaakt voor levels 31–33",
+  "runner.defeat.close_tip": "Je team is sterk genoeg — ontwijk vallen of train helden",
+  "runner.defeat.losses_free": "Verliezen is gratis — Oorlogsbanieren gaan alleen op bij winst",
+  "runner.defeat.near_boss": "Bijna bij de eindbaas — nog maar {0} m!",
+  "runner.defeat.near_boss_fight": "Zo dichtbij! De baas had nog maar {0}% HP",
+  "runner.defeat.near_finish": "Zo dichtbij! Je haalde {0}% ({1} m tot de finish)!",
+  "runner.defeat.reached_boss": "Eindbaas bereikt ({0}% HP over)",
+  "runner.defeat.short_banner": "Je team kwam {0}% tekort — een Oorlogsbanier geeft +{1}% schade en HP",
+  "runner.defeat.short_with_banner": "Zelfs met Oorlogsbanier {0}% tekort — verbeter helden met Boeken",
+  "runner.defeat.time_left": "Nog {0}"
 }

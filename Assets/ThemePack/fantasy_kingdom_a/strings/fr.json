@@ -813,5 +813,20 @@
   "merchant.deal.bundle_timber": "Wagon du baron du bois",
   "merchant.deal.bundle_harvest": "Chariot de vivres royaux",
   "merchant.deal.bundle_clockmaker": "Express de l'horloger",
-  "merchant.tailored": "Garni de {0} pour votre prochaine amélioration"
+  "merchant.tailored": "Garni de {0} pour votre prochaine amélioration",
+  "offer.power_breakthrough.title": "Pack Percée",
+  "offer.tag.limited": "LIMITÉ",
+  "runner.defeat.bought": "Acheté ! Appuyez sur Réessayer",
+  "runner.defeat.bought_banner": "Acheté ! Bannière active — appuyez sur Réessayer",
+  "runner.defeat.boost_tip": "Une Bannière ajoute +{0}% de dégâts et PV pour réussir",
+  "runner.defeat.breakthrough_note": "Offre unique — conçue pour passer les niveaux 31–33",
+  "runner.defeat.close_tip": "Votre escouade suffit — esquivez les pièges ou entraînez vos héros",
+  "runner.defeat.losses_free": "Les défaites sont gratuites — les Bannières ne sont utilisées qu'en victoire",
+  "runner.defeat.near_boss": "Presque au boss — plus que {0} m !",
+  "runner.defeat.near_boss_fight": "Si près ! Il ne restait que {0}% PV au boss",
+  "runner.defeat.near_finish": "Si près ! Vous avez atteint {0}% (à {1} m de l'arrivée) !",
+  "runner.defeat.reached_boss": "Boss atteint ({0}% PV restants)",
+  "runner.defeat.short_banner": "Il manquait {0}% à votre escouade — une Bannière ajoute +{1}% dégâts et PV",
+  "runner.defeat.short_with_banner": "Il manquait {0}% même avec Bannière — améliorez vos héros",
+  "runner.defeat.time_left": "Reste {0}"
 }

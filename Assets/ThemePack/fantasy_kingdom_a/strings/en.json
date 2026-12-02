@@ -870,5 +870,20 @@
   "merchant.deal.bundle_timber": "Timber Baron's Wagon",
   "merchant.deal.bundle_harvest": "Royal Provisioner's Cart",
   "merchant.deal.bundle_clockmaker": "Clockmaker's Express",
-  "merchant.tailored": "Stocked with {0} for your next upgrade"
+  "merchant.tailored": "Stocked with {0} for your next upgrade",
+  "offer.power_breakthrough.title": "Breakthrough Pack",
+  "offer.tag.limited": "LIMITED",
+  "runner.defeat.bought": "Bought! Tap Retry",
+  "runner.defeat.bought_banner": "Bought! War Banner active — tap Retry",
+  "runner.defeat.boost_tip": "A War Banner adds +{0}% damage and HP to help clear this run",
+  "runner.defeat.breakthrough_note": "One-time offer — built to clear Levels 31–33",
+  "runner.defeat.close_tip": "Your squad is strong enough — dodge hazards or train heroes for extra margin",
+  "runner.defeat.losses_free": "Losses are free — War Banners are only spent on a win",
+  "runner.defeat.near_boss": "Almost to the boss — only {0} m away!",
+  "runner.defeat.near_boss_fight": "So close! The boss had only {0}% HP left",
+  "runner.defeat.near_finish": "So close! You reached {0}% ({1} m from the finish)!",
+  "runner.defeat.reached_boss": "You reached the boss ({0}% HP left)",
+  "runner.defeat.short_banner": "Your squad was {0}% short — a War Banner adds +{1}% damage and HP",
+  "runner.defeat.short_with_banner": "Your squad was {0}% short even with a War Banner — boost heroes with Hero Tomes",
+  "runner.defeat.time_left": "{0} left"
 }

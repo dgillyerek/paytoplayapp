@@ -813,5 +813,20 @@
   "merchant.deal.bundle_timber": "Kereste Baronu Vagonu",
   "merchant.deal.bundle_harvest": "Kraliyet Erzak Arabası",
   "merchant.deal.bundle_clockmaker": "Saatçi Ekspresi",
-  "merchant.tailored": "Sonraki yükseltmen için {0} dolu"
+  "merchant.tailored": "Sonraki yükseltmen için {0} dolu",
+  "offer.power_breakthrough.title": "Atılım Paketi",
+  "offer.tag.limited": "SINIRLI",
+  "runner.defeat.bought": "Alındı! Tekrar Dene'ye dokun",
+  "runner.defeat.bought_banner": "Alındı! Savaş Sancağı etkin — Tekrar Dene",
+  "runner.defeat.boost_tip": "Savaş Sancağı bu koşuda +{0}% hasar ve CP ekler",
+  "runner.defeat.breakthrough_note": "Tek seferlik — Seviye 31–33'u geçmek için",
+  "runner.defeat.close_tip": "Ekibin yeterince güçlü — tuzaklardan kaç veya kahraman eğit",
+  "runner.defeat.losses_free": "Yenilgiler ücretsizdir — Sancaklar yalnızca zaferde harcanır",
+  "runner.defeat.near_boss": "Patronuna neredeyse vardın — sadece {0} m kaldı!",
+  "runner.defeat.near_boss_fight": "Çok yakındı! Patronun sadece %{0} CP'si kaldı",
+  "runner.defeat.near_finish": "Çok yakındı! %{0} ilerledin (bitişe {1} m)!",
+  "runner.defeat.reached_boss": "Patrona ulaşıldı (%{0} CP kaldı)",
+  "runner.defeat.short_banner": "Ekibin %{0} eksik kaldı — Sancak +{1}% hasar ve CP ekler",
+  "runner.defeat.short_with_banner": "Sancakla bile %{0} eksik — kahramanları Kitaplarla güçlendir",
+  "runner.defeat.time_left": "Kalan {0}"
 }
