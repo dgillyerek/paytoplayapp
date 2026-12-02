@@ -103,8 +103,8 @@ namespace Survival.Domain.Runner
                 case FighterNames.Blightroot:
                     return new RunnerAttackClip(
                         BlightrootBattlePoses.AttackSeconds,
-                        LockedBattleHits.BlightrootContactFrame / Fps,
-                        "LockedBattleHits.BlightrootContactFrame f" + LockedBattleHits.BlightrootContactFrame,
+                        LockedBattleHits.BlightrootThrowFrame / Fps,
+                        "LockedBattleHits.BlightrootThrowFrame f" + LockedBattleHits.BlightrootThrowFrame,
                         fixedSpeed: true);
                 case FighterNames.Malzareth:
                 case FighterNames.Seraphine:

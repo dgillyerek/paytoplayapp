@@ -238,6 +238,17 @@ namespace Survival.Domain.Roster
         /// </summary>
         public const int BlightrootContactFrame = 42;
 
+        /// <summary>
+        /// The runner rock's release on the same "mutant swiping" take (Derek 2026-12-02: "the projectile should start
+        /// when his hand moves forward just past his face"). Sampled from the FBX: the left claw crosses in front of his
+        /// head going forward between frames 37 and 38 (frame 38: claw 1.63 m up, 0.35 m ahead of the head), reaches
+        /// furthest forward on 40, and is down at hip height coming back by 42. Tried in the runner preview: 38 "much
+        /// better", 49 "way too far", 42 "still too late"; Derek picked frame 39 (1.30 s), one past 38, the claw out in
+        /// front at head height on its way to full reach. The rock leaves this frame's claw pose and flies straight at
+        /// the target (RunnerLevelView.StraightFrom). The battle's melee hit stays on <see cref="BlightrootContactFrame"/>.
+        /// </summary>
+        public const int BlightrootThrowFrame = 39;
+
         /// <summary>Sir Aldric's blue, #1b3060 (27, 48, 96).</summary>
         public static readonly float[] SirAldricBlueRgb = { 27f / 255f, 48f / 255f, 96f / 255f };
 

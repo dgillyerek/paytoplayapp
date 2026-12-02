@@ -50,17 +50,14 @@ namespace Survival.Unity
         /// <summary>How far ahead of the hero a held key can push the steer point (m).</summary>
         private const float KeyLeadMetres = 1.2f;
         private const float DragMetresPerScreen = 9.5f;
-        private const float ShotHeight = 1.15f;
+        internal const float ShotHeight = 1.15f;
 
         /// <summary>Blightroot's thrown rock: 20% smaller than the 3.9 first pass (Derek 2026-12-01: 3.9 * 0.8 ≈ 3.1).
         /// The mesh radius is chosen so the rock reads about 1.5× the thorn's on-screen bulk, not a full boulder.</summary>
-        private const float BlightrootRockScale = 3.1f;
-
-        /// <summary>Metres of extra apex on the throw (on top of the hand-to-target lerp).</summary>
-        private const float BlightrootRockArc = 1.6f;
+        internal const float BlightrootRockScale = 3.1f;
 
         /// <summary>An enemy shot drawn from its hands eases onto its sim flight line over this long.</summary>
-        private const float ShotLaunchBlendSeconds = 0.25f;
+        internal const float ShotLaunchBlendSeconds = 0.25f;
 
         /// <summary>Enemies whose attack take is playing ahead of its shot (AttackStarted seen, Fired not yet).</summary>
         private readonly HashSet<int> _foeTakes = new HashSet<int>();
@@ -453,6 +450,8 @@ namespace Survival.Unity
             {
                 r.Late(dt);
             }
+
+            SeatThrowsInClaws();
 
             foreach (var b in _boxes.Values)
             {
@@ -912,15 +911,15 @@ namespace Survival.Unity
                 }
 
                 var to = new Vector3(s.X, ShotHeight, s.Z);
-                if (view.Kind == ShotKind.Rock)
+                view.FlightAt = to;
+                if (view.Aim > 0f)
                 {
-                    // A thrown rock: leaves the arm, lobs in an arc, and tumbles. Not a flat, nose-forward bullet.
-                    var u = view.FlightRange > 0.05f ? Mathf.Clamp01(s.Travelled / view.FlightRange) : 0f;
-                    var y = Mathf.Lerp(view.Origin.y, ShotHeight, u) + (4f * u * (1f - u) * BlightrootRockArc);
-                    var k = Mathf.Clamp01(u / 0.12f);
-                    to = new Vector3(Mathf.Lerp(view.Origin.x, s.X, k), y, Mathf.Lerp(view.Origin.z, s.Z, k));
+                    // Blightroot's rock: one straight line from his claw to the target (Pools.StraightFrom), then on
+                    // along the sim's line past it (Derek 2026-12-02: straight, not the lobbed arc).
+                    var line = new Vector3(s.DX, 0f, s.DZ);
+                    var k = Mathf.Max(0f, 1f - (Vector3.Dot(to - view.Start, line) / view.Aim));
+                    to += view.Launch * k;
                     view.Root.position = to;
-                    view.Root.Rotate(view.Spin * Time.deltaTime, Space.Self);
                 }
                 else
                 {
@@ -934,10 +933,16 @@ namespace Survival.Unity
 
                     var dir = to - view.Root.position;
                     view.Root.position = to;
-                    if (dir.sqrMagnitude > 1e-6f)
+                    if (view.Kind != ShotKind.Rock && dir.sqrMagnitude > 1e-6f)
                     {
                         view.Root.rotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
                     }
+                }
+
+                if (view.Kind == ShotKind.Rock)
+                {
+                    // A thrown rock tumbles; it is not a nose-forward bullet.
+                    view.Root.Rotate(view.Spin * Time.deltaTime, Space.Self);
                 }
 
                 if (view.Kind == ShotKind.Bolt && view.Halo != null && _cam != null)
@@ -1135,7 +1140,8 @@ namespace Survival.Unity
                 rig.SetEvaluateEvery(RunnerFoeLod.EvaluateEvery(f.Z - _run.Hero.Z, f.Attacking, f.Boss));
                 // Walking shooters (Vespera, Bonequill) keep their legs on the walk under the take; any other foe the sim is
                 // moving between swings walks instead of sliding in its attack / rest-gap pose.
-                switch (RunnerWalkingShooterFoes.BodyFor(f.Walking, f.Attacking, f.InTake, RunnerWalkingShooterFoes.Applies(rig.Data.Name)))
+                // Blightroot's swipe plays on through his claw's reach after the thorn leaves (RunnerRig.HoldsSwipe).
+                switch (RunnerWalkingShooterFoes.BodyFor(f.Walking, f.Attacking, f.InTake || rig.HoldsSwipe, RunnerWalkingShooterFoes.Applies(rig.Data.Name)))
                 {
                     case RunnerFoeBody.AttackWalking:
                         rig.WalkUnderAttack(true);
@@ -1734,12 +1740,19 @@ namespace Survival.Unity
             public Vector3 Launch;
             public float LaunchLeft;
 
-            /// <summary>World position the rock left from (the throwing arm), and how far the sim shot will travel, for the throw arc.</summary>
-            public Vector3 Origin;
-            public float FlightRange;
-
             /// <summary>Tumble axis, degrees per second (rocks only).</summary>
             public Vector3 Spin;
+
+            /// <summary>Blightroot threw it this frame: LateUpdate seats it in his claw as posed (SeatThrowsInClaws).</summary>
+            public RunnerRig? ClawOf;
+
+            /// <summary>The sim's flight point this frame (before the launch offset).</summary>
+            public Vector3 FlightAt;
+
+            /// <summary>Straight-thrown shot (Blightroot): the sim point it left from and how far down its line the target was; Aim 0 = not straight.</summary>
+            public Vector3 Start;
+            public float Aim;
+            public Vector3 Line;
         }
 
         private string ShooterName(RunnerShot s)
@@ -1758,7 +1771,7 @@ namespace Survival.Unity
             return _run.Member(s.Shooter)?.Unit.Roster ?? "";
         }
 
-        private static void ShotColors(string name, out Color core, out Color glow)
+        internal static void ShotColors(string name, out Color core, out Color glow)
         {
             switch (name)
             {
