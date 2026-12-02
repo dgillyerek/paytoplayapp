@@ -118,6 +118,80 @@ public class WanderingMerchantTests
         Assert.Equal(m.ArrivesAt, copy.ArrivesAt);
         Assert.Equal(m.LeavesAt, copy.LeavesAt);
         Assert.Equal(m.Offers.Select(o => (o.Deal.Id, o.Bought)), copy.Offers.Select(o => (o.Deal.Id, o.Bought)));
+        Assert.Equal(m.LastSkuDealId, copy.LastSkuDealId);
         Assert.False(copy.Apply("[]"));
+    }
+
+    [Fact]
+    public void PaidBundle_RotatesAcrossVisits_NeverRepeatingBackToBack()
+    {
+        var (m, now) = Make(13);
+        var seen = new HashSet<string>();
+        var prev = m.Offers[2].Deal.Id;
+        seen.Add(prev);
+        for (var i = 0; i < 40; i++)
+        {
+            now[0] = m.LeavesAt;
+            m.Tick();
+            var cur = m.Offers[2].Deal.Id;
+            Assert.NotEqual(prev, cur);
+            seen.Add(cur);
+            prev = cur;
+        }
+
+        Assert.True(seen.Count >= 4, "expected rotation across multiple paid bundles, saw: " + string.Join(", ", seen));
+    }
+
+    [Fact]
+    public void Personalization_LeansTowardUpgradeShortageResource()
+    {
+        var stoneShortage = new MerchantShortage(
+            new Dictionary<string, int> { [SurvIds.ResStone] = 4000 },
+            SurvIds.ResStone,
+            SurvIds.BasePlotHq01);
+
+        var masonHits = 0;
+        var woodHits = 0;
+        const int trials = 200;
+        for (var seed = 0; seed < trials; seed++)
+        {
+            var now = T0;
+            var m = new WanderingMerchant(MerchantConfig.Default, () => now, seed, () => stoneShortage);
+            Assert.Equal(SurvIds.ResStone, m.TailoredResource);
+            if (m.Offers[2].Deal.Id == "bundle_mason")
+            {
+                masonHits++;
+            }
+            else if (m.Offers[2].Deal.Id == "bundle_timber")
+            {
+                woodHits++;
+            }
+        }
+
+        // Mason's Quarry Cart (Stone focus) should strongly dominate over unrelated Timber Wagon when short on Stone.
+        Assert.True(masonHits > woodHits * 3, $"expected mason ({masonHits}) >> timber ({woodHits}) when short on stone");
+    }
+
+    [Fact]
+    public void ComputeShortage_FindsMissingUpgradeResourceOrActiveTimerBottleneck()
+    {
+        var clock = new Survival.Domain.Clock.ManualClock(1000);
+        var session = Survival.Domain.Tests.Hook.Session(clock);
+        var hook = session.Hook!;
+
+        // Give plenty of Gold and Wood, zero Stone -> Castle Lv 1->2 needs Stone.
+        hook.Wallet.Add(SurvIds.ResSoft, 100_000);
+        hook.Wallet.Add(SurvIds.ResWood, 100_000);
+        hook.Wallet.TrySpend(SurvIds.ResStone, hook.Wallet.Get(SurvIds.ResStone));
+        var s1 = MerchantNeeds.ComputeShortage(hook.Base, hook.Build);
+        Assert.Equal(SurvIds.ResStone, s1.PrimaryResource);
+        Assert.Equal(SurvIds.BasePlotHq01, s1.TargetPlotId);
+
+        // Give plenty of everything and start Castle upgrade -> bottleneck becomes speed-ups.
+        hook.Wallet.Add(SurvIds.ResStone, 100_000);
+        hook.Wallet.Add(SurvIds.ResFood, 100_000);
+        Assert.True(hook.Base.TryStartUpgrade(SurvIds.BasePlotHq01));
+        var s2 = MerchantNeeds.ComputeShortage(hook.Base, hook.Build);
+        Assert.Equal(SurvIds.ResSpeedupM, s2.PrimaryResource);
     }
 }

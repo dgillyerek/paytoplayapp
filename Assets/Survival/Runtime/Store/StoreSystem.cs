@@ -27,8 +27,29 @@ namespace Survival.Domain.Store
 
     public sealed record StoreDef(string Id, IReadOnlyList<OfferDef> Offers);
 
-    /// <summary>Theme-pack product row: sku.* → store product id + display price.</summary>
-    public sealed record ProductDef(string Sku, string ProductId, string PriceLabel);
+    /// <summary>Localized fallback price for one soft-launch / release country in products.json.</summary>
+    public sealed record RegionalPrice(string Currency, decimal Amount, string Label);
+
+    /// <summary>Theme-pack product row: sku.* → store product id + display price + optional regional prices.</summary>
+    public sealed record ProductDef(
+        string Sku,
+        string ProductId,
+        string PriceLabel,
+        IReadOnlyDictionary<string, RegionalPrice>? RegionalPrices = null)
+    {
+        public string FallbackPriceFor(string? countryCode)
+        {
+            if (!string.IsNullOrEmpty(countryCode) &&
+                RegionalPrices != null &&
+                RegionalPrices.TryGetValue(countryCode, out var regional) &&
+                !string.IsNullOrEmpty(regional.Label))
+            {
+                return regional.Label;
+            }
+
+            return PriceLabel;
+        }
+    }
 
     /// <summary>
     /// Result of one real-money purchase. With a live store (<see cref="ISkuPurchaseService.IsSandbox"/> false) Ok is only
@@ -43,7 +64,8 @@ namespace Survival.Domain.Store
         string? Error,
         IReadOnlyDictionary<string, int>? Grants = null,
         IReadOnlyList<string>? Entitlements = null,
-        bool Verified = false)
+        bool Verified = false,
+        double? ExpiresAt = null)
     {
         public static readonly IReadOnlyDictionary<string, int> NoGrants = new Dictionary<string, int>();
 
@@ -63,6 +85,8 @@ namespace Survival.Domain.Store
         bool IsSandbox { get; }
 
         void Purchase(string productId, Action<PurchaseOutcome> done);
+
+        string? TryLocalizedPrice(string productId);
     }
 
     /// <summary>Sandbox only: every purchase succeeds immediately, nothing is charged.</summary>
@@ -76,6 +100,8 @@ namespace Survival.Domain.Store
         public bool FailNext { get; set; }
 
         public IReadOnlyList<string> History => _history;
+
+        public string? TryLocalizedPrice(string productId) => null;
 
         public void Purchase(string productId, Action<PurchaseOutcome> done)
         {
@@ -137,6 +163,19 @@ namespace Survival.Domain.Store
         public ProductDef? ProductFor(string? sku) =>
             sku != null && _products.TryGetValue(sku, out var p) ? p : null;
 
+        /// <summary>Live localized store price when fetched from Play/App Store, otherwise regional/USD fallback.</summary>
+        public string DisplayPrice(string? sku, string? fallbackCountry = null)
+        {
+            var product = ProductFor(sku);
+            if (product == null)
+            {
+                return "";
+            }
+
+            var live = Purchases.TryLocalizedPrice(product.ProductId);
+            return !string.IsNullOrEmpty(live) ? live : product.FallbackPriceFor(fallbackCountry);
+        }
+
         public bool CanAfford(OfferDef offer) =>
             !string.Equals(offer.Kind, OfferKinds.Currency, StringComparison.Ordinal) || Wallet.CanAfford(offer.Price);
 
@@ -158,8 +197,12 @@ namespace Survival.Domain.Store
             return true;
         }
 
-        /// <summary>Buy a SKU offer through the purchase service; grants on success.</summary>
-        public void BuySku(string offerId, Action<PurchaseOutcome> done)
+        /// <summary>
+        /// Buy a SKU offer through the purchase service; grants on success.
+        /// <paramref name="sandboxGrants"/> overrides the local offer table in sandbox only (e.g. first-buy 2× gems);
+        /// live builds always credit the server's reply.
+        /// </summary>
+        public void BuySku(string offerId, Action<PurchaseOutcome> done, IReadOnlyDictionary<string, int>? sandboxGrants = null)
         {
             var offer = FindOffer(offerId);
             var product = offer == null ? null : ProductFor(offer.Sku);
@@ -179,14 +222,15 @@ namespace Survival.Domain.Store
                     return;
                 }
 
-                Wallet.Grant(outcome.WalletGrants(offer.Grants, sandbox));
+                // Wallet resources only: shard: / other roster keys are applied by the shop or EntitlementInbox.
+                Wallet.Grant(CampaignGrants.WalletPortion(outcome.WalletGrants(sandboxGrants ?? offer.Grants, sandbox)));
                 done(outcome);
             });
         }
 
         /// <summary>
         /// A server-verified purchase that arrived with no buy call waiting (an approved Ask-to-Buy / Play pending
-        /// payment, or a transaction re-delivered after a crash). Credits the server's grants. Returns false when unverified.
+        /// payment, or a transaction re-delivered after a crash). Credits the server's wallet grants. Returns false when unverified.
         /// </summary>
         public bool ApplyServerGrant(PurchaseOutcome outcome)
         {
@@ -195,7 +239,7 @@ namespace Survival.Domain.Store
                 return false;
             }
 
-            Wallet.Grant(outcome.Grants ?? PurchaseOutcome.NoGrants);
+            Wallet.Grant(CampaignGrants.WalletPortion(outcome.Grants ?? PurchaseOutcome.NoGrants));
             return true;
         }
     }

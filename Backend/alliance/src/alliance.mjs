@@ -1,13 +1,35 @@
 // Alliance, chat, help and gift routes. Pure rules are exported for tests; routes take the shared helpers from index.mjs.
 
 export const RULES = { maxHelps: 10, minHelpSeconds: 60, maxHelpSeconds: 3600, helpRewardsPerDay: 30, goldPerHelp: 100,
-  chatMax: 280, maxMembers: 50, giftGemsPerHelpRequestClosed: 2 };
+  chatMax: 280, maxMembers: 50, giftGemsPerHelpRequestClosed: 2, giftGemsPerPackPurchase: 2 };
 
 /** alliance_members.role values. 2 and 3 are member ranks between MEMBER and OFFICER. */
 export const ROLE = { MEMBER: 1, OFFICER: 4, LEADER: 5 };
 
 /** Gems each helper gets when a help request they helped on fills up. */
 export const HELP_THANKS_GEMS = RULES.giftGemsPerHelpRequestClosed;
+
+/** Gems each guildmate gets when a member buys a pack (power / featured / event). */
+export const PACK_GIFT_GEMS = RULES.giftGemsPerPackPurchase;
+
+/**
+ * Fan out alliance_gifts to every guildmate except the buyer. Source keys are
+ * pack:&lt;purchaseId&gt;:&lt;recipient&gt; so re-validates are idempotent (unique on source+recipient).
+ * No-op when the buyer is not in an alliance. Returns the number of rows inserted.
+ */
+export async function fanOutPackGifts(q, { playerId, purchaseId, gems = PACK_GIFT_GEMS }) {
+  if (!playerId || purchaseId == null) return 0;
+  const { rowCount } = await q(
+    `INSERT INTO alliance_gifts(alliance_id, recipient_id, source, gems)
+     SELECT buyer.alliance_id, mate.player_id, 'pack:' || $2::text || ':' || mate.player_id::text, $3
+     FROM alliance_members buyer
+     JOIN alliance_members mate ON mate.alliance_id = buyer.alliance_id AND mate.player_id <> buyer.player_id
+     WHERE buyer.player_id = $1
+     ON CONFLICT (source, recipient_id) DO NOTHING`,
+    [playerId, String(purchaseId), gems],
+  );
+  return rowCount ?? 0;
+}
 
 const posInt = (v) => {
   const n = typeof v === "string" && /^\d+$/.test(v) ? Number(v) : v;

@@ -95,8 +95,8 @@ public sealed class AndroidCiWorkflowTests
         }
 
         var connect = File.ReadAllText(Path.Combine(Root, "ProjectSettings", "UnityConnectSettings.asset"));
-        Assert.Matches(@"UnityAdsSettings:\n    m_Enabled: 0\n", connect);
-        Assert.Matches(@"UnityAnalyticsSettings:\n    m_Enabled: 0\n", connect);
+        Assert.Matches(@"UnityAdsSettings:\r?\n    m_Enabled: 0\r?\n", connect);
+        Assert.Matches(@"UnityAnalyticsSettings:\r?\n    m_Enabled: 0\r?\n", connect);
         var plugins = Path.Combine(Root, "Assets", "Plugins");
         if (Directory.Exists(plugins))
         {

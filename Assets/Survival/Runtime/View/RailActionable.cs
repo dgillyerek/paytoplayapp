@@ -1,6 +1,7 @@
 #nullable enable
 using Survival.Domain.Crusade;
 using Survival.Domain.Guild;
+using Survival.Domain.Subscription;
 using Survival.Domain.Taps;
 
 namespace Survival.Domain.View
@@ -32,6 +33,11 @@ namespace Survival.Domain.View
         public static bool Crusade(int readyCount, bool hasPremium) => readyCount > 0 || !hasPremium;
 
         public static bool Crusade(CrusadeBanner banner) => Crusade(banner.ReadyCount, banner.HasPremium);
+
+        /// <summary>Royal Charter subscription: daily gems ready to claim, or subscription still available to join.</summary>
+        public static bool RoyalCharter(bool isActive, bool canClaimDaily) => !isActive || canClaimDaily;
+
+        public static bool RoyalCharter(Survival.Domain.Subscription.RoyalCharter charter) => RoyalCharter(charter.IsActive, charter.CanClaimDaily);
 
         /// <summary>Guild Help: guildmates to help, or own timers to ask help on.</summary>
         public static bool Guild(int helpable, int askable) => helpable > 0 || askable > 0;

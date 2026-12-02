@@ -10,6 +10,7 @@ using Survival.Domain.Gift;
 using Survival.Domain.Ids;
 using Survival.Domain.Quest;
 using Survival.Domain.Store;
+using Survival.Domain.Subscription;
 
 namespace Survival.Domain.Session
 {
@@ -128,6 +129,78 @@ namespace Survival.Domain.Session
         /// <summary>The temporary builder's store row (price label, product id), or null when the theme pack lacks it.</summary>
         public ProductDef? TempBuilderProduct => Store.ProductFor(SurvIds.SkuTempBuilder);
 
+        /// <summary>The permanent $4.99 "Second Builder" store row, or null when the theme pack lacks it.</summary>
+        public ProductDef? PermanentBuilderProduct => Store.ProductFor(SurvIds.SkuPermanentBuilder);
+
+        /// <summary>True once the player owns the one-time permanent Second Builder.</summary>
+        public bool HasPermanentBuilder => Timers.PermanentExtraSlot;
+
+        /// <summary>Offer the permanent $4.99 Second Builder when not yet owned and available in products.json.</summary>
+        public bool PermanentBuilderOffered => !Timers.PermanentExtraSlot && PermanentBuilderProduct != null;
+
+        /// <summary>Offer either the permanent Second Builder or the 12h Temp Builder when a plot upgrade is blocked by busy builders.</summary>
+        public bool AnyBuilderOffered(string plotId) =>
+            Base.CheckUpgrade(plotId) == UpgradeBlock.QueueBusy && (PermanentBuilderOffered || (!Timers.ExtraSlotActive && TempBuilderProduct != null));
+
+        /// <summary>Offer either the permanent Second Builder or the 12h Temp Builder when a build is blocked by busy builders.</summary>
+        public bool AnyBuilderOfferedForBuild(string type, string? spotId = null) =>
+            Build.Check(type, spotId) == BuildBlock.QueueBusy && (PermanentBuilderOffered || (!Timers.ExtraSlotActive && TempBuilderProduct != null));
+
+        /// <summary>
+        /// Buy the one-time permanent Second Builder ($4.99): permanently unlocks a 2nd build slot.
+        /// Refused if already owned.
+        /// </summary>
+        public void BuyPermanentBuilder(Action<PurchaseOutcome> done)
+        {
+            var product = PermanentBuilderProduct;
+            if (product == null)
+            {
+                done(new PurchaseOutcome(false, "", "", "store.unknown_offer"));
+                return;
+            }
+
+            if (Timers.PermanentExtraSlot)
+            {
+                done(new PurchaseOutcome(false, product.ProductId, "", "store.already_bought"));
+                return;
+            }
+
+            Store.Purchases.Purchase(product.ProductId, outcome =>
+            {
+                if (!outcome.Unlocks(Store.Purchases.IsSandbox))
+                {
+                    done(outcome.Ok ? outcome with { Ok = false, Error = outcome.Error ?? "iap.unverified" } : outcome);
+                    return;
+                }
+
+                Timers.PermanentExtraSlot = true;
+                done(outcome);
+            });
+        }
+
+        /// <summary>Buy the permanent Second Builder, then start the upgrade that asked for it.</summary>
+        public void BuyPermanentBuilderAndUpgrade(string plotId, Action<bool> done) =>
+            BuyPermanentBuilder(o => done(o.Ok && Base.TryStartUpgrade(plotId)));
+
+        /// <summary>Buy the permanent Second Builder, then place the building that asked for it.</summary>
+        public void BuyPermanentBuilderAndBuild(string type, string? spotId, Action<BasePlot?> done) =>
+            BuyPermanentBuilder(o => done(o.Ok ? Build.TryBuild(type, spotId) : null));
+
+        /// <summary>
+        /// Sync live Royal Charter subscription perks onto this session:
+        /// active Charter grants the second builder slot and auto-collecting farms.
+        /// </summary>
+        public void SyncRoyalCharter(RoyalCharter? charter)
+        {
+            if (charter == null)
+            {
+                return;
+            }
+
+            Timers.SubscriptionSlotUntil = charter.ExpiresAt;
+            Base.AutoCollectFarms = charter.IsActive;
+        }
+
         /// <summary>
         /// Buy the temporary builder through the (sandbox) purchase service: on success one extra builder for
         /// <see cref="TempBuilderSeconds"/>. Refused while one is still hired.
@@ -174,6 +247,15 @@ namespace Survival.Domain.Session
                 return false;
             }
 
+            RouteEnergyGrant(outcome.Grants);
+
+            var perm = PermanentBuilderProduct;
+            if ((perm != null && string.Equals(outcome.ProductId, perm.ProductId, StringComparison.Ordinal))
+                || HasEntitlement(outcome.Entitlements, "ent.permanent_builder"))
+            {
+                Timers.PermanentExtraSlot = true;
+            }
+
             var builder = TempBuilderProduct;
             if (builder != null && string.Equals(outcome.ProductId, builder.ProductId, StringComparison.Ordinal) && !Timers.ExtraSlotActive)
             {
@@ -181,6 +263,44 @@ namespace Survival.Domain.Session
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// Energy IAP / bag grants top up the energy meter (same as free-gift energy). Pulls res.energy back out of the
+        /// wallet after <see cref="StoreSystem.ApplyServerGrant"/> so marches spend the meter, not a bag stack.
+        /// </summary>
+        public void RouteEnergyGrant(IReadOnlyDictionary<string, int>? grants)
+        {
+            if (Energy == null || grants == null || !grants.TryGetValue(SurvIds.ResEnergy, out var n) || n <= 0)
+            {
+                return;
+            }
+
+            var moved = Math.Min(n, Wallet.Get(SurvIds.ResEnergy));
+            if (moved > 0)
+            {
+                Wallet.Add(SurvIds.ResEnergy, -moved);
+            }
+
+            Energy.Grant(n);
+        }
+
+        private static bool HasEntitlement(IReadOnlyList<string>? list, string id)
+        {
+            if (list == null)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < list.Count; i++)
+            {
+                if (string.Equals(list[i], id, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Hire the temporary builder, then start the upgrade that asked for it. Ok only when both happened.</summary>

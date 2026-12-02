@@ -102,8 +102,14 @@ namespace Survival.Domain.Base
         public TimerQueue Timers { get; }
         public IReadOnlyList<BasePlot> Plots => _plots;
 
-        /// <summary>(plot, resource, amount) after a tap-collect.</summary>
+        /// <summary>(plot, resource, amount) after a tap-collect or farm auto-collect.</summary>
         public event Action<BasePlot, string, int>? Collected;
+
+        /// <summary>(plot, resource, amount) after a farm automatically collects itself (Royal Charter perk).</summary>
+        public event Action<BasePlot, string, int>? AutoCollected;
+
+        /// <summary>When true (Royal Charter active), farms automatically collect into the wallet on <see cref="Tick"/>.</summary>
+        public bool AutoCollectFarms { get; set; }
 
         /// <summary>(plot, new level) after an upgrade finishes (also level 1 when a construction finishes).</summary>
         public event Action<BasePlot, int>? LevelReached;
@@ -222,6 +228,9 @@ namespace Survival.Domain.Base
 
         public static string UpgradeTimerId(string plotId) => "base.timer." + plotId;
 
+        public static bool IsFarm(BasePlot p) =>
+            p.IsProducer && string.Equals(p.Def.Produces, SurvIds.ResFood, StringComparison.Ordinal);
+
         public void Tick()
         {
             var now = Clock.Now;
@@ -229,12 +238,19 @@ namespace Survival.Domain.Base
             {
                 var dt = now - p.LastTick;
                 p.LastTick = now;
-                if (dt <= 0 || !p.IsProducer)
+                if (dt > 0 && p.IsProducer)
                 {
-                    continue;
+                    p.Stored = Math.Min(p.Current.Capacity, p.Stored + p.Current.PerHour / 3600.0 * dt);
                 }
 
-                p.Stored = Math.Min(p.Current.Capacity, p.Stored + p.Current.PerHour / 3600.0 * dt);
+                if (AutoCollectFarms && IsFarm(p) && p.CanCollect)
+                {
+                    var amount = p.Collectable;
+                    p.Stored -= amount;
+                    Wallet.Add(p.Def.Produces!, amount);
+                    Collected?.Invoke(p, p.Def.Produces!, amount);
+                    AutoCollected?.Invoke(p, p.Def.Produces!, amount);
+                }
             }
         }
 

@@ -185,7 +185,7 @@ namespace Survival.Domain.Store
                 : 0;
 
         public string PriceLabel(PowerPackRow row) =>
-            Store.ProductFor(row.Offer.Sku)?.PriceLabel is { Length: > 0 } label ? label : "$" + row.Pack.Usd.ToString("0.00", CultureInfo.InvariantCulture);
+            Store.DisplayPrice(row.Offer.Sku) is { Length: > 0 } label ? label : "$" + row.Pack.Usd.ToString("0.00", CultureInfo.InvariantCulture);
 
         public void Buy(string offerId, Action<PurchaseOutcome> done)
         {

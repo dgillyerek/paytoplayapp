@@ -270,6 +270,11 @@ namespace Survival.Unity
             // Heroes screen + Battle Setup (campaign.json); without the hook layer it still runs, minus celebrations.
             var campaignView = GetComponent<SurvivalCampaignView>() ?? gameObject.AddComponent<SurvivalCampaignView>();
             campaignView.Build(this, Session, hookOn ? GetComponent<SurvivalHookView>() : null);
+            if (campaignView.EventPacks != null)
+            {
+                // Live-event packs are available: keep the Events rail visible even without hud.events_body copy.
+                SetRailShown("rail.events", true);
+            }
 
             // Runner: Walk & Fight (RunnerLevel scene) behind a painted event button; pays through the campaign wallet.
             var runnerEntry = GetComponent<SurvivalRunnerEntry>() ?? gameObject.AddComponent<SurvivalRunnerEntry>();
@@ -741,6 +746,19 @@ namespace Survival.Unity
 
         private void ToggleEventsTip()
         {
+            // Prefer the live-event pack sheet when monetization content is wired.
+            var campaign = GetComponent<SurvivalCampaignView>();
+            if (campaign?.EventPacks != null)
+            {
+                if (_eventsTip != null)
+                {
+                    _eventsTip.gameObject.SetActive(false);
+                }
+
+                campaign.OpenEventPacks();
+                return;
+            }
+
             if (_eventsTip == null)
             {
                 return;

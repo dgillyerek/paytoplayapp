@@ -23,6 +23,8 @@ namespace Survival.Unity
         partial void EngageTick_Crusade();
         partial void EngageAttach_Guild();
         partial void EngageTick_Guild();
+        partial void EngageAttach_RoyalCharter();
+        partial void EngageTick_RoyalCharter();
         partial void EngageTick_KingdomPath();
         partial void EngageTick_Timers();
 
@@ -45,12 +47,14 @@ namespace Survival.Unity
                 EngageAttach_Trophy();
                 EngageAttach_Crusade();
                 EngageAttach_Guild();
+                EngageAttach_RoyalCharter();
             }
 
             EngageTick_Daily();
             EngageTick_Trophy();
             EngageTick_Crusade();
             EngageTick_Guild();
+            EngageTick_RoyalCharter();
             EngageTick_KingdomPath();
             EngageTick_Timers();
         }

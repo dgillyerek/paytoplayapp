@@ -263,8 +263,10 @@ public sealed class IapStoreGrantTests
     private sealed class ScriptedLive : ISkuPurchaseService
     {
         public PurchaseOutcome? Next { get; set; }
+        public string? LocalizedPrice { get; set; }
         public bool IsSandbox => false;
         public void Purchase(string productId, Action<PurchaseOutcome> done) => done(Next! with { ProductId = productId });
+        public string? TryLocalizedPrice(string productId) => LocalizedPrice;
     }
 
     private static StoreSystem Store(ISkuPurchaseService pay, Wallet wallet) => new(Hook.Catalog().Stores, Hook.Products(), pay, wallet);
@@ -580,8 +582,16 @@ public sealed class IapRewardCatalogTests
             checkedSkus.Add(offer.Sku!);
         }
 
-        var bundle = MerchantConfig.Default.Deals.Single(d => d.Kind == MerchantDealKinds.Sku);
-        Assert.Equal(bundle.Grants.OrderBy(kv => kv.Key), rewards.Find(MerchantConfig.BundleSku)!.Grants.OrderBy(kv => kv.Key));
+        var bundles = MerchantConfig.Default.Deals.Where(d => d.Kind == MerchantDealKinds.Sku).ToList();
+        Assert.True(bundles.Count >= 4, "merchant should rotate multiple paid bundles");
+        foreach (var bundle in bundles)
+        {
+            Assert.False(string.IsNullOrEmpty(bundle.Sku));
+            var r = rewards.Find(bundle.Sku!);
+            Assert.NotNull(r);
+            Assert.Equal(bundle.Grants.OrderBy(kv => kv.Key), r!.Grants.OrderBy(kv => kv.Key));
+        }
+
         Assert.Contains(SurvIds.SkuPowerT1, checkedSkus);
     }
 
@@ -589,22 +599,92 @@ public sealed class IapRewardCatalogTests
     public void Unlock_products_grant_no_wallet_resources_and_carry_an_entitlement()
     {
         var rewards = Rewards();
-        foreach (var sku in new[] { "sku.track_premium", "sku.track_royal", "sku.track_royal_upgrade", "sku.pass_season", "sku.temp_builder" })
+        foreach (var sku in new[] { "sku.track_premium", "sku.track_royal", "sku.track_royal_upgrade", "sku.pass_season", "sku.temp_builder", "sku.skin_rowan_coat", "sku.permanent_builder", "sku.royal_charter" })
         {
             var r = rewards.Find(sku)!;
             Assert.Empty(r.Grants);
             Assert.NotEmpty(r.Entitlements);
         }
 
-        Assert.All(new[] { "sku.track_premium", "sku.track_royal", "sku.track_royal_upgrade" }, s => Assert.Equal(IapProductType.NonConsumable, rewards.Find(s)!.Type));
+        Assert.All(new[] { "sku.track_premium", "sku.track_royal", "sku.track_royal_upgrade", "sku.skin_rowan_coat", "sku.permanent_builder" }, s => Assert.Equal(IapProductType.NonConsumable, rewards.Find(s)!.Type));
+        Assert.Equal(IapProductType.Subscription, rewards.Find("sku.royal_charter")!.Type);
         Assert.Equal(IapProductType.Consumable, rewards.Find("sku.pass_season")!.Type); // a new banner each 28-day season
+        Assert.All(new[] { "sku.hero_bundle_oakenshield", "sku.hero_bundle_stormcrest", "sku.hero_bundle_emberfang", "sku.hero_bundle_seraphine", "sku.hero_bundle_kaelen" }, s =>
+        {
+            var r = rewards.Find(s)!;
+            Assert.Equal(IapProductType.NonConsumable, r.Type);
+            Assert.NotEmpty(r.Entitlements);
+            Assert.Contains(r.Grants.Keys, k => k.StartsWith("shard:", StringComparison.Ordinal));
+        });
     }
 
     [Fact]
-    public void Prices_are_marked_as_placeholders_pending_Derek()
+    public void Soft_launch_regional_prices_are_finalized_for_ca_ph_au_nz()
     {
         var json = File.ReadAllText(Path.Combine(TestPaths.PackDir, "store", "products.json"));
-        Assert.Contains("PLACEHOLDER", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("PLACEHOLDER", json, StringComparison.Ordinal);
+        var products = Hook.Products();
+        Assert.Equal(31, products.Count);
+        var regions = new[] { "US", "CA", "PH", "AU", "NZ" };
+        var currencies = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["US"] = "USD", ["CA"] = "CAD", ["PH"] = "PHP", ["AU"] = "AUD", ["NZ"] = "NZD",
+        };
+        foreach (var p in products.Values)
+        {
+            Assert.NotNull(p.RegionalPrices);
+            foreach (var code in regions)
+            {
+                Assert.True(p.RegionalPrices!.TryGetValue(code, out var row), $"{p.Sku} missing {code}");
+                Assert.Equal(currencies[code], row!.Currency);
+                Assert.True(row.Amount > 0m, $"{p.Sku} {code}");
+                Assert.False(string.IsNullOrWhiteSpace(row.Label));
+            }
+
+            var us = p.RegionalPrices!["US"].Amount;
+            var ph = p.RegionalPrices["PH"];
+            Assert.Equal("PHP", ph.Currency);
+            Assert.True(ph.Amount >= 15m, $"{p.Sku} PH floor");
+            Assert.True((double)ph.Amount <= (double)us * 58.0 * 0.55 + 0.01, $"{p.Sku} PH PPP");
+        }
+
+        void AssertIncreasing(params string[] skus)
+        {
+            foreach (var code in regions)
+            {
+                decimal? prev = null;
+                foreach (var sku in skus)
+                {
+                    var amount = products[sku].RegionalPrices![code].Amount;
+                    if (prev != null)
+                    {
+                        Assert.True(amount > prev, $"{sku} {code} {amount} <= {prev}");
+                    }
+
+                    prev = amount;
+                }
+            }
+        }
+
+        AssertIncreasing("sku.hard_s", "sku.hard_m", "sku.hard_l", "sku.hard_xl", "sku.hard_xxl", "sku.hard_mega");
+        AssertIncreasing("sku.energy_s", "sku.energy_m", "sku.energy_l");
+        AssertIncreasing("sku.power_t1", "sku.power_t2", "sku.power_t3", "sku.power_t4", "sku.power_t5", "sku.power_t6");
+        AssertIncreasing("sku.track_premium", "sku.track_royal");
+
+        var pay = new PriceScript { LocalizedPrice = "₱125.00" };
+        var store = new StoreSystem(Hook.Catalog().Stores, products, pay, new Wallet());
+        Assert.Equal("₱125.00", store.DisplayPrice("sku.hard_m"));
+        pay.LocalizedPrice = null;
+        Assert.Equal(products["sku.hard_m"].RegionalPrices!["PH"].Label, store.DisplayPrice("sku.hard_m", "PH"));
+        Assert.Equal(products["sku.hard_m"].PriceLabel, store.DisplayPrice("sku.hard_m", "XX"));
+    }
+
+    private sealed class PriceScript : ISkuPurchaseService
+    {
+        public string? LocalizedPrice { get; set; }
+        public bool IsSandbox => true;
+        public void Purchase(string productId, Action<PurchaseOutcome> done) => done(new PurchaseOutcome(false, productId, "", "unused"));
+        public string? TryLocalizedPrice(string productId) => LocalizedPrice;
     }
 
     [Fact]

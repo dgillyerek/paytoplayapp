@@ -550,8 +550,9 @@ namespace Survival.Domain.Runner
                     continue;
                 }
 
-                // A ranged foe stops once the squad is inside its range and shoots; everything else keeps coming.
-                if (f.Unit.Ranged && dist <= reach * 0.8f)
+                // A ranged foe stops once the squad is inside its range and shoots; everything else keeps coming (an
+                // advancing thrower too: it hurls on the way in).
+                if (f.Unit.Ranged && !f.Unit.Advances && dist <= reach * 0.8f)
                 {
                     continue;
                 }

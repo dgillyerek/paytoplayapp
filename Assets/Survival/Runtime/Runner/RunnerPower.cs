@@ -170,4 +170,56 @@ namespace Survival.Domain.Runner
             return new RunnerRequiredPower(list);
         }
     }
+
+    /// <summary>Squad strength vs required level power for runner_result telemetry.</summary>
+    public sealed record RunnerPowerReport(
+        double SquadPower,
+        double RequiredPower,
+        double Shortfall,
+        int ShortfallPct,
+        double Ratio);
+
+    /// <summary>
+    /// Evaluates a squad loadout's power against a runner level's calibrated required power using
+    /// <see cref="RunnerBalance.Strength"/>. The baked table mirrors shipped runner_balance.json.
+    /// </summary>
+    public static class RunnerPower
+    {
+        public static readonly double[] RequiredPowerTable =
+        {
+            0.6136, 0.5862, 0.7081, 0.4457, 0.9631, 1.0489, 1.078, 0.8898, 0.9869, 1.782,
+            0.9173, 1.453, 1.3465, 1.7712, 2.6966, 4.4711, 3.7815, 3.4512, 8.9272, 8.5806,
+            4.4711, 5.0351, 10.8818, 5.1124, 12.0325, 10.2699, 11.8507, 8.5025, 13.3862, 13.0242,
+            16.8732, 14.2271, 16.467, 20.8833, 23.8784, 24.5421, 19.8294, 18.2638, 24.7674, 23.5175,
+            17.4481, 24.2449, 21.2038, 33.7921, 34.4154, 33.6893, 32.5792, 27.2201, 37.2518, 37.2518,
+        };
+
+        public static double RequiredPower(int levelNumber)
+        {
+            if (levelNumber <= 1)
+            {
+                return RequiredPowerTable[0];
+            }
+
+            if (levelNumber <= RequiredPowerTable.Length)
+            {
+                return RequiredPowerTable[levelNumber - 1];
+            }
+
+            return RequiredPowerTable[RequiredPowerTable.Length - 1] * Math.Pow(1.035, levelNumber - RequiredPowerTable.Length);
+        }
+
+        public static double SquadPower(RunnerCatalog catalog, RunnerLevelDef level, RunnerLoadout loadout) =>
+            RunnerBalance.Strength(catalog, level, loadout).Power;
+
+        public static RunnerPowerReport Evaluate(RunnerCatalog catalog, RunnerLevelDef level, RunnerLoadout loadout)
+        {
+            var squad = SquadPower(catalog, level, loadout);
+            var req = RequiredPower(level.Number);
+            var ratio = req > 0 ? squad / req : 1.0;
+            var shortfall = Math.Max(0.0, req - squad);
+            var shortfallPct = req > 0 ? Math.Max(0, (int)Math.Round((1.0 - ratio) * 100.0)) : 0;
+            return new RunnerPowerReport(squad, req, shortfall, shortfallPct, ratio);
+        }
+    }
 }

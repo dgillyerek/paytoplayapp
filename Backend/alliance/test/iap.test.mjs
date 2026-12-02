@@ -1,19 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createIap, buildCatalog, googleVerifier } from "../src/iap.mjs";
+import { createIap, buildCatalog, googleVerifier, isPackSku } from "../src/iap.mjs";
 import { GooglePlayError } from "../src/googleplay.mjs";
 import { appStoreClient } from "../src/appstore.mjs";
 import { appStoreVerifier } from "../src/iap.mjs";
 import { memoryIapRepo } from "./memory_repo.mjs";
 
 const PKG = "com.brightmoatstudios.kingdomdefense";
-const GEMS_M = PKG + ".hard_m", TRACK = PKG + ".track_royal", POWER6 = PKG + ".power_t6";
+const GEMS_M = PKG + ".hard_m", TRACK = PKG + ".track_royal", POWER6 = PKG + ".power_t6",
+  PERM_BUILDER = PKG + ".permanent_builder", CHARTER = PKG + ".royal_charter", MASON = PKG + ".merchant_mason";
 const pack = (f) => JSON.parse(readFileSync(new URL("../../../Assets/ThemePack/fantasy_kingdom_a/store/" + f, import.meta.url), "utf8"));
 const stores = JSON.parse(readFileSync(new URL("../../../Assets/Survival/Resources/Survival/stores.json", import.meta.url), "utf8"));
 
-/** Fake Play API: token → ProductPurchase. Records calls. Unknown token → 404 (invalid_token). */
-function fakePlay(purchases = {}) {
+/** Fake Play API: token → ProductPurchase / SubscriptionPurchase. Records calls. Unknown token → 404 (invalid_token). */
+function fakePlay(purchases = {}, subs = {}) {
   const calls = [];
   return {
     calls,
@@ -25,6 +26,14 @@ function fakePlay(purchases = {}) {
       return typeof p === "function" ? p() : p;
     },
     async acknowledge(pkg, productId, token) { calls.push(["ack", pkg, productId, token]); return {}; },
+    async getSubscriptionPurchase(pkg, subId, token) {
+      calls.push(["getSub", pkg, subId, token]);
+      const p = subs[token];
+      if (p instanceof Error) throw p;
+      if (!p) throw new GooglePlayError("invalid_token", "404", 404);
+      return typeof p === "function" ? p() : p;
+    },
+    async acknowledgeSubscription(pkg, subId, token) { calls.push(["ackSub", pkg, subId, token]); return {}; },
   };
 }
 const bought = (extra = {}) => ({ purchaseState: 0, consumptionState: 0, acknowledgementState: 0, orderId: "GPA.1", purchaseTimeMillis: "1762700000000", ...extra });
@@ -56,9 +65,19 @@ test("a valid purchase returns the server's grants for that product, not anythin
   const r = await iap.validate(alice, { ...body(GEMS_M, "t1"), grants: { "res.hard": 999999 } });
   assert.equal(r.status, 200);
   assert.equal(r.body.status, "granted");
-  assert.deepEqual(r.body.grants, { "res.hard": 500 });
+  // First purchase of each gem pack doubles res.hard (base hard_m is 500).
+  assert.deepEqual(r.body.grants, { "res.hard": 1000 });
+  assert.equal(r.body.firstBonus, true);
   assert.equal(r.body.consumable, true);
   assert.equal(r.body.fresh, true);
+});
+test("a second purchase of the same gem pack grants the base amount only", async () => {
+  const play = fakePlay({ t1: bought(), t2: bought({ orderId: "GPA.2" }) });
+  const { iap } = make(play);
+  assert.deepEqual((await iap.validate(alice, body(GEMS_M, "t1"))).body.grants, { "res.hard": 1000 });
+  const second = await iap.validate(alice, body(GEMS_M, "t2"));
+  assert.deepEqual(second.body.grants, { "res.hard": 500 });
+  assert.equal(second.body.firstBonus, false);
 });
 test("power pack t6 maps to its full reward bundle", async () => {
   const { iap } = make(fakePlay({ t6: bought() }));
@@ -112,7 +131,7 @@ test("pending that completes later is granted once", async () => {
   state = 0;
   const r = await iap.validate(alice, body(GEMS_M, "p"));
   assert.equal(r.body.status, "granted");
-  assert.deepEqual(r.body.grants, { "res.hard": 500 });
+  assert.deepEqual(r.body.grants, { "res.hard": 1000 }); // first-buy double
   assert.equal(repo.grants.length, 1);
 });
 test("Google reporting a different product for the token is rejected", async () => {
@@ -239,4 +258,91 @@ test("only purchase-state fields of Google's answer are stored, never buyer data
   await iap2.validate(alice, body(GEMS_M, "t"));
   assert.deepEqual(Object.keys(stored).sort(), ["acknowledgementState", "consumptionState", "orderId", "purchaseState", "purchaseTimeMillis"]);
   assert.ok(iap);
+});
+
+// ---- Guild gifts on pack buy ----
+test("isPackSku covers power / featured / event packs and skips gems skins passes", () => {
+  assert.equal(isPackSku("sku.starter_pack"), true);
+  assert.equal(isPackSku("sku.power_t3"), true);
+  assert.equal(isPackSku("sku.hero_bundle_oakenshield"), true);
+  assert.equal(isPackSku("sku.event_siege_pack"), true);
+  assert.equal(isPackSku("sku.hard_m"), false);
+  assert.equal(isPackSku("sku.skin_rowan_coat"), false);
+  assert.equal(isPackSku("sku.track_premium"), false);
+  assert.equal(isPackSku("sku.temp_builder"), false);
+  assert.equal(isPackSku("sku.royal_charter"), false);
+});
+test("fresh pack grant calls onPackGranted once; retries do not", async () => {
+  const calls = [];
+  const play = fakePlay({ t6: bought() });
+  const { iap } = make(play, {
+    onPackGranted: async (info) => { calls.push(info); },
+  });
+  const r1 = await iap.validate(alice, body(POWER6, "t6"));
+  assert.equal(r1.body.fresh, true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].sku, "sku.power_t6");
+  assert.equal(calls[0].playerId, alice.id);
+  assert.ok(calls[0].purchaseId);
+  const r2 = await iap.validate(alice, body(POWER6, "t6"));
+  assert.equal(r2.body.fresh, false);
+  assert.equal(calls.length, 1);
+});
+test("non-pack purchases do not fan out guild gifts", async () => {
+  const calls = [];
+  const { iap } = make(fakePlay({ g: bought() }), { onPackGranted: async (info) => { calls.push(info); } });
+  await iap.validate(alice, body(GEMS_M, "g"));
+  assert.equal(calls.length, 0);
+});
+
+// ---- recurring revenue: permanent builder, Royal Charter subscription, rotating merchant bundles ----
+test("permanent second builder is non-consumable with entitlement and acknowledged server-side", async () => {
+  const play = fakePlay({ pb: bought() });
+  const { iap, repo } = make(play);
+  const r = await iap.validate(alice, body(PERM_BUILDER, "pb"));
+  assert.equal(r.status, 200);
+  assert.equal(r.body.status, "granted");
+  assert.equal(r.body.consumable, false);
+  assert.deepEqual(r.body.grants, {});
+  assert.deepEqual([...r.body.entitlements], ["ent.permanent_builder"]);
+  assert.deepEqual(await repo.listEntitlements(1), ["ent.permanent_builder"]);
+  assert.ok(play.calls.some((c) => c[0] === "ack"));
+});
+
+test("Royal Charter subscription validates via subscriptions.get, returns expiresAt, and revokes on RTDN", async () => {
+  const futureExpiryMs = String(Date.now() + 30 * 86400 * 1000);
+  const pastExpiryMs = String(Date.now() - 1000);
+  const play = fakePlay({}, {
+    activeSub: { paymentState: 1, startTimeMillis: String(Date.now() - 1000), expiryTimeMillis: futureExpiryMs, acknowledgementState: 0, orderId: "GPA.SUB.1", autoRenewing: true },
+    expiredSub: { paymentState: 1, startTimeMillis: String(Date.now() - 60000), expiryTimeMillis: pastExpiryMs, acknowledgementState: 1, orderId: "GPA.SUB.2" },
+  });
+  const { iap, repo } = make(play);
+
+  const ok = await iap.validate(alice, body(CHARTER, "activeSub"));
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.status, "granted");
+  assert.equal(ok.body.subscription, true);
+  assert.equal(ok.body.consumable, false);
+  assert.deepEqual([...ok.body.entitlements], ["ent.royal_charter"]);
+  assert.equal(ok.body.expiresAt, Math.floor(Number(futureExpiryMs) / 1000));
+  assert.ok(play.calls.some((c) => c[0] === "getSub"));
+  assert.ok(play.calls.some((c) => c[0] === "ackSub"));
+
+  const exp = await iap.validate(alice, body(CHARTER, "expiredSub"));
+  assert.equal(exp.body.status, "rejected");
+  assert.equal(exp.body.reason, "expired");
+
+  // RTDN SUBSCRIPTION_EXPIRED (13) revokes entitlement.
+  const rtdn = await iap.rtdn(rtdnUrl(), push({ subscriptionNotification: { version: "1.0", notificationType: 13, purchaseToken: "activeSub", subscriptionId: CHARTER } }, "sub-exp-1"));
+  assert.equal(rtdn.body.revoked, true);
+  assert.deepEqual(await repo.listEntitlements(1), []);
+});
+
+test("rotating merchant bundle validates with its server-side stone grant", async () => {
+  const { iap } = make(fakePlay({ m1: bought() }));
+  const r = await iap.validate(alice, body(MASON, "m1"));
+  assert.equal(r.status, 200);
+  assert.equal(r.body.status, "granted");
+  assert.equal(r.body.consumable, true);
+  assert.deepEqual(r.body.grants, { "res.hard": 120, "res.stone": 8000, "res.soft": 6000, "res.speedup_m": 45 });
 });

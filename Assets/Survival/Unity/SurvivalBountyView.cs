@@ -211,8 +211,14 @@ namespace Survival.Unity
             var buyImg = buy.GetComponent<Image>();
             _view.TapWire(buy, () =>
             {
-                if (_board.BuyRefresh(wallet) != BountyResult.Ok)
+                var r = _board.BuyRefresh(wallet);
+                if (r != BountyResult.Ok)
                 {
+                    if (r == BountyResult.NotEnoughGems)
+                    {
+                        Analytics.SurvivalAnalytics.GemShortfall("bounty_board", "refresh", _board.Config.RefreshGems, wallet.Get(SurvIds.ResHard));
+                    }
+
                     _view.TapShake(buyRt);
                     _view.TapToast(buyRt, _view.TapS("hook.need_more", "Not enough resources"), SurvivalHookView.TapWarn);
                     return;

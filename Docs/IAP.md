@@ -59,9 +59,9 @@ Live base URL (main branch function): `https://br-summer-firefly-b8or37b8-allian
 
 ## What Derek must provide
 1. **Play Console in-app products** (one-time, "managed") with exactly these IDs:
-   - `com.brightmoatstudios.kingdomdefense.` followed by `hard_s`, `hard_m`, `starter_pack`, `merchant_bundle`, `temp_builder`, `power_t1`…`power_t6`, `track_premium`, `track_royal`, `track_royal_upgrade` or `pass_season`.
+   - `com.brightmoatstudios.kingdomdefense.` followed by `hard_s`, `hard_m`, `hard_l`, `hard_xl`, `hard_xxl`, `hard_mega`, `energy_s`, `energy_m`, `energy_l`, `starter_pack`, `merchant_bundle`, `temp_builder`, `power_t1`…`power_t6`, `track_premium`, `track_royal`, `track_royal_upgrade` or `pass_season`. Gem packs (`hard_*`) double `res.hard` on that account's first purchase of each pack.
    - Consumable vs non-consumable is decided in code (`iap_rewards.json`). In Play, all of them are one-time products.
-2. **Final prices** for each product, per soft-launch country (CA, PH, AU, NZ). `products.json` is marked `"_prices": "PLACEHOLDER…"`. The UI shows the store's localized price once the product exists.
+2. **Regional prices are finalized** in `Assets/ThemePack/fantasy_kingdom_a/store/products.json` for all 31 SKUs × `US` / `CA` / `PH` / `AU` / `NZ` (`regional_prices` + USD `price_label` fallback). Philippines uses ~55% PPP-discounted whole-peso tiers at or above Google Play's ₱15 floor (58 PHP/USD reference). Live builds prefer `PurchaseService` / `UnityIapStore.LocalizedPrice` via `StoreSystem.DisplayPrice` (live localized string → regional label → USD `price_label`). Mirror the same amounts when creating the Play Console products.
 3. **GCP service account**
    - Link it in Play Console → Users & permissions, with **View financial data** and **Manage orders and subscriptions** for this app.
    - Enable the *Google Play Android Developer API* in its project.

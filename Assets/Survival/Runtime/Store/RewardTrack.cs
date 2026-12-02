@@ -170,6 +170,85 @@ namespace Survival.Domain.Store
         /// <summary>Reached cells a pass would open right now (for the "buy and claim N rewards" pitch).</summary>
         public int LockedReached(TrackColumn c) => Catalog.Rows.Count(r => Progress >= r.Level && State(r, c) == TrackCellState.Locked);
 
+        /// <summary>Sum of all rewards in <paramref name="c"/> that the player has already passed while the column is locked.</summary>
+        public IReadOnlyDictionary<string, int> LockedReachedRewards(TrackColumn c)
+        {
+            var sum = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var row in Catalog.Rows)
+            {
+                if (Progress < row.Level || State(row, c) != TrackCellState.Locked)
+                {
+                    continue;
+                }
+
+                foreach (var kv in row.Rewards(c))
+                {
+                    sum[kv.Key] = (sum.TryGetValue(kv.Key, out var v) ? v : 0) + kv.Value;
+                }
+            }
+
+            return sum;
+        }
+
+        /// <summary>
+        /// Combined locked rewards already passed that buying <paramref name="targetTier"/> would immediately unlock
+        /// (Royal includes both Premium and Royal columns for free players, or only Royal for Premium owners).
+        /// </summary>
+        public IReadOnlyDictionary<string, int> LockedReachedRewardsForPass(TrackTier targetTier)
+        {
+            var sum = new Dictionary<string, int>(StringComparer.Ordinal);
+            if (targetTier == TrackTier.None || Tier >= targetTier)
+            {
+                return sum;
+            }
+
+            void AddCol(TrackColumn col)
+            {
+                foreach (var kv in LockedReachedRewards(col))
+                {
+                    sum[kv.Key] = (sum.TryGetValue(kv.Key, out var v) ? v : 0) + kv.Value;
+                }
+            }
+
+            if (targetTier >= TrackTier.Premium && !Owns(TrackColumn.Premium))
+            {
+                AddCol(TrackColumn.Premium);
+            }
+
+            if (targetTier >= TrackTier.Royal && !Owns(TrackColumn.Royal))
+            {
+                AddCol(TrackColumn.Royal);
+            }
+
+            return sum;
+        }
+
+        /// <summary>Number of reached locked cells buying <paramref name="targetTier"/> would open right now.</summary>
+        public int LockedReachedCountForPass(TrackTier targetTier)
+        {
+            if (targetTier == TrackTier.None || Tier >= targetTier)
+            {
+                return 0;
+            }
+
+            var count = 0;
+            if (targetTier >= TrackTier.Premium && !Owns(TrackColumn.Premium))
+            {
+                count += LockedReached(TrackColumn.Premium);
+            }
+
+            if (targetTier >= TrackTier.Royal && !Owns(TrackColumn.Royal))
+            {
+                count += LockedReached(TrackColumn.Royal);
+            }
+
+            return count;
+        }
+
+        /// <summary>Gems (res.hard) already passed and waiting on the locked columns opened by <paramref name="targetTier"/>.</summary>
+        public int LockedReachedGemsForPass(TrackTier targetTier) =>
+            LockedReachedRewardsForPass(targetTier).TryGetValue(SurvIds.ResHard, out var gems) ? gems : 0;
+
         /// <summary>Takes one cell's rewards. Null when it is not claimable (not reached, not owned, already claimed).</summary>
         public IReadOnlyDictionary<string, int>? Claim(int level, TrackColumn c)
         {
@@ -206,23 +285,7 @@ namespace Survival.Domain.Store
             return sum;
         }
 
-        private void Grant(IReadOnlyDictionary<string, int> rewards)
-        {
-            var wallet = new Dictionary<string, int>(StringComparer.Ordinal);
-            foreach (var r in rewards)
-            {
-                if (r.Key.StartsWith(RewardTrackCatalog.ShardPrefix, StringComparison.Ordinal))
-                {
-                    Campaign.Roster.AddShards(r.Key.Substring(RewardTrackCatalog.ShardPrefix.Length), r.Value);
-                }
-                else
-                {
-                    wallet[r.Key] = r.Value;
-                }
-            }
-
-            Campaign.Wallet.Grant(wallet);
-        }
+        private void Grant(IReadOnlyDictionary<string, int> rewards) => CampaignGrants.Apply(Campaign, rewards);
 
         // ---------- passes ----------
 
@@ -236,7 +299,7 @@ namespace Survival.Domain.Store
 
         public string? PremiumOfferNow => Tier == TrackTier.None ? Catalog.PremiumOffer : null;
 
-        public string PriceLabel(string offerId) => Store.ProductFor(Store.FindOffer(offerId)?.Sku)?.PriceLabel ?? "";
+        public string PriceLabel(string offerId) => Store.DisplayPrice(Store.FindOffer(offerId)?.Sku);
 
         public void BuyPremium(Action<PurchaseOutcome> done) => Buy(PremiumOfferNow, done);
 

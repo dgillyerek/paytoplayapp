@@ -1,22 +1,1222 @@
 {
-  "_prices": "PLACEHOLDER PRICES pending Derek. price_label is only the offline/sandbox fallback; on device the store's localized price is shown. Final prices are set per product in Play Console (and App Store Connect).",
-  "store": "sandbox",
+  "_prices": "Soft-launch regional pricing for US, CA, PH, AU, and NZ. price_label is the USD offline/sandbox fallback; live builds show Google Play's localizedPriceString. PH uses ~55% PPP-discounted whole-peso tiers >= P15 Google Play floor; CA/AU/NZ use Google Play's tax-inclusive local tiers.",
+  "store": "google_play",
   "products": [
-    { "sku": "sku.hard_s", "product_id": "com.brightmoatstudios.kingdomdefense.hard_s", "price_label": "$0.99" },
-    { "sku": "sku.hard_m", "product_id": "com.brightmoatstudios.kingdomdefense.hard_m", "price_label": "$4.99" },
-    { "sku": "sku.starter_pack", "product_id": "com.brightmoatstudios.kingdomdefense.starter_pack", "price_label": "$1.99" },
-    { "sku": "sku.power_breakthrough", "product_id": "com.brightmoatstudios.kingdomdefense.power_breakthrough", "price_label": "$4.99" },
-    { "sku": "sku.merchant_bundle", "product_id": "com.brightmoatstudios.kingdomdefense.merchant_bundle", "price_label": "$1.99" },
-    { "sku": "sku.temp_builder", "product_id": "com.brightmoatstudios.kingdomdefense.temp_builder", "price_label": "$1.99" },
-    { "sku": "sku.power_t1", "product_id": "com.brightmoatstudios.kingdomdefense.power_t1", "price_label": "$0.99" },
-    { "sku": "sku.power_t2", "product_id": "com.brightmoatstudios.kingdomdefense.power_t2", "price_label": "$1.99" },
-    { "sku": "sku.power_t3", "product_id": "com.brightmoatstudios.kingdomdefense.power_t3", "price_label": "$4.99" },
-    { "sku": "sku.power_t4", "product_id": "com.brightmoatstudios.kingdomdefense.power_t4", "price_label": "$9.99" },
-    { "sku": "sku.power_t5", "product_id": "com.brightmoatstudios.kingdomdefense.power_t5", "price_label": "$19.99" },
-    { "sku": "sku.power_t6", "product_id": "com.brightmoatstudios.kingdomdefense.power_t6", "price_label": "$39.99" },
-    { "sku": "sku.track_premium", "product_id": "com.brightmoatstudios.kingdomdefense.track_premium", "price_label": "$2.99" },
-    { "sku": "sku.track_royal", "product_id": "com.brightmoatstudios.kingdomdefense.track_royal", "price_label": "$3.99" },
-    { "sku": "sku.track_royal_upgrade", "product_id": "com.brightmoatstudios.kingdomdefense.track_royal_upgrade", "price_label": "$0.99" },
-    { "sku": "sku.pass_season", "product_id": "com.brightmoatstudios.kingdomdefense.pass_season", "price_label": "$9.99" }
+    {
+      "sku": "sku.hard_s",
+      "product_id": "com.brightmoatstudios.kingdomdefense.hard_s",
+      "price_label": "$0.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 0.99,
+          "label": "$0.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 1.39,
+          "label": "CA$1.39"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 25,
+          "label": "\u00e2\u201a\u00b125.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 1.49,
+          "label": "A$1.49"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 1.99,
+          "label": "NZ$1.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.hard_m",
+      "product_id": "com.brightmoatstudios.kingdomdefense.hard_m",
+      "price_label": "$4.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 4.99,
+          "label": "$4.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 6.99,
+          "label": "CA$6.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 125,
+          "label": "\u00e2\u201a\u00b1125.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 7.99,
+          "label": "A$7.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 8.99,
+          "label": "NZ$8.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.hard_l",
+      "product_id": "com.brightmoatstudios.kingdomdefense.hard_l",
+      "price_label": "$9.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 9.99,
+          "label": "$9.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 13.99,
+          "label": "CA$13.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 249,
+          "label": "\u00e2\u201a\u00b1249.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 14.99,
+          "label": "A$14.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 17.99,
+          "label": "NZ$17.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.hard_xl",
+      "product_id": "com.brightmoatstudios.kingdomdefense.hard_xl",
+      "price_label": "$19.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 19.99,
+          "label": "$19.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 27.99,
+          "label": "CA$27.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 499,
+          "label": "\u00e2\u201a\u00b1499.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 29.99,
+          "label": "A$29.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 34.99,
+          "label": "NZ$34.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.hard_xxl",
+      "product_id": "com.brightmoatstudios.kingdomdefense.hard_xxl",
+      "price_label": "$49.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 49.99,
+          "label": "$49.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 69.99,
+          "label": "CA$69.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 1499,
+          "label": "\u00e2\u201a\u00b11499.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 74.99,
+          "label": "A$74.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 84.99,
+          "label": "NZ$84.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.hard_mega",
+      "product_id": "com.brightmoatstudios.kingdomdefense.hard_mega",
+      "price_label": "$99.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 99.99,
+          "label": "$99.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 139.99,
+          "label": "CA$139.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 2999,
+          "label": "\u00e2\u201a\u00b12999.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 149.99,
+          "label": "A$149.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 169.99,
+          "label": "NZ$169.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.energy_s",
+      "product_id": "com.brightmoatstudios.kingdomdefense.energy_s",
+      "price_label": "$0.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 0.99,
+          "label": "$0.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 1.39,
+          "label": "CA$1.39"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 25,
+          "label": "\u00e2\u201a\u00b125.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 1.49,
+          "label": "A$1.49"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 1.99,
+          "label": "NZ$1.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.energy_m",
+      "product_id": "com.brightmoatstudios.kingdomdefense.energy_m",
+      "price_label": "$1.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 1.99,
+          "label": "$1.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 2.79,
+          "label": "CA$2.79"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 49,
+          "label": "\u00e2\u201a\u00b149.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 2.99,
+          "label": "A$2.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 3.49,
+          "label": "NZ$3.49"
+        }
+      }
+    },
+    {
+      "sku": "sku.energy_l",
+      "product_id": "com.brightmoatstudios.kingdomdefense.energy_l",
+      "price_label": "$4.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 4.99,
+          "label": "$4.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 6.99,
+          "label": "CA$6.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 125,
+          "label": "\u00e2\u201a\u00b1125.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 7.99,
+          "label": "A$7.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 8.99,
+          "label": "NZ$8.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.starter_pack",
+      "product_id": "com.brightmoatstudios.kingdomdefense.starter_pack",
+      "price_label": "$1.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 1.99,
+          "label": "$1.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 2.79,
+          "label": "CA$2.79"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 49,
+          "label": "\u00e2\u201a\u00b149.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 2.99,
+          "label": "A$2.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 3.49,
+          "label": "NZ$3.49"
+        }
+      }
+    },
+    {
+      "sku": "sku.power_breakthrough",
+      "product_id": "com.brightmoatstudios.kingdomdefense.power_breakthrough",
+      "price_label": ".99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 4.99,
+          "label": "$4.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 6.99,
+          "label": "CA$6.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 125,
+          "label": "\u00e2\u201a\u00b1125.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 7.99,
+          "label": "A$7.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 8.99,
+          "label": "NZ$8.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.merchant_bundle",
+      "product_id": "com.brightmoatstudios.kingdomdefense.merchant_bundle",
+      "price_label": "$1.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 1.99,
+          "label": "$1.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 2.79,
+          "label": "CA$2.79"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 49,
+          "label": "\u00e2\u201a\u00b149.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 2.99,
+          "label": "A$2.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 3.49,
+          "label": "NZ$3.49"
+        }
+      }
+    },
+    {
+      "sku": "sku.merchant_mason",
+      "product_id": "com.brightmoatstudios.kingdomdefense.merchant_mason",
+      "price_label": "$1.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 1.99,
+          "label": "$1.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 2.79,
+          "label": "CA$2.79"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 49,
+          "label": "\u00e2\u201a\u00b149.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 2.99,
+          "label": "A$2.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 3.49,
+          "label": "NZ$3.49"
+        }
+      }
+    },
+    {
+      "sku": "sku.merchant_timber",
+      "product_id": "com.brightmoatstudios.kingdomdefense.merchant_timber",
+      "price_label": "$1.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 1.99,
+          "label": "$1.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 2.79,
+          "label": "CA$2.79"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 49,
+          "label": "\u00e2\u201a\u00b149.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 2.99,
+          "label": "A$2.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 3.49,
+          "label": "NZ$3.49"
+        }
+      }
+    },
+    {
+      "sku": "sku.merchant_harvest",
+      "product_id": "com.brightmoatstudios.kingdomdefense.merchant_harvest",
+      "price_label": "$1.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 1.99,
+          "label": "$1.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 2.79,
+          "label": "CA$2.79"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 49,
+          "label": "\u00e2\u201a\u00b149.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 2.99,
+          "label": "A$2.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 3.49,
+          "label": "NZ$3.49"
+        }
+      }
+    },
+    {
+      "sku": "sku.merchant_clockmaker",
+      "product_id": "com.brightmoatstudios.kingdomdefense.merchant_clockmaker",
+      "price_label": "$1.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 1.99,
+          "label": "$1.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 2.79,
+          "label": "CA$2.79"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 49,
+          "label": "\u00e2\u201a\u00b149.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 2.99,
+          "label": "A$2.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 3.49,
+          "label": "NZ$3.49"
+        }
+      }
+    },
+    {
+      "sku": "sku.temp_builder",
+      "product_id": "com.brightmoatstudios.kingdomdefense.temp_builder",
+      "price_label": "$1.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 1.99,
+          "label": "$1.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 2.79,
+          "label": "CA$2.79"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 49,
+          "label": "\u00e2\u201a\u00b149.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 2.99,
+          "label": "A$2.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 3.49,
+          "label": "NZ$3.49"
+        }
+      }
+    },
+    {
+      "sku": "sku.permanent_builder",
+      "product_id": "com.brightmoatstudios.kingdomdefense.permanent_builder",
+      "price_label": "$4.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 4.99,
+          "label": "$4.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 6.99,
+          "label": "CA$6.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 125,
+          "label": "\u00e2\u201a\u00b1125.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 7.99,
+          "label": "A$7.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 8.99,
+          "label": "NZ$8.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.royal_charter",
+      "product_id": "com.brightmoatstudios.kingdomdefense.royal_charter",
+      "price_label": "$4.99/mo",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 4.99,
+          "label": "$4.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 6.99,
+          "label": "CA$6.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 125,
+          "label": "\u00e2\u201a\u00b1125.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 7.99,
+          "label": "A$7.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 8.99,
+          "label": "NZ$8.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.power_t1",
+      "product_id": "com.brightmoatstudios.kingdomdefense.power_t1",
+      "price_label": "$0.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 0.99,
+          "label": "$0.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 1.39,
+          "label": "CA$1.39"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 25,
+          "label": "\u00e2\u201a\u00b125.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 1.49,
+          "label": "A$1.49"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 1.99,
+          "label": "NZ$1.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.power_t2",
+      "product_id": "com.brightmoatstudios.kingdomdefense.power_t2",
+      "price_label": "$1.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 1.99,
+          "label": "$1.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 2.79,
+          "label": "CA$2.79"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 49,
+          "label": "\u00e2\u201a\u00b149.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 2.99,
+          "label": "A$2.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 3.49,
+          "label": "NZ$3.49"
+        }
+      }
+    },
+    {
+      "sku": "sku.power_t3",
+      "product_id": "com.brightmoatstudios.kingdomdefense.power_t3",
+      "price_label": "$4.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 4.99,
+          "label": "$4.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 6.99,
+          "label": "CA$6.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 125,
+          "label": "\u00e2\u201a\u00b1125.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 7.99,
+          "label": "A$7.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 8.99,
+          "label": "NZ$8.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.power_t4",
+      "product_id": "com.brightmoatstudios.kingdomdefense.power_t4",
+      "price_label": "$9.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 9.99,
+          "label": "$9.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 13.99,
+          "label": "CA$13.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 249,
+          "label": "\u00e2\u201a\u00b1249.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 14.99,
+          "label": "A$14.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 17.99,
+          "label": "NZ$17.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.power_t5",
+      "product_id": "com.brightmoatstudios.kingdomdefense.power_t5",
+      "price_label": "$19.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 19.99,
+          "label": "$19.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 27.99,
+          "label": "CA$27.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 499,
+          "label": "\u00e2\u201a\u00b1499.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 29.99,
+          "label": "A$29.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 34.99,
+          "label": "NZ$34.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.power_t6",
+      "product_id": "com.brightmoatstudios.kingdomdefense.power_t6",
+      "price_label": "$39.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 39.99,
+          "label": "$39.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 54.99,
+          "label": "CA$54.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 999,
+          "label": "\u00e2\u201a\u00b1999.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 59.99,
+          "label": "A$59.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 69.99,
+          "label": "NZ$69.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.track_premium",
+      "product_id": "com.brightmoatstudios.kingdomdefense.track_premium",
+      "price_label": "$2.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 2.99,
+          "label": "$2.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 3.99,
+          "label": "CA$3.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 75,
+          "label": "\u00e2\u201a\u00b175.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 4.99,
+          "label": "A$4.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 5.49,
+          "label": "NZ$5.49"
+        }
+      }
+    },
+    {
+      "sku": "sku.track_royal",
+      "product_id": "com.brightmoatstudios.kingdomdefense.track_royal",
+      "price_label": "$3.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 3.99,
+          "label": "$3.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 5.49,
+          "label": "CA$5.49"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 99,
+          "label": "\u00e2\u201a\u00b199.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 5.99,
+          "label": "A$5.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 6.99,
+          "label": "NZ$6.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.track_royal_upgrade",
+      "product_id": "com.brightmoatstudios.kingdomdefense.track_royal_upgrade",
+      "price_label": "$0.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 0.99,
+          "label": "$0.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 1.39,
+          "label": "CA$1.39"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 25,
+          "label": "\u00e2\u201a\u00b125.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 1.49,
+          "label": "A$1.49"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 1.99,
+          "label": "NZ$1.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.pass_season",
+      "product_id": "com.brightmoatstudios.kingdomdefense.pass_season",
+      "price_label": "$4.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 4.99,
+          "label": "$4.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 6.99,
+          "label": "CA$6.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 125,
+          "label": "\u00e2\u201a\u00b1125.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 7.99,
+          "label": "A$7.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 8.99,
+          "label": "NZ$8.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.hero_bundle_oakenshield",
+      "product_id": "com.brightmoatstudios.kingdomdefense.hero_bundle_oakenshield",
+      "price_label": "$9.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 9.99,
+          "label": "$9.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 13.99,
+          "label": "CA$13.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 249,
+          "label": "\u00e2\u201a\u00b1249.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 14.99,
+          "label": "A$14.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 17.99,
+          "label": "NZ$17.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.hero_bundle_stormcrest",
+      "product_id": "com.brightmoatstudios.kingdomdefense.hero_bundle_stormcrest",
+      "price_label": "$9.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 9.99,
+          "label": "$9.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 13.99,
+          "label": "CA$13.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 249,
+          "label": "\u00e2\u201a\u00b1249.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 14.99,
+          "label": "A$14.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 17.99,
+          "label": "NZ$17.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.hero_bundle_emberfang",
+      "product_id": "com.brightmoatstudios.kingdomdefense.hero_bundle_emberfang",
+      "price_label": "$9.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 9.99,
+          "label": "$9.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 13.99,
+          "label": "CA$13.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 249,
+          "label": "\u00e2\u201a\u00b1249.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 14.99,
+          "label": "A$14.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 17.99,
+          "label": "NZ$17.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.hero_bundle_seraphine",
+      "product_id": "com.brightmoatstudios.kingdomdefense.hero_bundle_seraphine",
+      "price_label": "$9.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 9.99,
+          "label": "$9.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 13.99,
+          "label": "CA$13.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 249,
+          "label": "\u00e2\u201a\u00b1249.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 14.99,
+          "label": "A$14.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 17.99,
+          "label": "NZ$17.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.hero_bundle_kaelen",
+      "product_id": "com.brightmoatstudios.kingdomdefense.hero_bundle_kaelen",
+      "price_label": "$9.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 9.99,
+          "label": "$9.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 13.99,
+          "label": "CA$13.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 249,
+          "label": "\u00e2\u201a\u00b1249.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 14.99,
+          "label": "A$14.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 17.99,
+          "label": "NZ$17.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.skin_rowan_coat",
+      "product_id": "com.brightmoatstudios.kingdomdefense.skin_rowan_coat",
+      "price_label": "$4.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 4.99,
+          "label": "$4.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 6.99,
+          "label": "CA$6.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 125,
+          "label": "\u00e2\u201a\u00b1125.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 7.99,
+          "label": "A$7.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 8.99,
+          "label": "NZ$8.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.event_siege_pack",
+      "product_id": "com.brightmoatstudios.kingdomdefense.event_siege_pack",
+      "price_label": "$4.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 4.99,
+          "label": "$4.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 6.99,
+          "label": "CA$6.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 125,
+          "label": "\u00e2\u201a\u00b1125.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 7.99,
+          "label": "A$7.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 8.99,
+          "label": "NZ$8.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.event_guild_crusade_pack",
+      "product_id": "com.brightmoatstudios.kingdomdefense.event_guild_crusade_pack",
+      "price_label": "$4.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 4.99,
+          "label": "$4.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 6.99,
+          "label": "CA$6.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 125,
+          "label": "\u00e2\u201a\u00b1125.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 7.99,
+          "label": "A$7.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 8.99,
+          "label": "NZ$8.99"
+        }
+      }
+    },
+    {
+      "sku": "sku.event_banner_pack",
+      "product_id": "com.brightmoatstudios.kingdomdefense.event_banner_pack",
+      "price_label": "$4.99",
+      "regional_prices": {
+        "US": {
+          "currency": "USD",
+          "amount": 4.99,
+          "label": "$4.99"
+        },
+        "CA": {
+          "currency": "CAD",
+          "amount": 6.99,
+          "label": "CA$6.99"
+        },
+        "PH": {
+          "currency": "PHP",
+          "amount": 125,
+          "label": "\u00e2\u201a\u00b1125.00"
+        },
+        "AU": {
+          "currency": "AUD",
+          "amount": 7.99,
+          "label": "A$7.99"
+        },
+        "NZ": {
+          "currency": "NZD",
+          "amount": 8.99,
+          "label": "NZ$8.99"
+        }
+      }
+    }
   ]
 }

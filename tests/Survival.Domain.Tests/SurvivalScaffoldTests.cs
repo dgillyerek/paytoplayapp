@@ -61,7 +61,8 @@ public sealed class CatalogAndPackTests
         Assert.Equal(6, catalog.WorldNodes.Count);
         Assert.Equal(SurvIds.WorldNodeHome01, catalog.WorldNodes[0].Id);
         Assert.Equal(SurvIds.HeroSlot01, catalog.Heroes[0].SlotId);
-        Assert.Equal(SurvIds.SkuStarterPack, catalog.Skus[^2].Id);
+        Assert.Contains(catalog.Skus, s => s.Id == SurvIds.SkuStarterPack);
+        Assert.Contains(catalog.Skus, s => s.Id == SurvIds.SkuSkinRowanCoat);
         Assert.Equal(SurvIds.EnergyMeterMain, catalog.Energy.MeterId);
     }
 

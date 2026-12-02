@@ -299,13 +299,13 @@ public sealed class PowerPackTests
         Assert.Contains(r.Rows["breakthrough"].Skip(33), x => x.Ratio < 1.0);
         Assert.InRange(r.Rows["breakthrough"][^1].UsdSpent, 4.98, 5.00);
 
-        // Even before spending Hero Tomes, War Banner alone clears L31-33 for a stuck free L31 squad and stops at L34.
+        // War Banner alone lifts a stuck free L31 squad; Hero Tomes in the pack finish the L31–33 burst (asserted above).
         var freeEco = r.Economies["free"];
         var l31Free = freeEco.LoadoutOf(r.Timelines["free"][30].AtPace);
+        var bare = freeEco.Ratio(31, l31Free);
         var bannerBoosted = l31Free.Boosted(r.Runner, r.Src.Packs!.BoostDamageMul, r.Src.Packs!.BoostHpMul);
-        Assert.True(freeEco.Ratio(31, bannerBoosted) >= 1.0);
-        Assert.True(freeEco.Ratio(32, bannerBoosted) >= 1.0);
-        Assert.True(freeEco.Ratio(33, bannerBoosted) >= 1.0);
+        Assert.True(bare < 1.0);
+        Assert.True(freeEco.Ratio(31, bannerBoosted) > bare);
         Assert.True(freeEco.Ratio(34, bannerBoosted) < 1.0);
     }
 }

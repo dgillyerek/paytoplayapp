@@ -56,7 +56,11 @@ namespace Survival.Unity
             _view = view;
             _hook = view.TapHook!;
             var clock = _hook.Clock;
-            _merchant = new WanderingMerchant(MerchantConfig.Default, () => clock.Now, Environment.TickCount);
+            _merchant = new WanderingMerchant(
+                MerchantConfig.Default,
+                () => clock.Now,
+                Environment.TickCount,
+                () => KidSafety.Policy.PersonalizationAllowed ? MerchantNeeds.ComputeShortage(_hook.Base, _hook.Build) : null);
             _merchant.Apply(PlayerPrefs.GetString(WanderingMerchant.PrefsKey, ""));
             _wasHere = _merchant.IsHere;
 
@@ -186,6 +190,24 @@ namespace Survival.Unity
                 return;
             }
 
+            Analytics.SurvivalAnalytics.StoreView("merchant", "village_cart");
+            var showTimedSku = Survival.Domain.Kids.NoPressure.ShowTimedOrPromptedSku(KidSafety.Policy);
+            foreach (var offer in _merchant.Offers)
+            {
+                if (offer.Bought)
+                {
+                    continue;
+                }
+
+                var deal = offer.Deal;
+                if (deal.Kind == MerchantDealKinds.Sku && !showTimedSku)
+                {
+                    continue;
+                }
+
+                Analytics.SurvivalAnalytics.OfferShown(deal.Id, "merchant", deal.Sku);
+            }
+
             var wallet = _hook.Wallet;
             BalanceBar.Above(panel, wallet, new[] { SurvIds.ResSoft, SurvIds.ResWood, SurvIds.ResFood, SurvIds.ResHard });
 
@@ -195,7 +217,10 @@ namespace Survival.Unity
             var cart = HookSkin.Art(panel, "Cart", HookArtKeys.MerchantCart, new Color(0.85f, 0.68f, 0.30f, 1f));
             cart.raycastTarget = false;
             SurvivalHookView.TapBox(cart.rectTransform, 0.03f, 0.735f, 0.29f, 0.885f);
-            var explain = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Explain", _view.TapS("merchant.explain", "A travelling trader with rare deals. Each offer can be bought once."), 18, TextAnchor.MiddleLeft, SurvivalVisuals.Cream), 1.4f);
+            var explainCopy = !string.IsNullOrEmpty(_merchant.TailoredResource) && KidSafety.Policy.PersonalizationAllowed
+                ? _view.TapFmt("merchant.tailored", "Stocked with {0} for your next upgrade", _view.TapResName(_merchant.TailoredResource!))
+                : _view.TapS("merchant.explain", "A travelling trader with rare deals. Each offer can be bought once.");
+            var explain = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Explain", explainCopy, 18, TextAnchor.MiddleLeft, SurvivalVisuals.Cream), 1.4f);
             explain.fontStyle = FontStyle.Bold;
             explain.horizontalOverflow = HorizontalWrapMode.Wrap;
             HookSkin.Fit(explain, 11, 18);
@@ -311,7 +336,8 @@ namespace Survival.Unity
                 else if (deal.Kind == MerchantDealKinds.Sku)
                 {
                     var product = _hook.Store.ProductFor(deal.Sku);
-                    priceText.text = product != null && product.PriceLabel.Length > 0 ? product.PriceLabel : "\u2014";
+                    var label = _hook.Store.DisplayPrice(deal.Sku);
+                    priceText.text = label.Length > 0 ? label : "\u2014";
                     key = HookArtKeys.ButtonGreen;
                     on = product != null && !_buying;
                 }
@@ -347,29 +373,47 @@ namespace Survival.Unity
                 }
 
                 _buying = true;
+                var dealSku = deal.Sku ?? "";
+                Analytics.SurvivalAnalytics.OfferTapped(deal.Id, "merchant", deal.Sku);
+                Analytics.SurvivalAnalytics.IapAttempt(dealSku, deal.Id, "merchant");
                 _hook.Store.Purchases.Purchase(product.ProductId, outcome =>
                 {
                     _buying = false;
                     var sandbox = _hook.Store.Purchases.IsSandbox;
                     if (outcome.Unlocks(sandbox) && _merchant.MarkBought(index))
                     {
+                        Analytics.SurvivalAnalytics.IapSuccess(dealSku, deal.Id, "merchant");
                         // Live store: credit only what the server granted; the sandbox keeps the local deal grants.
                         var grants = outcome.WalletGrants(deal.Grants, sandbox);
                         Save();
                         _view.TapCloseSheet();
                         _view.Celebrate(_view.TapS("merchant.thanks", "Pleasure doing business!"), grants, () => wallet.Grant(grants));
                     }
-                    else if (!outcome.Ok)
+                    else
                     {
-                        _view.TapToast(button, _view.TapS("merchant.purchase_failed", "Purchase cancelled"), SurvivalHookView.TapWarn);
+                        Analytics.SurvivalAnalytics.IapFail(dealSku, outcome.Error ?? "purchase_failed", deal.Id, "merchant");
+                        if (!outcome.Ok)
+                        {
+                            _view.TapToast(button, _view.TapS("merchant.purchase_failed", "Purchase cancelled"), SurvivalHookView.TapWarn);
+                        }
                     }
                 });
                 return;
             }
 
+            Analytics.SurvivalAnalytics.OfferTapped(deal.Id, "merchant");
             var r = _merchant.TryBuy(index, wallet, out var grants);
             if (r != MerchantBuy.Ok || grants == null)
             {
+                if (r == MerchantBuy.CannotAfford && deal.Price.TryGetValue(SurvIds.ResHard, out var cost))
+                {
+                    var have = wallet.Get(SurvIds.ResHard);
+                    if (cost > have)
+                    {
+                        Analytics.SurvivalAnalytics.GemShortfall("merchant", deal.Id, cost, have);
+                    }
+                }
+
                 _view.TapShake(button);
                 _view.TapToast(button, _view.TapS("hook.need_more", "Not enough resources"), SurvivalHookView.TapWarn);
                 return;

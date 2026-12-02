@@ -38,7 +38,7 @@ namespace Survival.Unity
         /// columns; a Premium owner sees the $0.99 upgrade). Reached cells pulse CLAIM, locked ones show a lock and the price,
         /// buying late opens every reached row. Sandbox purchases only (no real billing in this build).
         /// </summary>
-        internal void Open()
+        internal void Open(bool trackOpen = true)
         {
             if (_v.Campaign == null || _v.Track == null || _v._overlay == null)
             {
@@ -46,6 +46,19 @@ namespace Survival.Unity
             }
 
             var track = _v.Track;
+            if (trackOpen)
+            {
+                Analytics.SurvivalAnalytics.StoreView("reward_track", "rail");
+                if (track.PremiumOfferNow is { } premOffer)
+                {
+                    Analytics.SurvivalAnalytics.OfferShown(premOffer, "reward_track", track.Store.FindOffer(premOffer)?.Sku);
+                }
+
+                if (track.RoyalOfferNow is { } royOffer)
+                {
+                    Analytics.SurvivalAnalytics.OfferShown(royOffer, "reward_track", track.Store.FindOffer(royOffer)?.Sku);
+                }
+            }
             var rows = track.Catalog.Rows;
             var pages = Mathf.Max(1, (rows.Count + TrackRowsPerPage - 1) / TrackRowsPerPage);
             if (_trackPage < 0)
@@ -72,14 +85,34 @@ namespace Survival.Unity
             HeaderCell(panel, "HeadFree", colX[0], colW, _v.S("reward_track.free", "FREE"), SurvivalCampaignView.FreeGreen, null, null, null);
             HeaderCell(panel, "HeadPremium", colX[1], colW, _v.S("reward_track.premium", "PREMIUM"), SurvivalVisuals.Gold,
                 track.PremiumOfferNow is { } p ? track.PriceLabel(p) : null, track.Owns(TrackColumn.Premium) ? _v.S("reward_track.owned", "OWNED") : null,
-                () => BuyTrack(track.BuyPremium, _v.S("reward_track.premium", "PREMIUM")));
+                () => BuyTrack(track.PremiumOfferNow, track.BuyPremium, _v.S("reward_track.premium", "PREMIUM")));
             HeaderCell(panel, "HeadRoyal", colX[2], colW, _v.S("reward_track.royal", "ROYAL"), SurvivalCampaignView.RoyalBlue,
                 track.RoyalOfferNow is { } r ? track.PriceLabel(r) + (track.Tier == TrackTier.Premium ? " " + _v.S("reward_track.upgrade", "UPGRADE") : "") : null,
                 track.Owns(TrackColumn.Royal) ? _v.S("reward_track.owned", "OWNED") : null,
-                () => BuyTrack(track.BuyRoyal, _v.S("reward_track.royal", "ROYAL")));
-            var pitch = track.Tier == TrackTier.None ? _v.S("reward_track.pitch_royal", "Royal opens PREMIUM + ROYAL") : "";
-            var pitchText = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Pitch", pitch, 15, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 1.2f);
-            HookSkin.Box(pitchText.rectTransform, colX[1], 0.675f, colX[2] + colW, 0.70f);
+                () => BuyTrack(track.RoyalOfferNow, track.BuyRoyal, _v.S("reward_track.royal", "ROYAL")));
+            var lockedCount = track.LockedReachedCountForPass(TrackTier.Royal);
+            var lockedGems = track.LockedReachedGemsForPass(TrackTier.Royal);
+            var lockedRewards = track.LockedReachedRewardsForPass(TrackTier.Royal);
+            if (track.Tier != TrackTier.Royal && lockedCount > 0)
+            {
+                var otherTypes = lockedRewards.Count - (lockedGems > 0 ? 1 : 0);
+                var earnedCopy = lockedGems > 0 && otherTypes > 0
+                    ? _v.Fmt("reward_track.earned_gems_more", "You've earned {0} gems (+{1} more) on the Royal track \u2014 claim them all now", lockedGems, otherTypes)
+                    : lockedGems > 0
+                        ? _v.Fmt("reward_track.earned_gems", "You've earned {0} gems on the Royal track \u2014 claim them all now", lockedGems)
+                        : _v.Fmt("reward_track.earned_rewards", "You've earned {0} rewards on the Royal track \u2014 claim them all now", lockedCount);
+                var earnedLabel = SurvivalCampaignView.SheetButton(panel, "EarnedPitch", HookArtKeys.ButtonGold, SurvivalVisuals.MineFill, 0.03f, 0.668f, 0.97f, 0.703f, 15, out var earnedBtn);
+                earnedLabel.text = earnedCopy;
+                HookSkin.Fit(earnedLabel, 10, 15);
+                Ornaments.Shine(earnedBtn.GetComponent<RectTransform>(), 3.0f);
+                _v.Wire(earnedBtn, () => BuyTrack(track.RoyalOfferNow, track.BuyRoyal, _v.S("reward_track.royal", "ROYAL")));
+            }
+            else
+            {
+                var pitch = track.Tier == TrackTier.None ? _v.S("reward_track.pitch_royal", "Royal opens PREMIUM + ROYAL") : "";
+                var pitchText = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Pitch", pitch, 15, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 1.2f);
+                HookSkin.Box(pitchText.rectTransform, colX[1], 0.675f, colX[2] + colW, 0.70f);
+            }
 
             var top = 0.67f;
             var h = (top - 0.17f) / TrackRowsPerPage;
@@ -111,7 +144,7 @@ namespace Survival.Unity
             _v.Wire(prevBtn, () =>
             {
                 _trackPage = Mathf.Max(0, _trackPage - 1);
-                Open();
+                Open(false);
             });
             var pageText = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Page", (_trackPage + 1) + " / " + pages, 18, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 1.2f);
             HookSkin.Box(pageText.rectTransform, 0.20f, 0.10f, 0.30f, 0.155f);
@@ -120,7 +153,7 @@ namespace Survival.Unity
             _v.Wire(nextBtn, () =>
             {
                 _trackPage = Mathf.Min(pages - 1, _trackPage + 1);
-                Open();
+                Open(false);
             });
             var n = track.ClaimableCount();
             var all = SurvivalCampaignView.SheetButton(panel, "ClaimAll", n > 0 ? HookArtKeys.ButtonGreen : HookArtKeys.ButtonBlue, n > 0 ? SurvivalCampaignView.FreeGreen : SurvivalCampaignView.Disabled, 0.50f, 0.10f, 0.97f, 0.155f, 22, out var allBtn);
@@ -139,7 +172,7 @@ namespace Survival.Unity
                     _v.SaveNow();
                 }
 
-                Open();
+                Open(false);
                 _v._refresh?.Invoke();
             });
 
@@ -385,7 +418,7 @@ namespace Survival.Unity
                             _v.SaveNow();
                         }
 
-                        Open();
+                        Open(false);
                         _v._refresh?.Invoke();
                     });
                     break;
@@ -402,7 +435,7 @@ namespace Survival.Unity
                     var offer = col == TrackColumn.Premium ? track.PremiumOfferNow ?? track.RoyalOfferNow : track.RoyalOfferNow;
                     var label = SurvivalCampaignView.SheetButton(crt, "Unlock", HookArtKeys.ButtonGold, SurvivalVisuals.MineFill, 0.10f, 0.05f, 0.90f, 0.40f, 17, out var btn);
                     label.text = _v.S("reward_track.unlock", "UNLOCK") + " " + (offer != null ? track.PriceLabel(offer) : "");
-                    _v.Wire(btn, () => BuyTrack(col == TrackColumn.Premium && track.PremiumOfferNow != null ? track.BuyPremium : track.BuyRoyal,
+                    _v.Wire(btn, () => BuyTrack(offer, col == TrackColumn.Premium && track.PremiumOfferNow != null ? track.BuyPremium : track.BuyRoyal,
                         col == TrackColumn.Premium ? _v.S("reward_track.premium", "PREMIUM") : _v.S("reward_track.royal", "ROYAL")));
                     break;
                 }
@@ -579,11 +612,18 @@ namespace Survival.Unity
             }
         }
 
-        private void BuyTrack(Action<Action<PurchaseOutcome>> buy, string name)
+        private void BuyTrack(string? offerId, Action<Action<PurchaseOutcome>> buy, string name)
         {
             if (_v.Track == null)
             {
                 return;
+            }
+
+            var sku = offerId != null ? _v.Track.Store.FindOffer(offerId)?.Sku : null;
+            if (!string.IsNullOrEmpty(offerId))
+            {
+                Analytics.SurvivalAnalytics.OfferTapped(offerId!, "reward_track", sku);
+                Analytics.SurvivalAnalytics.IapAttempt(sku ?? "", offerId, "reward_track");
             }
 
             var opened = _v.Track.LockedReached(TrackColumn.Premium) + _v.Track.LockedReached(TrackColumn.Royal);
@@ -591,14 +631,24 @@ namespace Survival.Unity
             {
                 if (outcome.Ok)
                 {
+                    if (!string.IsNullOrEmpty(offerId))
+                    {
+                        Analytics.SurvivalAnalytics.IapSuccess(sku ?? "", offerId, "reward_track");
+                    }
+
                     var now = _v.Track.LockedReached(TrackColumn.Premium) + _v.Track.LockedReached(TrackColumn.Royal);
                     _v.Celebrate(_v.Fmt("reward_track.bought", "{0} unlocked! {1} rewards ready", name, Mathf.Max(0, opened - now)), new Dictionary<string, int>());
                     _v.SaveNow();
-                    Open();
+                    Open(false);
                     _v._refresh?.Invoke();
                 }
                 else
                 {
+                    if (!string.IsNullOrEmpty(offerId))
+                    {
+                        Analytics.SurvivalAnalytics.IapFail(sku ?? "", outcome.Error ?? "purchase_failed", offerId, "reward_track");
+                    }
+
                     _v._hook?.Say(_v._overlay!, _v.S("store.power_packs.failed", "Purchase failed"), SurvivalCampaignView.Warn);
                 }
             });

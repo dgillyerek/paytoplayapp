@@ -77,6 +77,12 @@ namespace Survival.Unity
         private int _lastDebugFrame = -1;
         private float _uiTick;
 
+        /// <summary>True when this gem-pack offer was already bought once (first-buy 2× is spent). Wired from the campaign save.</summary>
+        public Func<string, bool>? GemOfferBought { get; set; }
+
+        /// <summary>Record a gem-pack offer as bought so the next purchase is base amount only.</summary>
+        public Action<string>? NoteGemOfferBought { get; set; }
+
         /// <summary>One village building: art on its plot host plus its signs (level badge, name plate, timer, bubble).</summary>
         private sealed class PlotCard
         {
@@ -157,6 +163,7 @@ namespace Survival.Unity
             _hook.Wallet.Changed += OnWalletChanged;
             _hook.Gifts.Offered += OnGiftOffered;
             _hook.Base.AutoCompleted += OnAutoCompleted;
+            _hook.Base.AutoCollected += OnAutoCollected;
             play.MarchResolved += OnMarchResolved;
             _questWasComplete = _hook.Quests.IsComplete;
             RefreshAll();
@@ -172,6 +179,7 @@ namespace Survival.Unity
                 _hook.Gifts.Offered -= OnGiftOffered;
                 _hook.Build.Built -= OnBuilt;
                 _hook.Base.AutoCompleted -= OnAutoCompleted;
+                _hook.Base.AutoCollected -= OnAutoCollected;
             }
 
             if (_play != null)
@@ -446,7 +454,7 @@ namespace Survival.Unity
             _freeBadge.gameObject.SetActive(false);
             _freeGlow.gameObject.SetActive(false);
             _shopButton = parts.Root;
-            Wire(parts.Button, OpenShop);
+            Wire(parts.Button, () => OpenShop());
 
             if (_pack.Hud.TryGetValue("gem_plus", out var plusRect))
             {
@@ -456,7 +464,7 @@ namespace Survival.Unity
                 var t = HookSkin.Outlined(SurvivalVisuals.Text(plus.transform, "T", "+", 30, TextAnchor.MiddleCenter, HookSkin.Cream), 1.6f);
                 t.fontStyle = FontStyle.Bold;
                 SurvivalVisuals.Stretch(t.rectTransform);
-                Wire(plus, OpenShop);
+                Wire(plus, () => OpenShop("hud_gem_bar"));
             }
         }
 
@@ -759,6 +767,20 @@ namespace Survival.Unity
             RefreshQuest();
         }
 
+        /// <summary>Royal Charter perk: farms harvest themselves into the wallet; float a subtle indicator above the farm.</summary>
+        private void OnAutoCollected(BasePlot plot, string res, int amount)
+        {
+            if (amount <= 0 || !_cards.TryGetValue(plot.Id, out var card))
+            {
+                return;
+            }
+
+            var from = NormCenterOf(card.Root);
+            FloatText(from + new Vector2(0f, 0.03f), "+" + ChipWallet.FormatGrouped(amount) + " " + ResName(res), ResColor(res));
+            RefreshCards();
+            RefreshQuest();
+        }
+
         private void OnPlotAction(string plotId)
         {
             if (_hook == null || !_cards.TryGetValue(plotId, out var card))
@@ -796,7 +818,7 @@ namespace Survival.Unity
                 return;
             }
 
-            if (_hook.TempBuilderOffered(plotId))
+            if (_hook.AnyBuilderOffered(plotId))
             {
                 OpenTempBuilder(plotId);
                 return;
@@ -955,7 +977,7 @@ namespace Survival.Unity
                     return;
                 }
 
-                if (hook.Base.CheckUpgrade(plotId) == UpgradeBlock.None || hook.TempBuilderOffered(plotId))
+                if (hook.Base.CheckUpgrade(plotId) == UpgradeBlock.None || hook.AnyBuilderOffered(plotId))
                 {
                     CloseSheet();
                 }
@@ -1044,9 +1066,11 @@ namespace Survival.Unity
                 {
                     next.text += "\n" + extra;
                 }
-                else if (timer == null && block == UpgradeBlock.QueueBusy && hook.TempBuilderOffered(plotId))
+                else if (timer == null && block == UpgradeBlock.QueueBusy && hook.AnyBuilderOffered(plotId))
                 {
-                    upText.text = S("builder.temp.button", "Hire builder");
+                    upText.text = hook.PermanentBuilderOffered
+                        ? S("builder.perm.button", "2nd Builder")
+                        : S("builder.temp.button", "Hire builder");
                 }
 
                 var busy = timer == null && block == UpgradeBlock.QueueBusy;
@@ -1389,10 +1413,18 @@ namespace Survival.Unity
                 : _hook.Rush(plotId, out _);
             if (level <= 0)
             {
+                var rushCost = _hook.Timers.RushCost(timerId);
+                var have = _hook.Wallet.Get(SurvIds.ResHard);
+                if (rushCost > have)
+                {
+                    Analytics.SurvivalAnalytics.GemShortfall("building_speedup", "rush_upgrade", rushCost, have);
+                }
+
                 SurvivalAudio.Play(Survival.Domain.Audio.AudioCues.UiDeny);
                 StartCoroutine(Shake(button));
                 Toast(NormCenterOf(button), S("hook.need_more", "Not enough resources"), Warn);
-                OpenShop();
+                var need = _hook != null ? GemPacks.Shortfall(_hook.Wallet.Get(SurvIds.ResHard), _hook.Timers.RushCost(timerId)) : 0;
+                OpenShop("speedup_shortfall", need > 0 ? need : null);
                 return;
             }
 
@@ -1413,7 +1445,7 @@ namespace Survival.Unity
             return sandbox;
         }
 
-        private void OpenShop()
+        private void OpenShop(string source = "hud", int? needGems = null)
         {
             if (_hook == null)
             {
@@ -1426,11 +1458,29 @@ namespace Survival.Unity
                 return;
             }
 
-            var panel = OpenSheet("GemShopSheet", 0.92f, 0.56f, S("store.gem_shop.title", "Gem Shop"));
+            // Buy-the-difference: only the smallest pack that covers the shortfall (not the whole ladder).
+            var focus = needGems is > 0 ? GemPacks.SmallestCovering(store, needGems.Value) : null;
+            var offers = focus != null
+                ? (IReadOnlyList<OfferDef>)new[] { focus }
+                : store.Offers;
+            var title = focus != null
+                ? S("store.gem_shop.need_title", "Need more gems")
+                : S("store.gem_shop.title", "Gem Shop");
+            var sheetH = focus != null ? 0.42f : 0.72f;
+            var panel = OpenSheet("GemShopSheet", 0.92f, sheetH, title);
             SurvivalAudio.Play(Survival.Domain.Audio.AudioCues.UiStoreOpen);
             if (panel == null)
             {
                 return;
+            }
+
+            Analytics.SurvivalAnalytics.StoreView("gem_shop", source);
+            foreach (var offer in store.Offers)
+            {
+                if (!string.Equals(offer.Kind, OfferKinds.Free, StringComparison.Ordinal))
+                {
+                    Analytics.SurvivalAnalytics.OfferShown(offer.Id, "gem_shop", offer.Sku);
+                }
             }
 
             var hook = _hook;
@@ -1442,16 +1492,21 @@ namespace Survival.Unity
             HookSkin.Box(balance.rectTransform, 0.20f, 0f, 0.98f, 1f);
             ShowSandboxBanner(panel, 0f, 0.82f, 1f, 0.85f, 15);
 
+            if (focus != null && needGems is > 0)
+            {
+                var hint = HookSkin.Outlined(SurvivalVisuals.Text(panel, "NeedHint", Fmt("store.gem_shop.need_hint", "Need {0} more", ChipWallet.FormatGrouped(needGems.Value)), 18, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 1.2f);
+                HookSkin.Box(hint.rectTransform, 0.08f, 0.78f, 0.92f, 0.82f);
+            }
+
             var refreshers = new List<Action>();
-            var rows = store.Offers.Count;
+            var rows = offers.Count;
             var rowH = 0.70f / Mathf.Max(1, rows);
             var gemTier = 0;
             for (var i = 0; i < rows; i++)
             {
-                var offer = store.Offers[i];
+                var offer = offers[i];
                 var top = 0.81f - i * rowH;
-                var isGemPack = !string.Equals(offer.Kind, OfferKinds.Free, StringComparison.Ordinal)
-                    && string.Equals(FirstKey(offer.Grants), SurvIds.ResHard, StringComparison.Ordinal);
+                var isGemPack = GemPacks.IsGemOffer(offer.Id);
                 // The tagged (BEST VALUE) gem pack always gets the biggest pile.
                 var tierKey = isGemPack ? HookArtKeys.ForGemTier(string.IsNullOrEmpty(offer.Tag) ? gemTier : 2) : null;
                 if (isGemPack)
@@ -1462,9 +1517,21 @@ namespace Survival.Unity
                 refreshers.Add(BuildOfferRow(panel, offer, top - rowH + 0.012f, top, tierKey));
             }
 
-            var closeText = SheetButton(panel, "Close", HookArtKeys.ButtonRed, SurvivalVisuals.PanelSoft, 0.35f, 0.025f, 0.65f, 0.085f, 19, out var close);
-            closeText.text = S("hook.close", "Close");
-            Wire(close, CloseSheet);
+            if (focus != null)
+            {
+                var allText = SheetButton(panel, "SeeAll", HookArtKeys.ButtonBlue, SurvivalVisuals.PinBuild, 0.08f, 0.025f, 0.48f, 0.085f, 18, out var all);
+                allText.text = S("store.gem_shop.see_all", "See all packs");
+                Wire(all, () => OpenShop());
+                var closeText = SheetButton(panel, "Close", HookArtKeys.ButtonRed, SurvivalVisuals.PanelSoft, 0.52f, 0.025f, 0.92f, 0.085f, 19, out var close);
+                closeText.text = S("hook.close", "Close");
+                Wire(close, CloseSheet);
+            }
+            else
+            {
+                var closeText = SheetButton(panel, "Close", HookArtKeys.ButtonRed, SurvivalVisuals.PanelSoft, 0.35f, 0.025f, 0.65f, 0.085f, 19, out var close);
+                closeText.text = S("hook.close", "Close");
+                Wire(close, CloseSheet);
+            }
 
             _sheetRefresh = () =>
             {
@@ -1480,6 +1547,8 @@ namespace Survival.Unity
         private Action BuildOfferRow(RectTransform panel, OfferDef offer, float yMin, float yMax, string? tierKey)
         {
             var isFree = string.Equals(offer.Kind, OfferKinds.Free, StringComparison.Ordinal);
+            var firstBuy = GemPacks.IsGemOffer(offer.Id) && GemOfferBought?.Invoke(offer.Id) != true;
+            var displayGrants = GemPacks.GrantsFor(offer, firstBuy);
             var tagged = Survival.Domain.Kids.NoPressure.ShowSalesTag(KidSafety.Policy, offer.Tag); // none in child mode
             if (tagged)
             {
@@ -1519,7 +1588,13 @@ namespace Survival.Unity
             var name = HookSkin.Outlined(SurvivalVisuals.Text(row.transform, "Name", S(offer.Id + ".title", offer.Id), 24, TextAnchor.MiddleLeft, SurvivalVisuals.Cream));
             name.fontStyle = FontStyle.Bold;
             HookSkin.Box(name.rectTransform, 0.24f, 0.50f, 0.64f, 0.92f);
-            var sub = HookSkin.Outlined(SurvivalVisuals.Text(row.transform, "Sub", isFree ? "" : GrantLine(offer.Grants), 19, TextAnchor.MiddleLeft, isFree ? FreeGreen : ResColor(iconRes)), 1.5f);
+            var subCopy = isFree ? "" : GrantLine(displayGrants);
+            if (!isFree && firstBuy && Survival.Domain.Kids.NoPressure.ShowSalesTag(KidSafety.Policy, "first_double"))
+            {
+                subCopy = Fmt("offer.gems.first_double", "{0}  ·  2× first buy", subCopy);
+            }
+
+            var sub = HookSkin.Outlined(SurvivalVisuals.Text(row.transform, "Sub", subCopy, 19, TextAnchor.MiddleLeft, isFree ? FreeGreen : ResColor(iconRes)), 1.5f);
             HookSkin.Box(sub.rectTransform, 0.24f, 0.10f, 0.64f, 0.50f);
 
             if (tagged)
@@ -1588,9 +1663,22 @@ namespace Survival.Unity
 
                 if (string.Equals(offer.Kind, OfferKinds.Sku, StringComparison.Ordinal))
                 {
-                    var product = _hook.Store.ProductFor(offer.Sku);
-                    buyText.text = product != null && product.PriceLabel.Length > 0 ? product.PriceLabel : "\u2014";
+                    var label = _hook.Store.DisplayPrice(offer.Sku);
+                    buyText.text = label.Length > 0 ? label : "\u2014";
                     HookSkin.SetButton(buyImg, buyKey, SurvivalVisuals.MineFill, true, 0.5f);
+                    if (GemPacks.IsGemOffer(offer.Id))
+                    {
+                        var stillFirst = GemOfferBought?.Invoke(offer.Id) != true;
+                        var shown = GemPacks.GrantsFor(offer, stillFirst);
+                        var line = GrantLine(shown);
+                        if (stillFirst && Survival.Domain.Kids.NoPressure.ShowSalesTag(KidSafety.Policy, "first_double"))
+                        {
+                            line = Fmt("offer.gems.first_double", "{0}  ·  2× first buy", line);
+                        }
+
+                        sub.text = line;
+                    }
+
                     return;
                 }
 
@@ -1632,29 +1720,55 @@ namespace Survival.Unity
 
             if (string.Equals(offer.Kind, OfferKinds.Sku, StringComparison.Ordinal))
             {
-                Hold(offer.Grants);
+                var sku = offer.Sku ?? "";
+                Analytics.SurvivalAnalytics.OfferTapped(offer.Id, "gem_shop", offer.Sku);
+                Analytics.SurvivalAnalytics.IapAttempt(sku, offer.Id, "gem_shop");
+                var firstBuy = GemPacks.IsGemOffer(offer.Id) && GemOfferBought?.Invoke(offer.Id) != true;
+                var grants = GemPacks.GrantsFor(offer, firstBuy);
+                Hold(grants);
                 _hook.Store.BuySku(offer.Id, outcome =>
                 {
                     if (outcome.Ok)
                     {
+                        Analytics.SurvivalAnalytics.IapSuccess(sku, offer.Id, "gem_shop");
+                        if (GemPacks.IsGemOffer(offer.Id))
+                        {
+                            NoteGemOfferBought?.Invoke(offer.Id);
+                        }
+
+                        // Live: celebrate what the server granted (includes first-buy double). Sandbox: local grants.
+                        var paid = outcome.Verified && outcome.Grants != null && outcome.Grants.Count > 0
+                            ? outcome.Grants
+                            : grants;
                         SurvivalAudio.Play(Survival.Domain.Audio.AudioCues.UiPurchaseSuccess);
-                        QueueCelebration(S(offer.Id + ".title", offer.Id), offer.Grants);
+                        QueueCelebration(S(offer.Id + ".title", offer.Id), paid);
                     }
                     else
                     {
+                        Analytics.SurvivalAnalytics.IapFail(sku, outcome.Error ?? "purchase_failed", offer.Id, "gem_shop");
                         SurvivalAudio.Play(Survival.Domain.Audio.AudioCues.UiDeny);
-                        Release(offer.Grants);
+                        Release(grants);
                         StartCoroutine(Shake(button));
                     }
 
                     RefreshAll();
-                });
+                }, sandboxGrants: grants);
                 return;
             }
 
+            Analytics.SurvivalAnalytics.OfferTapped(offer.Id, "gem_shop");
             Hold(offer.Grants);
             if (!_hook.Store.TryBuyWithCurrency(offer.Id))
             {
+                if (offer.Price.TryGetValue(SurvIds.ResHard, out var cost))
+                {
+                    var have = _hook.Wallet.Get(SurvIds.ResHard);
+                    if (cost > have)
+                    {
+                        Analytics.SurvivalAnalytics.GemShortfall("gem_shop", offer.Id, cost, have);
+                    }
+                }
+
                 SurvivalAudio.Play(Survival.Domain.Audio.AudioCues.UiDeny);
                 Release(offer.Grants);
                 StartCoroutine(Shake(button));
@@ -1709,8 +1823,15 @@ namespace Survival.Unity
 
         public void Rise(RectTransform at, string copy, Color color) => FloatText(NormCenterOf(at), copy, color);
 
-        /// <summary>Opens the sandbox Gem Shop sheet (above the Heroes screen).</summary>
-        public void OpenGemShop() => OpenShop();
+        /// <summary>
+        /// Opens the Gem Shop. When <paramref name="needGems"/> &gt; 0, opens only the smallest pack that covers that
+        /// shortfall ("buy the difference"); otherwise the full ladder. <paramref name="source"/> is the funnel surface.
+        /// </summary>
+        public void OpenGemShop(string source = "heroes", int needGems = 0) =>
+            OpenShop(source, needGems > 0 ? needGems : null);
+
+        /// <summary>Opens the Gem Shop focused on the shortfall amount (default funnel source).</summary>
+        public void OpenGemShop(int needGems) => OpenGemShop("shortfall", needGems);
 
         // ---------- celebration ----------
 

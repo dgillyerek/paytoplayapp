@@ -90,6 +90,15 @@ namespace Survival.Unity
         /// <summary>The power-up ladder (power_packs.json + store.power_packs); null when the file or the hook store is missing.</summary>
         public PowerPackShop? PowerPacks { get; private set; }
 
+        /// <summary>Weekly featured hero bundle ($9.99 unlock+shards); null when the catalog or store is missing.</summary>
+        public FeaturedHeroShop? FeaturedHeroes { get; private set; }
+
+        /// <summary>Cosmetic skin shop (RowanCoat first); null when the catalog or store is missing.</summary>
+        public SkinShop? Skins { get; private set; }
+
+        /// <summary>Live-event $4.99 packs + score stub; null when events.json or the store is missing.</summary>
+        public EventPackShop? EventPacks { get; private set; }
+
         /// <summary>The Kingdom Path reward track (reward_track.json + store.reward_track); null when the file or the hook store is missing.</summary>
         public RewardTrack? Track { get; private set; }
 
@@ -133,11 +142,27 @@ namespace Survival.Unity
             Campaign = new CampaignSession(catalog, session.Chips.Wallet, clock, session.Hook?.Timers.Rules);
             LoadSave();
             PowerPacks = LoadPowerPacks(session, Campaign);
+            FeaturedHeroes = LoadFeaturedHeroes(session, Campaign);
+            Skins = LoadSkinShop(session, Campaign);
+            EventPacks = LoadEventPacks(session, Campaign);
+            RowanCoatAppearance.Sync(Campaign.Skins);
             Track = LoadRewardTrack(session, Campaign);
             Campaign.CastleLevel = () => _session?.Hook?.Base.HqLevel ?? 1;
+            if (hook != null)
+            {
+                hook.GemOfferBought = id => Campaign.HasBought(id);
+                hook.NoteGemOfferBought = id =>
+                {
+                    Campaign.MarkBought(id);
+                    Campaign.Touch();
+                    MarkDirty();
+                };
+            }
+
             Campaign.Changed += MarkDirty;
             _session.Entitlements.Changed += ApplyLiveEntitlements;
             ApplyLiveEntitlements();
+            RowanCoatAppearance.Sync(Campaign.Skins);
             session.Chips.Wallet.Changed += (_, __, ___) => MarkDirty();
             Campaign.Roster.LevelledUp += OnLevelledUp;
             Campaign.Roster.LevelledUp += (_, __) => Survival.Domain.Taps.ActivityFeed.Report(Survival.Domain.Taps.ActivityKinds.HeroLevel, 1);
@@ -180,8 +205,13 @@ namespace Survival.Unity
             }
         }
 
-        /// <summary>Push server unlocks (track, crusade, one-time starter) into the live campaign. Safe to call more than once.</summary>
-        private void ApplyLiveEntitlements() => _session?.Entitlements.Apply(Campaign, _crusade);
+        /// <summary>Push server unlocks (track, crusade, Royal Charter, one-time starter, skins) into the live campaign. Safe to call more than once.</summary>
+        private void ApplyLiveEntitlements()
+        {
+            _session?.Entitlements.Apply(Campaign, _crusade, _royalCharter);
+            _session?.Hook?.SyncRoyalCharter(_royalCharter);
+            RowanCoatAppearance.Sync(Campaign?.Skins);
+        }
 
         private void MarkDirty()
         {
@@ -748,22 +778,40 @@ namespace Survival.Unity
             _heroesDetail = detail.rectTransform;
             _heroesDetailContent = null;
 
-            var closeX0 = 0.30f;
-            var closeX1 = 0.70f;
+            // Bottom row: optional POWER UP / FEATURED / SKINS, then Close.
+            var slots = new List<(string Name, string Label, Action Open)>();
             if (PowerPacks != null)
             {
-                closeX0 = 0.52f;
-                closeX1 = 0.92f;
-                var powerX1 = 0.48f;
-                var power = SheetButton(panel, "PowerUp", HookArtKeys.ButtonGold, SurvivalVisuals.MineFill, 0.03f, 0.025f, powerX1, 0.082f, 24, out var powerBtn);
-                power.text = S("store.power_packs.button", "POWER UP");
-                FitButtonLabel(power, 26);
-                Wire(powerBtn, OpenPowerPacks);
+                slots.Add(("PowerUp", S("store.power_packs.button", "POWER UP"), () => OpenPowerPacks("heroes")));
             }
 
-            var close = SheetButton(panel, "Close", HookArtKeys.ButtonRed, SurvivalVisuals.PanelSoft, closeX0, 0.025f, closeX1, 0.082f, 26, out var closeBtn);
+            if (FeaturedHeroes != null && FeaturedHeroes.Current(Campaign.Clock.Now) != null)
+            {
+                slots.Add(("Featured", S("store.featured_heroes.button", "FEATURED"), OpenFeaturedHero));
+            }
+
+            if (Skins != null)
+            {
+                slots.Add(("Skins", S("store.skins.button", "SKINS"), OpenSkins));
+            }
+
+            var btnCount = slots.Count + 1; // + Close
+            var gap = 0.02f;
+            var width = (0.94f - (gap * (btnCount - 1))) / btnCount;
+            for (var i = 0; i < slots.Count; i++)
+            {
+                var (name, label, open) = slots[i];
+                var x0 = 0.03f + (i * (width + gap));
+                var btn = SheetButton(panel, name, HookArtKeys.ButtonGold, SurvivalVisuals.MineFill, x0, 0.025f, x0 + width, 0.082f, 20, out var b);
+                btn.text = label;
+                FitButtonLabel(btn, 22);
+                Wire(b, open);
+            }
+
+            var closeX0 = 0.03f + (slots.Count * (width + gap));
+            var close = SheetButton(panel, "Close", HookArtKeys.ButtonRed, SurvivalVisuals.PanelSoft, closeX0, 0.025f, closeX0 + width, 0.082f, 22, out var closeBtn);
             close.text = S("hook.close", "Close");
-            FitButtonLabel(close, 26);
+            FitButtonLabel(close, 22);
             Wire(closeBtn, CloseScreen);
 
             _refresh = () =>
@@ -947,7 +995,7 @@ namespace Survival.Unity
             {
                 if (wallet.Get(SurvIds.ResHeroXp) <= 0)
                 {
-                    OpenPowerPacks();
+                    OpenPowerPacks("hero_tome_shortfall");
                     return;
                 }
 
@@ -1059,8 +1107,16 @@ namespace Survival.Unity
                 }
                 else
                 {
+                    var rushCost = roster.RushCost(def.Id);
+                    var have = wallet.Get(SurvIds.ResHard);
+                    if (rushCost > have)
+                    {
+                        Analytics.SurvivalAnalytics.GemShortfall("heroes", "rush_training", rushCost, have);
+                    }
+
                     _hook?.Say(rushRt, S("campaign.need_gems", "Not enough gems"), Warn);
-                    _hook?.OpenGemShop();
+                    var need = GemPacks.Shortfall(wallet.Get(SurvIds.ResHard), roster.RushCost(def.Id));
+                    _hook?.OpenGemShop("hero_rush_shortfall", need);
                 }
 
                 Campaign.Touch();
@@ -1261,6 +1317,7 @@ namespace Survival.Unity
             }
 
             var roster = Campaign.Roster;
+            var wallet = Campaign.Wallet;
             var panel = OpenSheet("RecruitSheet", Fmt("campaign.recruit_title", "Recruit {0}", HeroName(def.Id)), 0.50f);
             BalanceBar.Above(panel, Campaign.Wallet, BalanceBarIds.Recruit);
             Portrait(panel, def, 0.05f, 0.50f, 0.36f, 0.84f, out _);
@@ -1293,7 +1350,11 @@ namespace Survival.Unity
 
             var getGems = SheetButton(panel, "GetGems", HookArtKeys.ButtonBlue, HeroFrame, 0.06f, 0.03f, 0.48f, 0.12f, 22, out var getBtn);
             getGems.text = S("campaign.get_gems", "Get Gems");
-            Wire(getBtn, () => _hook?.OpenGemShop());
+            Wire(getBtn, () =>
+            {
+                var need = GemPacks.Shortfall(wallet.Get(SurvIds.ResHard), def.UnlockGems);
+                _hook?.OpenGemShop("hero_unlock_cta", need);
+            });
             var close = SheetButton(panel, "Close", HookArtKeys.ButtonRed, SurvivalVisuals.PanelSoft, 0.52f, 0.03f, 0.94f, 0.12f, 22, out var closeBtn);
             close.text = S("hook.close", "Close");
             Wire(closeBtn, CloseSheet);
@@ -1308,8 +1369,15 @@ namespace Survival.Unity
                 }
                 else
                 {
+                    var have = wallet.Get(SurvIds.ResHard);
+                    if (def.UnlockGems > have)
+                    {
+                        Analytics.SurvivalAnalytics.GemShortfall("hero_recruit", "unlock_hero", def.UnlockGems, have);
+                    }
+
                     _hook?.Say(gemRt, S("campaign.need_gems", "Not enough gems"), Warn);
-                    _hook?.OpenGemShop();
+                    var need = GemPacks.Shortfall(wallet.Get(SurvIds.ResHard), def.UnlockGems);
+                    _hook?.OpenGemShop("hero_unlock_shortfall", need);
                 }
             });
             Wire(shardBtn, () =>
@@ -1362,7 +1430,9 @@ namespace Survival.Unity
         /// The power-up ladder sheet ($0.99 .. $39.99 + the one-time starter): title, contents, "+X% value" against the $0.99
         /// pack, price from the theme's products.json. The sandbox line shows only while purchases are not charged.
         /// </summary>
-        public void OpenPowerPacks()
+        public void OpenPowerPacks() => OpenPowerPacks("hud", true);
+
+        public void OpenPowerPacks(string source, bool trackOpen = true)
         {
             if (Campaign == null || PowerPacks == null || _overlay == null)
             {
@@ -1379,6 +1449,14 @@ namespace Survival.Unity
             ShowSandboxBanner(panel, 0f, 0.82f, 1f, 0.845f, 16);
 
             var rows = shop.Available();
+            if (trackOpen)
+            {
+                Analytics.SurvivalAnalytics.StoreView("power_packs", source);
+                foreach (var r in rows)
+                {
+                    Analytics.SurvivalAnalytics.OfferShown(r.Offer.Id, "power_packs", r.Offer.Sku);
+                }
+            }
             var top = 0.81f;
             var h = Mathf.Min(0.095f, (top - 0.10f) / Mathf.Max(1, rows.Count));
             for (var i = 0; i < rows.Count; i++)
@@ -1460,22 +1538,30 @@ namespace Survival.Unity
                 var buyRt = buyBtn.GetComponent<RectTransform>();
                 Ornaments.Shine(buyRt, hot ? 2.4f : 3.6f);
                 var offerId = r.Offer.Id;
+                var offerSku = r.Offer.Sku ?? "";
                 var grants = new Dictionary<string, int>(r.Offer.Grants);
                 var name = title.text;
-                Wire(buyBtn, () => shop.Buy(offerId, outcome =>
+                Wire(buyBtn, () =>
                 {
-                    if (outcome.Ok)
+                    Analytics.SurvivalAnalytics.OfferTapped(offerId, "power_packs", r.Offer.Sku);
+                    Analytics.SurvivalAnalytics.IapAttempt(offerSku, offerId, "power_packs");
+                    shop.Buy(offerId, outcome =>
                     {
-                        _hook?.Celebrate(name, grants);
-                        SaveNow();
-                        OpenPowerPacks();
-                        _refresh?.Invoke();
-                    }
-                    else
-                    {
-                        _hook?.Say(buyRt, S("store.power_packs.failed", "Purchase failed"), Warn);
-                    }
-                }));
+                        if (outcome.Ok)
+                        {
+                            Analytics.SurvivalAnalytics.IapSuccess(offerSku, offerId, "power_packs");
+                            _hook?.Celebrate(name, grants);
+                            SaveNow();
+                            OpenPowerPacks(source, trackOpen: false);
+                            _refresh?.Invoke();
+                        }
+                        else
+                        {
+                            Analytics.SurvivalAnalytics.IapFail(offerSku, outcome.Error ?? "purchase_failed", offerId, "power_packs");
+                            _hook?.Say(buyRt, S("store.power_packs.failed", "Purchase failed"), Warn);
+                        }
+                    });
+                });
             }
 
             var close = SheetButton(panel, "Close", HookArtKeys.ButtonRed, SurvivalVisuals.PanelSoft, 0.30f, 0.02f, 0.70f, 0.085f, 24, out var closeBtn);

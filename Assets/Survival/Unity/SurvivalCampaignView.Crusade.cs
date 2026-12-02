@@ -6,6 +6,7 @@ using Survival.Domain.Crusade;
 using Survival.Domain.Ids;
 using Survival.Domain.Store;
 using Survival.Domain.Theme;
+using Survival.Unity.Kids;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -112,7 +113,9 @@ namespace Survival.Unity
             }
         }
 
-        public void OpenCrusade()
+        public void OpenCrusade() => OpenCrusade(true);
+
+        private void OpenCrusade(bool trackOpen)
         {
             if (_crusade == null || _overlay == null || Campaign == null)
             {
@@ -135,6 +138,14 @@ namespace Survival.Unity
 
             _crusadePage = Mathf.Clamp(_crusadePage, 0, pages - 1);
             var panel = OpenSheet(CrusadeSheetName, S("crusade.title", "Crusade Banner"), 0.90f);
+            if (trackOpen)
+            {
+                Analytics.SurvivalAnalytics.StoreView("crusade_banner", "rail");
+                if (!c.HasPremium && Survival.Domain.Kids.NoPressure.ShowTimedOrPromptedSku(KidSafety.Policy))
+                {
+                    Analytics.SurvivalAnalytics.OfferShown(CrusadeBanner.OfferId, "crusade_banner", CrusadeBanner.Sku);
+                }
+            }
 
             // Painted banner header: season, time left and what the pass is.
             var head = HookSkin.Panel(panel, "CrusadeHead", HookArtKeys.Plate, new Color(0.30f, 0.10f, 0.12f, 1f), 0.8f);
@@ -167,16 +178,58 @@ namespace Survival.Unity
             var tierNum = HookSkin.Outlined(SurvivalVisuals.Text(tierCrest.transform, "N", c.TierReached.ToString(), 30, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 2f);
             tierNum.raycastTarget = false;
             SurvivalVisuals.Stretch(tierNum.rectTransform);
+            var barRight = c.CanSkipTier ? 0.70f : 0.96f;
             var bar = HookSkin.Bar(panel, "XpBar", out var fill);
-            HookSkin.Box(bar.rectTransform, 0.18f, 0.650f, 0.96f, 0.705f);
+            HookSkin.Box(bar.rectTransform, 0.18f, 0.650f, barRight, 0.705f);
             HookSkin.SetBar(fill, (float)c.XpIntoTier / CrusadeBanner.XpPerTier, HookArtKeys.BarFillBlue, RoyalBlue);
             var xp = HookSkin.Outlined(SurvivalVisuals.Text(bar.transform, "Xp", c.TierReached >= c.Tiers.Count ? S("crusade.maxed", "BANNER COMPLETE") : Fmt("crusade.xp", "{0} / {1} XP to tier {2}", c.XpIntoTier, CrusadeBanner.XpPerTier, c.TierReached + 1), 17, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 1.2f);
             xp.raycastTarget = false;
             SurvivalVisuals.Stretch(xp.rectTransform);
-            var tips = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Tips", Fmt("crusade.tips", "Season XP: runner level +{0} \u00b7 upgrade +{1} \u00b7 quest +{2}", CrusadeBanner.XpFor(CrusadeXpSource.RunnerLevel), CrusadeBanner.XpFor(CrusadeXpSource.Upgrade), CrusadeBanner.XpFor(CrusadeXpSource.Quest)), 15, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 1.1f);
-            tips.raycastTarget = false;
-            HookSkin.Fit(tips, 10, 15);
-            HookSkin.Box(tips.rectTransform, 0.03f, 0.612f, 0.97f, 0.638f);
+            if (c.CanSkipTier)
+            {
+                var skipCost = c.SkipTierCost(1);
+                var skipLabel = SheetButton(panel, "SkipTier", HookArtKeys.ButtonGold, Ornaments.Gold, 0.715f, 0.646f, 0.965f, 0.709f, 16, out var skipBtn);
+                skipLabel.text = Fmt("crusade.skip_tier", "SKIP TIER \u00b7 {0} \u25c6", skipCost);
+                FitButtonLabel(skipLabel, 16);
+                var skipRt = skipBtn.GetComponent<RectTransform>();
+                Wire(skipBtn, () =>
+                {
+                    if (c.TrySkipTier(Campaign.Wallet, 1))
+                    {
+                        OpenCrusade();
+                        _hook?.Say(_overlay!, Fmt("crusade.tier_skipped", "Tier {0} unlocked!", c.TierReached), FreeGreen);
+                    }
+                    else
+                    {
+                        _hook?.Say(skipRt, S("campaign.need_gems", "Not enough gems"), Warn);
+                    }
+                });
+            }
+
+            var earnedCount = c.LockedReachedCount;
+            if (!c.HasPremium && earnedCount > 0)
+            {
+                var earnedRewards = c.LockedReachedRewards();
+                var earnedGems = c.LockedReachedGems;
+                var otherTypes = earnedRewards.Count - (earnedGems > 0 ? 1 : 0);
+                var earnedCopy = earnedGems > 0 && otherTypes > 0
+                    ? Fmt("crusade.earned_gems_more", "You've earned {0} gems (+{1} more) on the Royal track \u2014 claim them all now", earnedGems, otherTypes)
+                    : earnedGems > 0
+                        ? Fmt("crusade.earned_gems", "You've earned {0} gems on the Royal track \u2014 claim them all now", earnedGems)
+                        : Fmt("crusade.earned_rewards", "You've earned {0} rewards on the Royal track \u2014 claim them all now", earnedCount);
+                var earnedLabel = SheetButton(panel, "EarnedPitch", HookArtKeys.ButtonGold, Ornaments.Gold, 0.03f, 0.610f, 0.97f, 0.642f, 15, out var earnedBtn);
+                earnedLabel.text = earnedCopy;
+                FitButtonLabel(earnedLabel, 15);
+                Ornaments.Shine(earnedBtn.GetComponent<RectTransform>(), 3.0f);
+                Wire(earnedBtn, BuyCrusade);
+            }
+            else
+            {
+                var tips = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Tips", Fmt("crusade.tips", "Season XP: runner level +{0} \u00b7 upgrade +{1} \u00b7 quest +{2}", CrusadeBanner.XpFor(CrusadeXpSource.RunnerLevel), CrusadeBanner.XpFor(CrusadeXpSource.Upgrade), CrusadeBanner.XpFor(CrusadeXpSource.Quest)), 15, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 1.1f);
+                tips.raycastTarget = false;
+                HookSkin.Fit(tips, 10, 15);
+                HookSkin.Box(tips.rectTransform, 0.03f, 0.612f, 0.97f, 0.638f);
+            }
 
             // Column heads: FREE, and ROYAL BANNER with its buy button.
             const float freeX0 = 0.17f, freeX1 = 0.55f, royX0 = 0.57f, royX1 = 0.96f;
@@ -195,7 +248,11 @@ namespace Survival.Unity
             }
             else
             {
-                var price = _crusadeStore?.ProductFor(CrusadeBanner.Sku)?.PriceLabel ?? CrusadeBanner.FallbackPrice;
+                var price = _crusadeStore?.DisplayPrice(CrusadeBanner.Sku);
+                if (string.IsNullOrEmpty(price))
+                {
+                    price = CrusadeBanner.FallbackPrice;
+                }
                 buyLabel.text = Fmt("crusade.buy", "UNLOCK {0}", price);
                 Ornaments.Shine(buy.GetComponent<RectTransform>());
                 Wire(buy, BuyCrusade);
@@ -244,11 +301,11 @@ namespace Survival.Unity
             var prevLabel = SheetButton(panel, "Prev", HookArtKeys.ButtonBlue, RoyalBlue, 0.06f, 0.03f, 0.26f, 0.095f, 26, out var prev);
             prevLabel.text = "\u25c0";
             prev.interactable = _crusadePage > 0;
-            Wire(prev, () => { _crusadePage--; OpenCrusade(); });
+            Wire(prev, () => { _crusadePage--; OpenCrusade(false); });
             var nextLabel = SheetButton(panel, "Next", HookArtKeys.ButtonBlue, RoyalBlue, 0.74f, 0.03f, 0.94f, 0.095f, 26, out var next);
             nextLabel.text = "\u25b6";
             next.interactable = _crusadePage < pages - 1;
-            Wire(next, () => { _crusadePage++; OpenCrusade(); });
+            Wire(next, () => { _crusadePage++; OpenCrusade(false); });
             var pageText = HookSkin.Outlined(SurvivalVisuals.Text(panel, "Page", Fmt("crusade.page", "Tiers {0}-{1}", first0 + 1, Math.Min(c.Tiers.Count, first0 + CrusadeRowsPerPage)), 20, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 1.2f);
             HookSkin.Box(pageText.rectTransform, 0.28f, 0.03f, 0.72f, 0.095f);
 
@@ -257,7 +314,7 @@ namespace Survival.Unity
                 season.text = Fmt("crusade.season", "Season {0} \u00b7 ends in {1}", c.Season, RailTime(c.SecondsLeft));
                 if (c.CurrentSeason != c.Season)
                 {
-                    OpenCrusade();
+                    OpenCrusade(false);
                 }
             }
 
@@ -291,12 +348,24 @@ namespace Survival.Unity
 
             if (locked)
             {
-                var veil = SurvivalVisuals.Image(cell.transform, "Veil", new Color(0f, 0f, 0f, 0.30f));
+                var reachedLocked = tier <= c.TierReached;
+                var veil = SurvivalVisuals.Image(cell.transform, "Veil", new Color(0f, 0f, 0f, reachedLocked ? 0.16f : 0.30f));
                 veil.raycastTarget = false;
                 SurvivalVisuals.Stretch(veil.rectTransform);
-                var lk = HookSkin.Outlined(SurvivalVisuals.Text(cell.transform, "Lock", S("crusade.locked", "LOCKED"), 16, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 1.2f);
-                lk.raycastTarget = false;
-                HookSkin.Box(lk.rectTransform, 0.80f, 0f, 1f, 1f);
+                if (reachedLocked)
+                {
+                    var unlockLabel = SheetButton(cell.rectTransform, "EarnedUnlock", HookArtKeys.ButtonGold, Ornaments.Gold, 0.65f, 0.15f, 0.97f, 0.85f, 16, out var unlockBtn);
+                    unlockLabel.text = S("crusade.earned_cell", "EARNED");
+                    FitButtonLabel(unlockLabel, 16);
+                    Wire(unlockBtn, BuyCrusade);
+                }
+                else
+                {
+                    var lk = HookSkin.Outlined(SurvivalVisuals.Text(cell.transform, "Lock", S("crusade.locked", "LOCKED"), 16, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 1.2f);
+                    lk.raycastTarget = false;
+                    HookSkin.Box(lk.rectTransform, 0.80f, 0f, 1f, 1f);
+                }
+
                 return;
             }
 
@@ -317,7 +386,7 @@ namespace Survival.Unity
                     return;
                 }
 
-                OpenCrusade();
+                OpenCrusade(false);
                 Celebrate(Fmt("crusade.claimed", "Tier {0} reward!", tier), new Dictionary<string, int>(got));
             });
         }
@@ -331,10 +400,13 @@ namespace Survival.Unity
                 return;
             }
 
+            Analytics.SurvivalAnalytics.OfferTapped(CrusadeBanner.OfferId, "crusade_banner", CrusadeBanner.Sku);
+            Analytics.SurvivalAnalytics.IapAttempt(CrusadeBanner.Sku, CrusadeBanner.OfferId, "crusade_banner");
             _crusadeStore.BuySku(CrusadeBanner.OfferId, outcome =>
             {
                 if (outcome.Ok)
                 {
+                    Analytics.SurvivalAnalytics.IapSuccess(CrusadeBanner.Sku, CrusadeBanner.OfferId, "crusade_banner");
                     c.UnlockPremium();
                     var ready = 0;
                     for (var t = 1; t <= c.TierReached; t++)
@@ -345,11 +417,12 @@ namespace Survival.Unity
                         }
                     }
 
-                    OpenCrusade();
+                    OpenCrusade(false);
                     Celebrate(Fmt("crusade.bought", "Royal Banner raised! {0} rewards ready", ready), new Dictionary<string, int>());
                 }
                 else
                 {
+                    Analytics.SurvivalAnalytics.IapFail(CrusadeBanner.Sku, outcome.Error ?? "purchase_failed", CrusadeBanner.OfferId, "crusade_banner");
                     _hook?.Say(_overlay!, S("store.power_packs.failed", "Purchase failed"), Warn);
                 }
             });

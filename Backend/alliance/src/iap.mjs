@@ -11,11 +11,26 @@ import { FAMILIES, blockedByAudience } from "./audience.mjs";
 export const DEFAULT_PACKAGE = "com.brightmoatstudios.kingdomdefense";
 export const STORES = ["google_play", "app_store"];
 
-/** productId → { sku, productId, consumable, grants, entitlements }. Throws when a product has no reward row (or vice versa). */
+/**
+ * Pack SKUs that fan out alliance_gifts to guildmates on a fresh validated purchase.
+ * Claimed via the existing GET/POST /v1/gifts flow (same table as help_thanks).
+ * Includes: starter + power ladder, featured hero bundles, live-event packs.
+ * Does not include: gem packs, track/crusade passes, skins, temp builder, merchant bundle, Royal Charter.
+ */
+export function isPackSku(sku) {
+  if (typeof sku !== "string") return false;
+  if (sku === "sku.starter_pack") return true;
+  if (/^sku\.power_t[1-6]$/.test(sku)) return true;
+  if (sku.startsWith("sku.hero_bundle_")) return true;
+  if (sku.startsWith("sku.event_") && sku.endsWith("_pack")) return true;
+  return false;
+}
+
+/** productId → { sku, productId, type, consumable, subscription, grants, entitlements }. Throws when a product has no reward row (or vice versa). */
 export function buildCatalog(products = productsJson, rewards = rewardsJson) {
   const bySku = new Map();
   for (const r of rewards.rewards || []) {
-    if (r.type !== "consumable" && r.type !== "non_consumable") throw new Error(`iap_rewards: ${r.sku} bad type ${r.type}`);
+    if (r.type !== "consumable" && r.type !== "non_consumable" && r.type !== "subscription") throw new Error(`iap_rewards: ${r.sku} bad type ${r.type}`);
     for (const [k, v] of Object.entries(r.grants || {})) if (!Number.isInteger(v) || v < 0) throw new Error(`iap_rewards: ${r.sku} grant ${k} must be a non-negative integer`);
     bySku.set(r.sku, r);
   }
@@ -23,7 +38,7 @@ export function buildCatalog(products = productsJson, rewards = rewardsJson) {
   for (const p of products.products || []) {
     const r = bySku.get(p.sku);
     if (!r) throw new Error(`iap_rewards: no reward row for ${p.sku}`);
-    byProduct.set(p.product_id, Object.freeze({ sku: p.sku, productId: p.product_id, consumable: r.type === "consumable",
+    byProduct.set(p.product_id, Object.freeze({ sku: p.sku, productId: p.product_id, type: r.type, consumable: r.type === "consumable", subscription: r.type === "subscription",
       grants: Object.freeze({ ...(r.grants || {}) }), entitlements: Object.freeze([...(r.entitlements || [])]) }));
     bySku.delete(p.sku);
   }
@@ -31,15 +46,30 @@ export function buildCatalog(products = productsJson, rewards = rewardsJson) {
   return byProduct;
 }
 
-/** Google Play verifier: ProductPurchase → { state: purchased|pending|cancelled|mismatch, ... }. Absent ints mean 0 (proto3 JSON). */
-export function googleVerifier(client, packageName = DEFAULT_PACKAGE) {
-  return async ({ productId, purchaseToken }) => {
+/** Google Play verifier: ProductPurchase or SubscriptionPurchase → { state: purchased|pending|cancelled|expired|mismatch, ... }. Absent ints mean 0 (proto3 JSON). */
+export function googleVerifier(client, packageName = DEFAULT_PACKAGE, nowMs = () => Date.now()) {
+  return async ({ productId, purchaseToken, subscription = false }) => {
+    if (subscription) {
+      const p = await client.getSubscriptionPurchase(packageName, productId, purchaseToken);
+      const expiryMs = p.expiryTimeMillis ? Number(p.expiryTimeMillis) : 0;
+      const paymentState = p.paymentState;
+      const expired = expiryMs > 0 && expiryMs <= nowMs();
+      const state = expired ? "expired" : paymentState === 0 ? "pending" : "purchased";
+      return {
+        state, raw: p, orderId: p.orderId ?? null,
+        purchasedAt: p.startTimeMillis ? new Date(Number(p.startTimeMillis)).toISOString() : null,
+        expiresAt: expiryMs > 0 ? Math.floor(expiryMs / 1000) : null,
+        consumed: false, acknowledged: (p.acknowledgementState ?? 0) === 1,
+        acknowledge: () => client.acknowledgeSubscription(packageName, productId, purchaseToken),
+      };
+    }
     const p = await client.getProductPurchase(packageName, productId, purchaseToken);
     const ps = p.purchaseState ?? 0;
     const state = p.productId && p.productId !== productId ? "mismatch" : ps === 0 ? "purchased" : ps === 2 ? "pending" : "cancelled";
     return {
       state, raw: p, orderId: p.orderId ?? null,
       purchasedAt: p.purchaseTimeMillis ? new Date(Number(p.purchaseTimeMillis)).toISOString() : null,
+      expiresAt: null,
       consumed: (p.consumptionState ?? 0) === 1, acknowledged: (p.acknowledgementState ?? 0) === 1,
       acknowledge: () => client.acknowledge(packageName, productId, purchaseToken),
     };
@@ -52,20 +82,31 @@ export function appStoreVerifier(client) {
 }
 
 /** Keep only the purchase-state fields of Google's answer: nothing about the buyer (COPPA / Play Families). */
-export const PAYLOAD_FIELDS = ["orderId", "purchaseState", "consumptionState", "acknowledgementState", "purchaseTimeMillis", "purchaseType", "quantity"];
+export const PAYLOAD_FIELDS = ["orderId", "purchaseState", "consumptionState", "acknowledgementState", "purchaseTimeMillis", "purchaseType", "quantity", "paymentState", "startTimeMillis", "expiryTimeMillis", "autoRenewing", "cancelReason"];
 export const minimalPayload = (raw) => Object.fromEntries(PAYLOAD_FIELDS.filter((k) => raw && raw[k] !== undefined).map((k) => [k, raw[k]]));
 export const AGE_BANDS = ["under13", "13plus", "unknown"];
 
 const str = (v, max) => (typeof v === "string" && v.length > 0 && v.length <= max && !/[\u0000-\u001f]/.test(v) ? v : null);
 const reply = (status, body) => ({ status, body });
-const granted = (item, rec) => reply(200, { status: "granted", sku: item.sku, productId: item.productId, consumable: item.consumable,
-  grants: rec.grants, entitlements: rec.entitlements, fresh: rec.outcome === "new", restored: rec.outcome === "restored", purchaseId: rec.purchaseId });
+const granted = (item, rec, expiresAt = null) => reply(200, { status: "granted", sku: item.sku, productId: item.productId, consumable: item.consumable, subscription: item.subscription,
+  grants: rec.grants, entitlements: rec.entitlements, fresh: rec.outcome === "new", restored: rec.outcome === "restored",
+  firstBonus: !!rec.firstBonus, purchaseId: rec.purchaseId,
+  ...(expiresAt != null ? { expiresAt } : {}) });
+
+/** Gem packs (sku.hard_*): double res.hard on that account's first purchase of each pack. */
+export const isGemPackSku = (sku) => typeof sku === "string" && sku.startsWith("sku.hard_");
+export function withFirstBuyGemBonus(grants, { firstBuy, sku }) {
+  if (!firstBuy || !isGemPackSku(sku) || !grants || !Number.isInteger(grants["res.hard"]) || grants["res.hard"] <= 0) {
+    return { grants: { ...(grants || {}) }, firstBonus: false };
+  }
+  return { grants: { ...grants, "res.hard": grants["res.hard"] * 2 }, firstBonus: true };
+}
 
 /**
  * The purchase service, independent of HTTP and Postgres. repo: see iap_repo.mjs (pg) / test/memory_repo.mjs.
  * verifiers: { google_play, app_store } async ({ productId, purchaseToken, signedTransaction, transactionId }) → result.
  */
-export function createIap({ repo, verifiers, catalog = buildCatalog(), packageName = DEFAULT_PACKAGE, rtdnToken = "", onRevoked = null, log = console,
+export function createIap({ repo, verifiers, catalog = buildCatalog(), packageName = DEFAULT_PACKAGE, rtdnToken = "", onRevoked = null, onPackGranted = null, log = console,
   audience = FAMILIES, ageBandOf = null }) {
   async function validate(player, b) {
     // teen_plus (13+ audience): an account marked under13 cannot buy. 13plus and unknown are not blocked here (the client's
@@ -85,7 +126,7 @@ export function createIap({ repo, verifiers, catalog = buildCatalog(), packageNa
 
     let v;
     try {
-      v = await verifiers[store]({ productId, purchaseToken: token, signedTransaction: str(b.signedTransaction, 12000), transactionId: token });
+      v = await verifiers[store]({ productId, purchaseToken: token, signedTransaction: str(b.signedTransaction, 12000), transactionId: token, subscription: item.subscription });
     } catch (e) {
       if (e instanceof AppStoreNotEnabled) return reply(501, { error: e.code });
       if (e instanceof GooglePlayError && e.code === "invalid_token") return reply(200, { status: "rejected", reason: "invalid_token" });
@@ -94,12 +135,19 @@ export function createIap({ repo, verifiers, catalog = buildCatalog(), packageNa
     }
 
     if (v.state === "mismatch") return reply(200, { status: "rejected", reason: "product_mismatch" });
+    if (v.state === "expired") {
+      if (existing) await repo.revoke(store, token, "expired");
+      return reply(200, { status: "rejected", reason: "expired" });
+    }
     if (v.state === "cancelled") {
       if (existing) await repo.setState(store, token, "cancelled");
       return reply(200, { status: "rejected", reason: "cancelled" });
     }
+    // First purchase of each gem pack doubles gems. Pending rows store the undecided grant; we re-check at grant time.
+    const priorGem = isGemPackSku(item.sku) ? await repo.hasSkuGrant(player.id, item.sku) : false;
+    const bonus = withFirstBuyGemBonus(item.grants, { firstBuy: !priorGem, sku: item.sku });
     const row = { playerId: player.id, store, productId, sku: item.sku, token, orderId: v.orderId, consumable: item.consumable,
-      purchasedAt: v.purchasedAt, payload: minimalPayload(v.raw), grants: item.grants, entitlements: item.entitlements };
+      purchasedAt: v.purchasedAt, payload: minimalPayload(v.raw), grants: bonus.grants, entitlements: item.entitlements, firstBonus: bonus.firstBonus };
     if (v.state === "pending") {
       await repo.recordPending(row);
       return reply(200, { status: "pending" });
@@ -113,7 +161,16 @@ export function createIap({ repo, verifiers, catalog = buildCatalog(), packageNa
     if (!item.consumable && !v.acknowledged && v.acknowledge) {
       await v.acknowledge().catch((e) => log.warn?.("iap acknowledge failed", e?.message || e));
     }
-    return granted(item, rec);
+    // Fresh pack purchase → fan out guild gifts (idempotent source pack:<purchaseId>:<recipient>).
+    if (rec.outcome === "new" && isPackSku(item.sku) && onPackGranted) {
+      try {
+        await onPackGranted({ playerId: player.id, purchaseId: rec.purchaseId, sku: item.sku });
+      } catch (e) {
+        log.warn?.("iap pack gift fanout failed", e?.message || e);
+      }
+    }
+    // firstBonus only on a brand-new grant; a same_player redelivery returns the stored (already-bonus) grants without re-flagging.
+    return granted(item, { ...rec, firstBonus: rec.outcome === "new" ? bonus.firstBonus : false }, v.expiresAt ?? null);
   }
 
   async function entitlements(player) {
@@ -133,9 +190,9 @@ export function createIap({ repo, verifiers, catalog = buildCatalog(), packageNa
     try { n = JSON.parse(Buffer.from(msg.data, "base64").toString("utf8")); } catch { return reply(200, { ok: true, ignored: "bad_data" }); }
     if (n.packageName && n.packageName !== packageName) return reply(200, { ok: true, ignored: "other_package" });
 
-    const voided = n.voidedPurchaseNotification, one = n.oneTimeProductNotification;
-    const kind = voided ? "voided" : one ? "one_time_" + one.notificationType : n.testNotification ? "test" : "other";
-    const token = voided?.purchaseToken || one?.purchaseToken || null;
+    const voided = n.voidedPurchaseNotification, one = n.oneTimeProductNotification, sub = n.subscriptionNotification;
+    const kind = voided ? "voided" : sub ? "sub_" + sub.notificationType : one ? "one_time_" + one.notificationType : n.testNotification ? "test" : "other";
+    const token = voided?.purchaseToken || sub?.purchaseToken || one?.purchaseToken || null;
     // Act first, then log the message id: every action is idempotent, so a Pub/Sub redelivery after a crash is safe.
     let result = { ok: true };
     if (voided && token) {
@@ -144,9 +201,13 @@ export function createIap({ repo, verifiers, catalog = buildCatalog(), packageNa
       let clawback = null;
       if (r.found && onRevoked) clawback = await onRevoked({ playerId: r.playerId, purchaseId: r.purchaseId, grants: r.grants || {} });
       result = { ok: true, revoked: r.found, clawback };
+    } else if (sub && (sub.notificationType === 12 || sub.notificationType === 13) && token) {
+      // SUBSCRIPTION_REVOKED (12) or SUBSCRIPTION_EXPIRED (13): revoke the subscription entitlement.
+      const r = await repo.revoke("google_play", token, sub.notificationType === 12 ? "revoked" : "expired");
+      result = { ok: true, revoked: r.found };
     } else if (one && one.notificationType === 2 && token) { // ONE_TIME_PRODUCT_CANCELED: a pending purchase was cancelled
       await repo.cancelPending("google_play", token);
-    } // PURCHASED (1): the device re-delivers it and validates; test notifications need nothing.
+    } // PURCHASED (1) / RENEWED (2): the device re-delivers it and validates; test notifications need nothing.
     const first = await repo.recordEvent(String(msg.messageId), kind, token, n);
     return reply(200, first ? result : { ...result, duplicate: true });
   }

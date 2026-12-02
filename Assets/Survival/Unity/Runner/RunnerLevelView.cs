@@ -507,6 +507,13 @@ namespace Survival.Unity
             }
 
             RunnerHitchLog.End(RunnerHitchLog.Section.Finish);
+            if (_catalog != null && _level != null)
+            {
+                var power = RunnerPower.Evaluate(_catalog, _level, _loadout);
+                Analytics.SurvivalAnalytics.RunnerResult(_level.Number, result.Won, power);
+                Analytics.SurvivalAnalytics.Flush();
+            }
+
             using (RunnerHitchLog.Heavy("result screen build"))
             {
                 ShowResult(result, bundle, saved);
@@ -1742,6 +1749,11 @@ namespace Survival.Unity
                 case FighterNames.Oakenshield:
                     core = new Color(0.55f, 0.85f, 0.35f, 1f);
                     glow = new Color(0.4f, 0.9f, 0.3f, 0.7f);
+                    return;
+                case FighterNames.Blightroot:
+                    // Blightroot's thrown thorn: a rot-purple tip trailing his sickly spore haze.
+                    core = new Color(0.62f, 0.3f, 0.78f, 1f);
+                    glow = new Color(0.55f, 0.75f, 0.25f, 0.75f);
                     return;
                 case FighterNames.Bonequill:
                     // Bonequill's fletching: bone-white.
