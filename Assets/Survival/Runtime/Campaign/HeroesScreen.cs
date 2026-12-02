@@ -25,6 +25,8 @@ namespace Survival.Domain.Campaign
         /// How much of the screen to redraw (Derek 2026-11-02: tapping a hero blinked the whole screen). The shell
         /// (panel, banner, balances, buttons) is built only when the screen is not already open; a tab switch redraws
         /// the tabs, cards and detail; anything else (a hero tap, an unlock) only swaps the detail pane.
+        /// The roster list and the detail are two pages of the screen: a card tap opens the detail page, Back returns
+        /// to the list (hidden, not rebuilt), and a fresh open or a tab switch lands on the list.
         /// </summary>
         public static HeroesRebuild Plan(bool screenOpen, bool shownFoes, bool foesTab)
         {

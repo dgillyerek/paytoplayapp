@@ -711,12 +711,29 @@ namespace Survival.Unity
         private readonly Dictionary<string, GameObject> _heroesGlows = new Dictionary<string, GameObject>(StringComparer.Ordinal);
         private readonly List<Action> _heroesBodyRefreshers = new List<Action>();
         private Action? _heroesDetailRefresh;
+        // List page (tabs + scrolling roster) and detail page (full-height pane + Back) share the screen; only one shows.
+        private RectTransform? _heroesList;
+        private GameObject? _heroesBack;
+        private bool _heroesDetailOpen;
 
-        public void OpenHeroes()
+        /// <summary>Opens the Heroes screen on the roster list (or refreshes it in place when already open).</summary>
+        public void OpenHeroes() => OpenHeroesAt(null);
+
+        /// <summary>Opens the Heroes screen straight on one hero's or foe's detail page.</summary>
+        public void OpenHeroDetail(string id) => OpenHeroesAt(id);
+
+        private void OpenHeroesAt(string? detailId)
         {
             if (Campaign == null || _overlay == null)
             {
                 return;
+            }
+
+            var wanted = detailId != null ? Campaign.Catalog.Hero(detailId) : null;
+            if (wanted != null)
+            {
+                _selected = wanted.Id;
+                _foesTab = wanted.Side == CampaignSide.Villain;
             }
 
             var defs = new List<CampaignHeroDef>(Campaign.Catalog.OnSide(_foesTab ? CampaignSide.Villain : CampaignSide.Hero));
@@ -728,6 +745,16 @@ namespace Survival.Unity
 
             var open = _screen != null && _screen.name == HeroesScreenName && _heroesBody != null;
             var step = HeroesScreen.Plan(open, _heroesShownFoes, _foesTab);
+            // A fresh open or a tab switch lands on the list unless a hero was asked for; a refresh keeps the page shown.
+            if (wanted != null && Campaign.Catalog.Hero(_selected) != null)
+            {
+                _heroesDetailOpen = true;
+            }
+            else if (step != HeroesRebuild.DetailOnly)
+            {
+                _heroesDetailOpen = false;
+            }
+
             if (step == HeroesRebuild.Shell)
             {
                 BuildHeroesShell();
@@ -742,15 +769,38 @@ namespace Survival.Unity
                 ShowHeroDetail();
             }
 
+            ApplyHeroesPage();
             _refresh?.Invoke();
         }
 
-        /// <summary>Tap on a roster card: move the glow and swap the detail pane; nothing else is rebuilt.</summary>
+        /// <summary>Tap on a roster card: move the glow, fill the detail pane and switch to the detail page.</summary>
         private void SelectHero(string id)
         {
             _selected = id;
+            _heroesDetailOpen = true;
             ShowHeroDetail();
+            ApplyHeroesPage();
             _refresh?.Invoke();
+        }
+
+        /// <summary>Shows either the list page or the detail page. The list is only hidden, so Back keeps its scroll.</summary>
+        private void ApplyHeroesPage()
+        {
+            var detail = _heroesDetailOpen && Campaign?.Catalog.Hero(_selected) != null;
+            if (_heroesList != null)
+            {
+                _heroesList.gameObject.SetActive(!detail);
+            }
+
+            if (_heroesBack != null)
+            {
+                _heroesBack.SetActive(detail);
+            }
+
+            if (_heroesDetail != null)
+            {
+                _heroesDetail.gameObject.SetActive(detail);
+            }
         }
 
         private void BuildHeroesShell()
@@ -771,7 +821,7 @@ namespace Survival.Unity
 
             var detail = SurvivalVisuals.Image(panel, "Detail", new Color(0f, 0f, 0f, 0.28f));
             HookSkin.TrySkin(detail, HookArtKeys.Plate, 0.45f);
-            HookSkin.Box(detail.rectTransform, 0.025f, 0.095f, 0.975f, 0.43f);
+            HookSkin.Box(detail.rectTransform, 0.025f, 0.095f, 0.975f, 0.835f);
             Ornaments.Grain(detail.transform, new Color(1f, 1f, 1f, 0.8f));
             Ornaments.Bevel(detail.transform);
             Ornaments.Frame(detail.transform, Ornaments.Gold, 3f);
@@ -849,17 +899,33 @@ namespace Survival.Unity
                 _heroesTitle.text = S(HeroesScreen.TitleKey(_foesTab), HeroesScreen.TitleFallback(_foesTab));
             }
 
-            Tab(body, "TabHeroes", S("campaign.tab.heroes", "Heroes"), HeroesScreen.TabHighlighted(false, _foesTab), 0.04f, 0.27f, () => { if (_foesTab) { _foesTab = false; _selected = ""; OpenHeroes(); } });
-            Tab(body, "TabFoes", S("campaign.tab.foes", "Foes"), HeroesScreen.TabHighlighted(true, _foesTab), 0.29f, 0.52f, () => { if (!_foesTab) { _foesTab = true; _selected = ""; OpenHeroes(); } });
+            // Detail page: Back sits where the tabs are and returns to the list (hidden, not rebuilt, so it keeps its scroll).
+            var backText = SheetButton(body, "Back", HookArtKeys.ButtonBlue, SurvivalVisuals.PanelSoft, 0.04f, 0.845f, 0.27f, 0.887f, 24, out var backBtn);
+            backText.text = "‹ " + S("campaign.back", "Back");
+            Wire(backBtn, () =>
+            {
+                _heroesDetailOpen = false;
+                ApplyHeroesPage();
+            });
+            _heroesBack = backBtn.gameObject;
 
-            // The roster scrolls vertically between the tabs and the detail pane: two rows show at once,
-            // the rest are a drag away. All sizes are in panel fractions so the cards keep their old look.
-            const float viewBottom = 0.432f, viewTop = 0.843f, pad = 0.006f, pitch = 0.204f, cardH = 0.195f;
+            // List page: tabs + the scrolling roster; tapping a card opens its detail page.
+            var list = new GameObject("HeroesList", typeof(RectTransform)).GetComponent<RectTransform>();
+            list.SetParent(body, false);
+            SurvivalVisuals.Stretch(list);
+            _heroesList = list;
+
+            Tab(list, "TabHeroes", S("campaign.tab.heroes", "Heroes"), HeroesScreen.TabHighlighted(false, _foesTab), 0.04f, 0.27f, () => { if (_foesTab) { _foesTab = false; _selected = ""; OpenHeroes(); } });
+            Tab(list, "TabFoes", S("campaign.tab.foes", "Foes"), HeroesScreen.TabHighlighted(true, _foesTab), 0.29f, 0.52f, () => { if (!_foesTab) { _foesTab = true; _selected = ""; OpenHeroes(); } });
+
+            // The roster scrolls vertically from under the tabs down to the bottom buttons; the rest are a drag away.
+            // All sizes are in panel fractions so the cards keep their old look.
+            const float viewBottom = 0.095f, viewTop = 0.843f, pad = 0.006f, pitch = 0.204f, cardH = 0.195f;
             var viewH = viewTop - viewBottom;
             var rows = (defs.Count + 2) / 3;
             var contentH = Mathf.Max(viewH, (pad * 2f) + (rows * pitch) - (pitch - cardH));
 
-            var viewport = SurvivalVisuals.Image(body, "RosterViewport", new Color(0f, 0f, 0f, 0f));
+            var viewport = SurvivalVisuals.Image(list, "RosterViewport", new Color(0f, 0f, 0f, 0f));
             HookSkin.Box(viewport.rectTransform, 0f, viewBottom, 1f, viewTop);
             viewport.gameObject.AddComponent<RectMask2D>();
             var content = new GameObject("RosterContent", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -878,7 +944,7 @@ namespace Survival.Unity
             scroll.scrollSensitivity = 30f;
 
             // Side scrollbar so it is obvious the roster scrolls; hidden when everything already fits.
-            var track = SurvivalVisuals.Image(body, "RosterScrollbar", new Color(0f, 0f, 0f, 0.45f));
+            var track = SurvivalVisuals.Image(list, "RosterScrollbar", new Color(0f, 0f, 0f, 0.45f));
             HookSkin.Box(track.rectTransform, 0.946f, viewBottom + pad, 0.966f, viewTop - pad);
             var slideArea = new GameObject("SlidingArea", typeof(RectTransform)).GetComponent<RectTransform>();
             slideArea.SetParent(track.rectTransform, false);
@@ -1022,15 +1088,16 @@ namespace Survival.Unity
         {
             var roster = Campaign!.Roster;
             var wallet = Campaign.Wallet;
-            Portrait(d, def, 0.025f, 0.24f, 0.345f, 0.975f, out _);
-            var stars = Stars(d, 0.04f, 0.04f, 0.33f, 0.20f);
+            Portrait(d, def, 0.03f, 0.47f, 0.50f, 0.97f, out _);
+            var stars = Stars(d, 0.06f, 0.40f, 0.47f, 0.46f);
             var name = HookSkin.Outlined(SurvivalVisuals.Text(d, "Name", HeroName(def.Id), 36, TextAnchor.MiddleLeft, SurvivalVisuals.Cream), 2f);
             name.fontStyle = FontStyle.Bold;
-            HookSkin.Box(name.rectTransform, 0.37f, 0.86f, 0.98f, 0.98f);
+            HookSkin.Fit(name, 20, 36);
+            HookSkin.Box(name.rectTransform, 0.53f, 0.91f, 0.98f, 0.965f);
             var role = HookSkin.Outlined(SurvivalVisuals.Text(d, "Role", Title(def.Rarity) + "  \u00b7  " + Title(def.Role), 22, TextAnchor.MiddleLeft, RarityColor(def.Rarity)), 1.5f);
-            HookSkin.Box(role.rectTransform, 0.37f, 0.78f, 0.74f, 0.86f);
+            HookSkin.Box(role.rectTransform, 0.53f, 0.87f, 0.98f, 0.905f);
             // Hero Tome (power packs): one level now, up to the star cap.
-            var tomeText = SheetButton(d, "Tome", HookArtKeys.ButtonGreen, FreeGreen, 0.76f, 0.775f, 0.975f, 0.865f, 18, out var tomeBtn);
+            var tomeText = SheetButton(d, "Tome", HookArtKeys.ButtonGreen, FreeGreen, 0.53f, 0.55f, 0.98f, 0.595f, 18, out var tomeBtn);
             var tomeImg = tomeBtn.GetComponent<Image>();
             var tomeRt = tomeBtn.GetComponent<RectTransform>();
             Wire(tomeBtn, () =>
@@ -1056,12 +1123,12 @@ namespace Survival.Unity
 
                 _refresh?.Invoke();
             });
-            var hp = StatLine(d, "Hp", 0.69f);
-            var atk = StatLine(d, "Atk", 0.60f);
-            var pow = StatLine(d, "Power", 0.51f);
+            var hp = StatLine(d, "Hp", 0.77f);
+            var atk = StatLine(d, "Atk", 0.71f);
+            var pow = StatLine(d, "Power", 0.65f);
 
             // Level row: Level Up (cost + time), or the training bar with Finish FREE / Speed up / Rush.
-            var levelText = SheetButton(d, "LevelUp", HookArtKeys.ButtonGold, SurvivalVisuals.MineFill, 0.37f, 0.27f, 0.975f, 0.46f, 22, out var levelBtn);
+            var levelText = SheetButton(d, "LevelUp", HookArtKeys.ButtonGold, SurvivalVisuals.MineFill, 0.03f, 0.25f, 0.97f, 0.34f, 22, out var levelBtn);
             // Two rows: LEVEL UP on top, cost + time underneath, each best-fit inside the rim.
             HookSkin.Fit(levelText, 16, 28);
             HookSkin.PadLabel(levelText.rectTransform, 0.05f, 0.0f);
@@ -1090,10 +1157,10 @@ namespace Survival.Unity
             var levelImg = levelBtn.GetComponent<Image>();
             var levelRt = levelBtn.GetComponent<RectTransform>();
             var trainFrame = HookSkin.Bar(d, "TrainBar", out var trainFill);
-            HookSkin.Box(trainFrame.rectTransform, 0.37f, 0.31f, 0.66f, 0.42f);
+            HookSkin.Box(trainFrame.rectTransform, 0.03f, 0.27f, 0.62f, 0.32f);
             var trainText = HookSkin.Outlined(SurvivalVisuals.Text(trainFrame.transform, "T", "", 20, TextAnchor.MiddleCenter, Color.white), 1.5f);
             SurvivalVisuals.Stretch(trainText.rectTransform);
-            var rushText = SheetButton(d, "Rush", HookArtKeys.ButtonGreen, FreeGreen, 0.68f, 0.27f, 0.975f, 0.46f, 22, out var rushBtn);
+            var rushText = SheetButton(d, "Rush", HookArtKeys.ButtonGreen, FreeGreen, 0.65f, 0.25f, 0.97f, 0.34f, 22, out var rushBtn);
             FitButtonLabel(rushText, 22);
             HookSkin.Fit(trainText, 12, 20);
             var rushImg = rushBtn.GetComponent<Image>();
@@ -1101,12 +1168,12 @@ namespace Survival.Unity
 
             // Star row: shard bar + Star Up (owned) / Recruit (locked).
             var shardIcon = HookSkin.ResIcon(d, "ShardIcon", RewardBundle.ShardKey(def.Id), ShardPurple, "\u2726");
-            HookSkin.Box(shardIcon.rectTransform, 0.36f, 0.05f, 0.43f, 0.22f);
+            HookSkin.Box(shardIcon.rectTransform, 0.03f, 0.06f, 0.10f, 0.13f);
             var shardFrame = HookSkin.Bar(d, "ShardBar", out var shardFill);
-            HookSkin.Box(shardFrame.rectTransform, 0.44f, 0.08f, 0.66f, 0.19f);
+            HookSkin.Box(shardFrame.rectTransform, 0.11f, 0.07f, 0.62f, 0.12f);
             var shardText = HookSkin.Outlined(SurvivalVisuals.Text(shardFrame.transform, "T", "", 20, TextAnchor.MiddleCenter, Color.white), 1.5f);
             SurvivalVisuals.Stretch(shardText.rectTransform);
-            var starText = SheetButton(d, "StarUp", HookArtKeys.ButtonBlue, HeroFrame, 0.68f, 0.04f, 0.975f, 0.23f, 24, out var starBtn);
+            var starText = SheetButton(d, "StarUp", HookArtKeys.ButtonBlue, HeroFrame, 0.65f, 0.05f, 0.97f, 0.14f, 24, out var starBtn);
             FitButtonLabel(starText, 24);
             var starImg = starBtn.GetComponent<Image>();
             var starRt = starBtn.GetComponent<RectTransform>();
@@ -1277,16 +1344,17 @@ namespace Survival.Unity
 
         private Action FoeDetail(RectTransform d, CampaignHeroDef def)
         {
-            Portrait(d, def, 0.025f, 0.24f, 0.345f, 0.975f, out _);
+            Portrait(d, def, 0.03f, 0.47f, 0.50f, 0.97f, out _);
             var name = HookSkin.Outlined(SurvivalVisuals.Text(d, "Name", HeroName(def.Id), 36, TextAnchor.MiddleLeft, SurvivalVisuals.Cream), 2f);
             name.fontStyle = FontStyle.Bold;
-            HookSkin.Box(name.rectTransform, 0.37f, 0.86f, 0.98f, 0.98f);
+            HookSkin.Fit(name, 20, 36);
+            HookSkin.Box(name.rectTransform, 0.53f, 0.91f, 0.98f, 0.965f);
             var role = HookSkin.Outlined(SurvivalVisuals.Text(d, "Role", Title(def.Rarity) + "  \u00b7  " + Title(def.Role), 22, TextAnchor.MiddleLeft, VillainGlow), 1.5f);
-            HookSkin.Box(role.rectTransform, 0.37f, 0.78f, 0.98f, 0.86f);
+            HookSkin.Box(role.rectTransform, 0.53f, 0.87f, 0.98f, 0.905f);
             var st = HeroStats.Of(def, Campaign!.Catalog.Curve, 1, 1);
-            SetStat(StatLine(d, "Hp", 0.69f), S("campaign.stat.hp", "HP"), st.Hp, 0);
-            SetStat(StatLine(d, "Atk", 0.60f), S("campaign.stat.atk", "ATK"), st.Atk, 0);
-            SetStat(StatLine(d, "Power", 0.51f), S("campaign.stat.power", "POWER"), st.Power, 0);
+            SetStat(StatLine(d, "Hp", 0.77f), S("campaign.stat.hp", "HP"), st.Hp, 0);
+            SetStat(StatLine(d, "Atk", 0.71f), S("campaign.stat.atk", "ATK"), st.Atk, 0);
+            SetStat(StatLine(d, "Power", 0.65f), S("campaign.stat.power", "POWER"), st.Power, 0);
             // Prologue stages by name, campaign chapters once each (126 stages would not fit).
             var seen = new List<string>();
             foreach (var s in Campaign.Catalog.Stages)
@@ -1309,7 +1377,7 @@ namespace Survival.Unity
 
             var where = HookSkin.Outlined(SurvivalVisuals.Text(d, "Where", Fmt("campaign.foe.where", "Fights in: {0}", seen.Count > 0 ? string.Join(", ", seen) : S("campaign.foe.camps", "World camps")), 22, TextAnchor.UpperLeft, SurvivalVisuals.Cream), 1.2f);
             where.horizontalOverflow = HorizontalWrapMode.Wrap;
-            HookSkin.Box(where.rectTransform, 0.37f, 0.06f, 0.97f, 0.44f);
+            HookSkin.Box(where.rectTransform, 0.03f, 0.05f, 0.97f, 0.38f);
             return () => { };
         }
 
@@ -1317,7 +1385,7 @@ namespace Survival.Unity
         {
             var t = HookSkin.Outlined(SurvivalVisuals.Text(d, name, "", 28, TextAnchor.MiddleLeft, SurvivalVisuals.Cream), 1.5f);
             t.supportRichText = true;
-            HookSkin.Box(t.rectTransform, 0.37f, y, 0.98f, y + 0.09f);
+            HookSkin.Box(t.rectTransform, 0.53f, y, 0.98f, y + 0.05f);
             return t;
         }
 
@@ -1406,8 +1474,7 @@ namespace Survival.Unity
                 if (roster.TryUnlockWithGems(def.Id) == UnlockCheck.Ok)
                 {
                     CloseSheet();
-                    _selected = def.Id;
-                    OpenHeroes();
+                    OpenHeroDetail(def.Id);
                 }
                 else
                 {
@@ -1427,8 +1494,7 @@ namespace Survival.Unity
                 if (roster.TryUnlockWithShards(def.Id) == UnlockCheck.Ok)
                 {
                     CloseSheet();
-                    _selected = def.Id;
-                    OpenHeroes();
+                    OpenHeroDetail(def.Id);
                 }
                 else
                 {
