@@ -149,11 +149,7 @@ namespace Survival.Unity
             autoText.text = _v.S("campaign.auto", "AUTO");
             _v.Wire(autoBtn, () => setup.AutoFill());
             var owned = new List<string>(_v.Campaign.Roster.OwnedIds());
-            for (var i = 0; i < owned.Count && i < 6; i++)
-            {
-                var px = 0.04f + i * 0.155f;
-                refreshers.Add(PoolCard(panel, owned[i], px, 0.10f, px + 0.145f, 0.10f + 0.145f * SurvivalCampaignView.PanelAspect));
-            }
+            PoolStrip(panel, owned, refreshers);
 
             var close = SurvivalCampaignView.SheetButton(panel, "Close", HookArtKeys.ButtonRed, SurvivalVisuals.PanelSoft, 0.04f, 0.022f, 0.32f, 0.085f, 24, out var closeBtn);
             close.text = _v.S("hook.close", "Close");
@@ -268,6 +264,63 @@ namespace Survival.Unity
                     label.text = "";
                 }
             };
+        }
+
+        /// <summary>
+        /// The hero pool as a sideways-scrolling strip (it used to draw only the first six owned heroes, so the rest
+        /// could never be placed). Cards are sized so about six and a half show: the half card at the edge plus the
+        /// thin scrollbar underneath tell you there is more. All sizes are panel fractions.
+        /// </summary>
+        private void PoolStrip(RectTransform panel, List<string> owned, List<Action> refreshers)
+        {
+            const float viewX0 = 0.03f, viewX1 = 0.97f, viewY0 = 0.104f, viewY1 = 0.196f, pad = 0.008f, pitch = 0.145f, cardW = 0.135f;
+            var viewW = viewX1 - viewX0;
+            var viewH = viewY1 - viewY0;
+            var cardH = cardW * SurvivalCampaignView.PanelAspect;
+            var contentW = Mathf.Max(viewW, (pad * 2f) + (owned.Count * pitch) - (pitch - cardW));
+
+            var viewport = SurvivalVisuals.Image(panel, "PoolViewport", new Color(0f, 0f, 0f, 0f));
+            HookSkin.Box(viewport.rectTransform, viewX0, viewY0, viewX1, viewY1);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var content = new GameObject("PoolContent", typeof(RectTransform)).GetComponent<RectTransform>();
+            content.SetParent(viewport.rectTransform, false);
+            content.anchorMin = Vector2.zero;
+            content.anchorMax = new Vector2(contentW / viewW, 1f);
+            content.pivot = new Vector2(0f, 0.5f);
+            content.offsetMin = Vector2.zero;
+            content.offsetMax = Vector2.zero;
+            var scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = viewport.rectTransform;
+            scroll.content = content;
+            scroll.horizontal = true;
+            scroll.vertical = false;
+            scroll.movementType = ScrollRect.MovementType.Elastic;
+            scroll.scrollSensitivity = 30f;
+
+            // Thin bar between the strip and the FIGHT button; hidden when every hero already fits.
+            var track = SurvivalVisuals.Image(panel, "PoolScrollbar", new Color(0f, 0f, 0f, 0.45f));
+            HookSkin.Box(track.rectTransform, viewX0 + pad, 0.0935f, viewX1 - pad, 0.1005f);
+            var slideArea = new GameObject("SlidingArea", typeof(RectTransform)).GetComponent<RectTransform>();
+            slideArea.SetParent(track.rectTransform, false);
+            SurvivalVisuals.Stretch(slideArea);
+            slideArea.offsetMin = new Vector2(2f, 2f);
+            slideArea.offsetMax = new Vector2(-2f, -2f);
+            var handle = SurvivalVisuals.Image(slideArea, "Handle", Ornaments.Gold);
+            SurvivalVisuals.Stretch(handle.rectTransform);
+            var bar = track.gameObject.AddComponent<Scrollbar>();
+            bar.direction = Scrollbar.Direction.LeftToRight;
+            bar.handleRect = handle.rectTransform;
+            bar.targetGraphic = handle;
+            scroll.horizontalScrollbar = bar;
+            scroll.horizontalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+
+            // Cards sit at the bottom of the strip; the space above them is for the rarity crest.
+            var y1 = cardH / viewH;
+            for (var i = 0; i < owned.Count; i++)
+            {
+                var x0 = (pad + (i * pitch)) / contentW;
+                refreshers.Add(PoolCard(content, owned[i], x0, 0f, x0 + (cardW / contentW), y1));
+            }
         }
 
         private Action PoolCard(RectTransform panel, string heroId, float x0, float y0, float x1, float y1)
