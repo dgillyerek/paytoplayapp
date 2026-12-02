@@ -5,11 +5,12 @@ using Xunit;
 namespace Survival.Domain.Tests;
 
 /// <summary>
-/// Blightroot's runner thorn (Derek 2026-12-01: throw from the hand, hit harder, fire less, bigger projectile).
-/// Cycle 1.15 -> 1.75 s so the fixed-speed swipe can reach contact frame 42 (1.4 s) before the thorn leaves
-/// (needs at least 1.4 / 0.95 ≈ 1.47 s). A full doubling to 2.3 s moved the locked free wall from L31 to L27
-/// and stopped a recruited Oakenshield joining on Level 1; 1.75 s is the longest cadence that keeps both.
-/// Damage 14 -> 24 (~1.7x) so DPS stays a little above the old 14/1.15 (24/1.75 ≈ 13.7 vs 12.2).
+/// Blightroot's runner throw (Derek 2026-12-01: a rock from the arm as he throws forward, bigger, harder, less often).
+/// The visual is a tumbling mossy rock (BossRockMesh, scale 3.9) that leaves on the swipe's forward swing; cadence and
+/// damage stay at cycle 1.75 s / 24, the values that keep the locked free wall at L31.
+/// Release is LockedBattleHits.BlightrootContactFrame = 42 of the 80-frame "mutant swiping" take (52.6%, 1.4 s), the
+/// frame the left claw is furthest forward (1.36 m). The Unity view prefers mixamorig:LeftHand when that bone is ahead
+/// of the body, otherwise LeftForeArm.
 /// </summary>
 public sealed class BlightrootThornTests
 {
@@ -26,17 +27,18 @@ public sealed class BlightrootThornTests
     }
 
     [Fact]
-    public void Blightroot_thorn_leaves_on_the_swipe_contact_frame_not_during_the_windup()
+    public void Blightroot_rock_leaves_on_the_forward_swing_not_during_the_windup()
     {
         var unit = Runner.Catalog().Unit("blightroot");
         var clip = RunnerAttackTiming.ClipFor(unit.Roster)!.Value;
         var plan = RunnerAttackTiming.FoePlanFor(unit);
         Assert.True(clip.FixedSpeed);
         Assert.Equal(1f, plan.Speed);
+        Assert.Equal(42, LockedBattleHits.BlightrootContactFrame);
         Assert.Equal(LockedBattleHits.BlightrootContactFrame / (float)BlenderRigAttackSpec.FrameRate, clip.ReleaseSeconds, 4);
         // The old 1.15 s cycle capped release at 0.95 * 1.15 = 1.09 s, before frame 42 (1.4 s).
         Assert.Equal(clip.ReleaseSeconds, plan.Release, 4);
-        Assert.True(plan.Interval > clip.ReleaseSeconds, "the cycle must last past contact so the arm is forward when the thorn leaves");
+        Assert.True(plan.Interval > clip.ReleaseSeconds, "the cycle must last past contact so the arm is forward when the rock leaves");
         Assert.Equal("mixamorig:LeftHand", LockedBattleHits.Blightroot.StrikeBone);
     }
 

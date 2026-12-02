@@ -27,7 +27,7 @@ namespace Survival.Unity
         /// <summary>Traps of one kind and width kept ready (each level has a handful at most).</summary>
         private const int HazardPrewarmCap = 6;
 
-        private static readonly string[] ShotLooks = { FighterNames.Lyra, FighterNames.Rowan, FighterNames.Oakenshield, FighterNames.Bonequill, FighterNames.Vespera, "" };
+        private static readonly string[] ShotLooks = { FighterNames.Lyra, FighterNames.Rowan, FighterNames.Oakenshield, FighterNames.Blightroot, FighterNames.Bonequill, FighterNames.Vespera, "" };
 
         private RunnerRigPool? _pool;
 
@@ -180,6 +180,12 @@ namespace Survival.Unity
             thorn.transform.SetParent(go.transform, false);
             thorn.AddComponent<MeshFilter>().sharedMesh = RunnerShotArt.Thorn;
             var thornR = thorn.AddComponent<MeshRenderer>();
+            EnsureBlightrootRock();
+            var rock = new GameObject("Rock");
+            rock.transform.SetParent(go.transform, false);
+            rock.AddComponent<MeshFilter>().sharedMesh = BlightrootRockMesh;
+            var rockR = rock.AddComponent<MeshRenderer>();
+            rockR.sharedMaterial = BlightrootRockMat;
             var orb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             Destroy(orb.GetComponent<Collider>());
             orb.transform.SetParent(go.transform, false);
@@ -198,7 +204,7 @@ namespace Survival.Unity
             trail.receiveShadows = false;
             var view = new ShotView
             {
-                Root = go.transform, Arrow = arrowR, Thorn = thornR, Orb = orb.GetComponent<Renderer>(), Halo = haloR, Trail = trail,
+                Root = go.transform, Arrow = arrowR, Thorn = thornR, Rock = rockR, Orb = orb.GetComponent<Renderer>(), Halo = haloR, Trail = trail,
             };
             foreach (var r in new[] { view.Arrow, view.Thorn, view.Orb, view.Halo })
             {
@@ -211,15 +217,59 @@ namespace Survival.Unity
         }
 
         /// <summary>
-        /// Arrow-shooters fly a real arrow; Oakenshield and Blightroot throw a thorn (Blightroot's rot-tipped, flung on his
-        /// swipe); everyone else casts a glowing bolt.
+        /// Arrow-shooters fly a real arrow; Oakenshield throws a thorn; Blightroot lobs a rock (Derek 2026-12-01: the
+        /// thorn read as a bullet); everyone else casts a glowing bolt.
         /// </summary>
         private static ShotKind KindOf(string look) => look switch
         {
             FighterNames.Rowan or FighterNames.Bonequill => ShotKind.Arrow,
-            FighterNames.Oakenshield or FighterNames.Blightroot => ShotKind.Thorn,
+            FighterNames.Oakenshield => ShotKind.Thorn,
+            FighterNames.Blightroot => ShotKind.Rock,
             _ => ShotKind.Bolt,
         };
+
+        /// <summary>Reuse Ironhowl's procedural boulder (BossRockMesh): a chipped, mossy grey-brown stone, smaller for a hand throw.</summary>
+        private static Mesh? BlightrootRockMesh;
+        private static Material? BlightrootRockMat;
+
+        /// <summary>Mesh radius so that at <see cref="BlightrootRockScale"/> 3.9 the rock is about 0.9 m across, ~1.5× the old 2.6 thorn's bulk.</summary>
+        private const float BlightrootRockMeshRadius = 0.115f;
+
+        private static void EnsureBlightrootRock()
+        {
+            if (BlightrootRockMesh != null && BlightrootRockMat != null)
+            {
+                return;
+            }
+
+            BlightrootRockMesh = BossRockMesh.Build(21, BlightrootRockMeshRadius);
+            BlightrootRockMat = BossRockMesh.Material(LitMat(new Color(0.48f, 0.42f, 0.34f, 1f)));
+        }
+
+        /// <summary>
+        /// The left claw if it is in front of his body, otherwise the left forearm (the hand can sit behind the head
+        /// mid-windup). Falls back to <see cref="RunnerRig.HandPoint"/>, then the sim point. Release is frame 42 of the
+        /// swipe, where the left claw is furthest forward (LockedBattleHits.BlightrootContactFrame).
+        /// </summary>
+        private static Vector3? BlightrootThrowOrigin(RunnerRig rig)
+        {
+            var hand = rig.NamedHandPoint(LockedBattleHits.Blightroot.StrikeBone);
+            var arm = rig.NamedHandPoint("mixamorig:LeftForeArm");
+            var hips = rig.Slot.position;
+            var fwd = rig.Slot.forward;
+            bool Ahead(Vector3 p) => Vector3.Dot(p - hips, fwd) > 0.05f;
+            if (hand is { } h && Ahead(h))
+            {
+                return h;
+            }
+
+            if (arm is { } a && Ahead(a))
+            {
+                return a;
+            }
+
+            return hand ?? arm ?? rig.HandPoint();
+        }
 
         private static readonly Dictionary<Color32, Material[]> ArrowMats = new();
         private static readonly Dictionary<Color32, Material[]> ThornMats = new();
@@ -267,6 +317,11 @@ namespace Survival.Unity
             ShotColors(look, out var core, out var glow);
             v.Arrow!.enabled = false;
             v.Thorn!.enabled = false;
+            if (v.Rock != null)
+            {
+                v.Rock.enabled = false;
+            }
+
             v.Orb!.enabled = false;
             v.Halo!.enabled = false;
             switch (v.Kind)
@@ -283,12 +338,20 @@ namespace Survival.Unity
                 case ShotKind.Thorn:
                     v.Head = v.Thorn;
                     v.Thorn.sharedMaterials = ThornMaterials(core);
-                    // Blightroot is the biggest walker (scale 1.9): his thorn is a hefty spike that reads from far down the road.
-                    var blight = look == FighterNames.Blightroot;
-                    v.Thorn.transform.localScale = Vector3.one * (blight ? 2.6f : 1f);
+                    v.Thorn.transform.localScale = Vector3.one;
                     v.Trail!.time = 0.12f;
-                    v.Trail.startWidth = blight ? 0.087f : 0.06f;
+                    v.Trail.startWidth = 0.06f;
                     v.Trail.sharedMaterial = RunnerShotArt.Wake(new Color(glow.r, glow.g, glow.b, 0.45f));
+                    break;
+                case ShotKind.Rock:
+                    EnsureBlightrootRock();
+                    v.Head = v.Rock;
+                    v.Rock!.sharedMaterial = BlightrootRockMat;
+                    v.Rock.transform.localScale = Vector3.one * BlightrootRockScale;
+                    // A faint dust puff, not a bullet streak.
+                    v.Trail!.time = 0.16f;
+                    v.Trail.startWidth = 0.2f;
+                    v.Trail.sharedMaterial = RunnerShotArt.Wake(new Color(0.45f, 0.38f, 0.28f, 0.2f));
                     break;
                 default:
                     v.Head = v.Orb;
@@ -301,8 +364,16 @@ namespace Survival.Unity
                     break;
             }
 
-            v.Trail.startColor = Color.white;
-            v.Trail.endColor = Color.white;
+            if (v.Kind == ShotKind.Rock)
+            {
+                v.Trail.startColor = new Color(0.55f, 0.48f, 0.38f, 0.35f);
+                v.Trail.endColor = new Color(0.45f, 0.38f, 0.28f, 0f);
+            }
+            else
+            {
+                v.Trail.startColor = Color.white;
+                v.Trail.endColor = Color.white;
+            }
         }
 
         private ShotView TakeShot(RunnerShot s)
@@ -321,10 +392,8 @@ namespace Survival.Unity
             {
                 if (shooter.Data.Name == FighterNames.Blightroot)
                 {
-                    // The swipe throws from the left claw (LockedBattleHits.Blightroot.StrikeBone), not the
-                    // midpoint of both hands. No 3 m gate: at scale 1.9 the claw can sit farther than that
-                    // from the chest-height sim point, and the thorn must still leave the hand.
-                    from = shooter.NamedHandPoint(LockedBattleHits.Blightroot.StrikeBone) ?? shooter.HandPoint();
+                    // Leaves from the throwing arm on the forward swing (frame 42: left claw furthest forward).
+                    from = BlightrootThrowOrigin(shooter);
                 }
                 else if (shooter.HandPoint() is { } hands && (hands - at).sqrMagnitude < 9f)
                 {
@@ -341,11 +410,25 @@ namespace Survival.Unity
             if (from is { } origin)
             {
                 v.Launch = origin - at;
-                v.LaunchLeft = ShotLaunchBlendSeconds;
+                v.LaunchLeft = v.Kind == ShotKind.Rock ? 0f : ShotLaunchBlendSeconds;
+                v.Origin = origin;
                 at = origin;
             }
+            else
+            {
+                v.Origin = at;
+            }
 
+            v.FlightRange = s.Range;
+            v.Spin = v.Kind == ShotKind.Rock
+                ? new Vector3(UnityEngine.Random.Range(180f, 420f), UnityEngine.Random.Range(-80f, 80f), UnityEngine.Random.Range(-140f, 140f))
+                : Vector3.zero;
             v.Root.position = at;
+            if (v.Kind == ShotKind.Rock)
+            {
+                v.Root.rotation = UnityEngine.Random.rotation;
+            }
+
             v.Root.gameObject.SetActive(true);
             v.Trail!.Clear();
             if (v.Kind == ShotKind.Bolt)
@@ -405,6 +488,22 @@ namespace Survival.Unity
             }
 
             ShotColors(v.Look ?? "", out var core, out var glow);
+            if (v.Kind == ShotKind.Rock)
+            {
+                var dirt = new Color(0.45f, 0.36f, 0.24f, 0.9f);
+                var dust = new Color(0.62f, 0.55f, 0.42f, 0.85f);
+                AddFx(HookArtKeys.FxBurstRing, at, 1.1f, 0.35f, dirt, Vector3.zero, 1.8f, 0f);
+                AddFx(HookArtKeys.FxBurstRing, at + (Vector3.up * 0.1f), 0.7f, 0.25f, dust, Vector3.zero, 1.5f, 0f);
+                AddFx(HookArtKeys.FxGlow, at, 0.7f, 0.2f, new Color(0.55f, 0.48f, 0.38f, 0.7f), Vector3.zero, 0.7f, 0f);
+                for (var i = 0; i < 6; i++)
+                {
+                    var chip = new Vector3(UnityEngine.Random.Range(-1.6f, 1.6f), UnityEngine.Random.Range(0.8f, 2.2f), UnityEngine.Random.Range(-1.6f, 0.6f));
+                    AddFx(HookArtKeys.FxSparkle, at, 0.16f, 0.35f, i % 2 == 0 ? dirt : dust, chip, 0f, 220f);
+                }
+
+                return;
+            }
+
             if (v.Kind == ShotKind.Bolt)
             {
                 AddFx(HookArtKeys.FxBurstRing, at, 0.8f, 0.25f, new Color(glow.r, glow.g, glow.b, 0.9f), Vector3.zero, 1.8f, 0f);

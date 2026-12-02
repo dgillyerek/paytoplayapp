@@ -52,6 +52,13 @@ namespace Survival.Unity
         private const float DragMetresPerScreen = 9.5f;
         private const float ShotHeight = 1.15f;
 
+        /// <summary>Blightroot's thrown rock: 50% bigger than the old 2.6 thorn (2.6 * 1.5 = 3.9).
+        /// The mesh radius is chosen so the rock reads about 1.5× the thorn's on-screen bulk, not a full boulder.</summary>
+        private const float BlightrootRockScale = 3.9f;
+
+        /// <summary>Metres of extra apex on the throw (on top of the hand-to-target lerp).</summary>
+        private const float BlightrootRockArc = 1.6f;
+
         /// <summary>An enemy shot drawn from its hands eases onto its sim flight line over this long.</summary>
         private const float ShotLaunchBlendSeconds = 0.25f;
 
@@ -802,19 +809,32 @@ namespace Survival.Unity
                 }
 
                 var to = new Vector3(s.X, ShotHeight, s.Z);
-                if (view.LaunchLeft > 0f)
+                if (view.Kind == ShotKind.Rock)
                 {
-                    // Leaves from the shooter's hands, easing onto its flight line over the first moment of flight.
-                    view.LaunchLeft = Mathf.Max(0f, view.LaunchLeft - Time.deltaTime);
-                    var k = view.LaunchLeft / ShotLaunchBlendSeconds;
-                    to += view.Launch * (k * k);
+                    // A thrown rock: leaves the arm, lobs in an arc, and tumbles. Not a flat, nose-forward bullet.
+                    var u = view.FlightRange > 0.05f ? Mathf.Clamp01(s.Travelled / view.FlightRange) : 0f;
+                    var y = Mathf.Lerp(view.Origin.y, ShotHeight, u) + (4f * u * (1f - u) * BlightrootRockArc);
+                    var k = Mathf.Clamp01(u / 0.12f);
+                    to = new Vector3(Mathf.Lerp(view.Origin.x, s.X, k), y, Mathf.Lerp(view.Origin.z, s.Z, k));
+                    view.Root.position = to;
+                    view.Root.Rotate(view.Spin * Time.deltaTime, Space.Self);
                 }
-
-                var dir = to - view.Root.position;
-                view.Root.position = to;
-                if (dir.sqrMagnitude > 1e-6f)
+                else
                 {
-                    view.Root.rotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
+                    if (view.LaunchLeft > 0f)
+                    {
+                        // Leaves from the shooter's hands, easing onto its flight line over the first moment of flight.
+                        view.LaunchLeft = Mathf.Max(0f, view.LaunchLeft - Time.deltaTime);
+                        var k = view.LaunchLeft / ShotLaunchBlendSeconds;
+                        to += view.Launch * (k * k);
+                    }
+
+                    var dir = to - view.Root.position;
+                    view.Root.position = to;
+                    if (dir.sqrMagnitude > 1e-6f)
+                    {
+                        view.Root.rotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
+                    }
                 }
 
                 if (view.Kind == ShotKind.Bolt && view.Halo != null && _cam != null)
@@ -1588,9 +1608,10 @@ namespace Survival.Unity
             Bolt,
             Arrow,
             Thorn,
+            Rock,
         }
 
-        /// <summary>A pooled shot (<see cref="TakeShot"/>): an arrow head and an orb head, one shown per look, and its trail.</summary>
+        /// <summary>A pooled shot (<see cref="TakeShot"/>): an arrow, thorn, or rock head and an orb head, one shown per look, and its trail.</summary>
         private sealed class ShotView
         {
             public Transform Root = null!;
@@ -1598,6 +1619,7 @@ namespace Survival.Unity
             public Renderer? Arrow;
             public Renderer? Orb;
             public Renderer? Thorn;
+            public Renderer? Rock;
             public Renderer? Halo;
             public ShotKind Kind;
             public bool Foe;
@@ -1608,6 +1630,13 @@ namespace Survival.Unity
             /// <summary>Drawn offset from the sim position at launch (hands - flight line), eased out over <see cref="LaunchLeft"/>.</summary>
             public Vector3 Launch;
             public float LaunchLeft;
+
+            /// <summary>World position the rock left from (the throwing arm), and how far the sim shot will travel, for the throw arc.</summary>
+            public Vector3 Origin;
+            public float FlightRange;
+
+            /// <summary>Tumble axis, degrees per second (rocks only).</summary>
+            public Vector3 Spin;
         }
 
         private string ShooterName(RunnerShot s)
