@@ -23,7 +23,7 @@ static class InvariantCheck
         }
     }
 
-    public static int Int(this Random rng, int minInclusive, int maxInclusive)
+    public static int Int(Random rng, int minInclusive, int maxInclusive)
     {
         if (maxInclusive <= minInclusive)
         {
