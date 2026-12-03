@@ -24,8 +24,6 @@ namespace Survival.Domain.Economy
         /// <summary>(resource id, new amount, delta).</summary>
         public event Action<string, int, int>? Changed;
 
-        public IReadOnlyDictionary<string, int> Balances => _amounts;
-
         public int Get(string resourceId) => _amounts.TryGetValue(resourceId, out var v) ? v : 0;
 
         /// <summary>Adds (or removes with a negative delta), clamped to [0, int.MaxValue]. Returns the new balance.</summary>

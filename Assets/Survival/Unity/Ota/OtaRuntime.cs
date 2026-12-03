@@ -1,6 +1,5 @@
 #nullable enable
 using System;
-using System.Collections.Generic;
 using Survival.Domain.Ota;
 
 namespace Survival.Unity.Ota
@@ -41,27 +40,6 @@ namespace Survival.Unity.Ota
             }
 
             return null;
-        }
-
-        /// <summary>Store offers the remote config turns on right now, in their remote sort order.</summary>
-        public static IReadOnlyList<RemoteStoreOffer> LiveOffers(DateTime nowUtc)
-        {
-            var list = new List<RemoteStoreOffer>();
-            if (Config == null)
-            {
-                return list;
-            }
-
-            foreach (var o in Config.StoreOffers)
-            {
-                if (o.IsLive(nowUtc))
-                {
-                    list.Add(o);
-                }
-            }
-
-            list.Sort((a, b) => a.Sort.CompareTo(b.Sort));
-            return list;
         }
 
         /// <summary>The remote config's entry for a shipped offer id, or null (baked presentation applies).</summary>

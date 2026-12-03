@@ -107,8 +107,6 @@ namespace Survival.Unity
         private Transform? _leftUpLeg;
         private Transform? _heldSword;
         private Transform? _boundSwordParent;
-        private Transform? _sheathSocket;
-        private Transform? _leftHipSocket;
         /// <summary>
         /// Mesh-local blade axis. Unity FBX bakeAxisConversion turns Design +Z into
         /// local +Y — aiming transform.forward at desired left the visible blade
@@ -116,8 +114,6 @@ namespace Survival.Unity
         /// so it still aims local +Z.
         /// </summary>
         private Vector3 _swordLocalBlade = Vector3.up;
-        private Vector3 _sheathHiltLocal;
-        private bool _sheathHiltReady;
         private float _poseTime;
         private bool _poseReady;
         private string? _namedClipExactName;
@@ -137,10 +133,6 @@ namespace Survival.Unity
 
         /// <summary>Playback rate of the battle attack clips (runner: one sped-up thrust per hit); 1 in the battle.</summary>
         public float BattleSpeed { get; set; } = 1f;
-        public string? NamedClipExactName => _namedClipExactName;
-        public bool HasAttackClip => _attackReady;
-        public float WalkLength => _walkLength;
-        public float AttackLength => _attackLength > 0.05f ? _attackLength : 0f;
 
         private static bool _attackClipEnsuredThisSession;
 
@@ -764,9 +756,6 @@ namespace Survival.Unity
         }
 
         // Discarded 7958283 held-pose robot bake. Mixer plays Mixamo DIAG.
-
-
-        private static Vector3 CharacterLeft() => Vector3.left;
 
         /// <summary>
         /// Walk (Derek 0fc0930): sword in the right hand, tip along the hanging arm.

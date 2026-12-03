@@ -23,9 +23,6 @@ namespace Survival.Domain.Store
             SurvIds.OfferGemsMega,
         };
 
-        public static bool IsGemSku(string? sku) =>
-            sku != null && sku.StartsWith("sku.hard_", StringComparison.Ordinal);
-
         public static bool IsGemOffer(string? offerId) =>
             offerId != null && OfferIds.Contains(offerId);
 
