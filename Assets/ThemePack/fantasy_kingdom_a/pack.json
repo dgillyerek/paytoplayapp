@@ -55,6 +55,7 @@
     "theme_a.hook.icon.res.hero_xp": "art/hook/painted/icons/hero_tome.png",
     "theme_a.hook.icon.res.runner_boost": "art/hook/painted/icons/war_banner.png",
     "theme_a.hook.icon.res.alliance_gift": "art/hook/painted/icons/gift.png",
+    "theme_a.hook.icon.res.war_chest": "art/hook/painted/icons/chest_closed.png",
     "theme_a.hook.icon.res.energy": "art/hook/painted/icons/energy.png",
     "theme_a.hook.ui.panel": "art/hook/painted/ui/panel_navy.png",
     "theme_a.hook.ui.plate": "art/hook/ui/plate_navy.png",

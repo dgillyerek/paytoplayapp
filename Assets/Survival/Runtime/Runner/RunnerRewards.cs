@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using Survival.Domain.Base;
 using Survival.Domain.Campaign;
 using Survival.Domain.Ids;
 using Survival.Domain.Store;
@@ -40,6 +41,8 @@ namespace Survival.Domain.Runner
                 bundle.Shards = r.Shards;
             }
 
+            // Every won level drops a War Chest, opened for resources when an upgrade is short (Base/Resupply.cs).
+            bundle.Resources[SurvIds.ResWarChest] = Resupply.PerRunnerWin;
             return bundle;
         }
 

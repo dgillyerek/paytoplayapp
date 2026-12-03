@@ -6,6 +6,26 @@
     "min_gems": 1
   },
   "build_slots": 1,
+  "war_chest": {
+    "_doc": "Derek 2026-12-02: a won battle or runner level drops a War Chest (Resupply.PerBattleWin / PerRunnerWin). Opened when an upgrade is short, each chest rolls every row: with 'chance' it holds 'min'-'max' of the Castle's current upgrade cost in 'scale_from' (default: its own resource), at least 'floor'. A chest always holds at least one resource. Runtime/Base/Resupply.cs.",
+    "floor": 50,
+    "rolls": [
+      { "res": "res.soft", "chance": 0.9, "min": 0.05, "max": 0.12 },
+      { "res": "res.stone", "chance": 0.75, "min": 0.05, "max": 0.12 },
+      { "res": "res.wood", "chance": 0.75, "min": 0.05, "max": 0.12 },
+      { "res": "res.food", "scale_from": "res.soft", "chance": 0.45, "min": 0.03, "max": 0.08 }
+    ]
+  },
+  "supply_market": {
+    "_doc": "Derek 2026-12-02: out of War Chests, buy resources for gems. 'Fill the gap' = exactly what the upgrade is missing at gems_per_unit. Packs of one resource = pack_shares of the Castle's current upgrade cost in that resource (food: scale_from gold) at pack_discounts; bundles of every Castle resource = bundle_shares of the whole cost at bundle_discounts. Amounts are rounded to tidy numbers, at least min_pack. Runtime/Base/Resupply.cs.",
+    "gems_per_unit": { "res.soft": 0.004, "res.stone": 0.005, "res.wood": 0.005, "res.food": 0.004 },
+    "scale_from": { "res.food": "res.soft" },
+    "pack_shares": [0.1, 0.5, 1.0],
+    "pack_discounts": [1.0, 0.9, 0.8],
+    "bundle_shares": [0.25, 1.0],
+    "bundle_discounts": [0.9, 0.75],
+    "min_pack": 100
+  },
   "starting_wallet": {
     "res.hard": 50,
     "res.speedup_m": 0

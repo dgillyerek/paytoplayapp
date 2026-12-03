@@ -278,6 +278,7 @@ namespace Survival.Unity
             SurvIds.ResEnergy => (S("bag.go.road", "ROAD \u25b6"), S("bag.hint.energy", "Spend it on the Road")),
             SurvIds.ResRunnerBoost => (S("bag.go.road", "ROAD \u25b6"), S("bag.hint.runner_boost", "Extra power for one run")),
             SurvIds.ResAllianceGift => ("", S("bag.hint.alliance_gift", "Gifts from your guildmates")),
+            SurvIds.ResWarChest => ("", S("bag.hint.war_chest", "Opened for resources when an upgrade is short")),
             _ => ("", ""),
         };
 

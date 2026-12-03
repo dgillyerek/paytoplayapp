@@ -1,6 +1,8 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using Survival.Domain.Base;
+using Survival.Domain.Ids;
 
 namespace Survival.Domain.Campaign
 {
@@ -329,6 +331,9 @@ namespace Survival.Domain.Campaign
 
                 bundle.ShardHero = stage.ShardHero;
                 bundle.Shards = stage.ShardHero.Length > 0 && (firstClear || !stage.InCampaign) ? stage.Shards : 0;
+
+                // Every win drops a War Chest, opened for resources when an upgrade is short (Base/Resupply.cs).
+                bundle.Resources[SurvIds.ResWarChest] = Resupply.PerBattleWin;
             }
             return bundle;
         }

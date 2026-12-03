@@ -824,6 +824,14 @@ namespace Survival.Unity
                 return;
             }
 
+            if (block == UpgradeBlock.Cost)
+            {
+                // Short on resources: War Chests, then the Supply Market (Resupply), instead of a toast.
+                SurvivalAudio.Play(Survival.Domain.Audio.AudioCues.UiTap);
+                OpenResupply(plotId);
+                return;
+            }
+
             var nextLevel = _hook.Base.Find(plotId)?.Next?.Level ?? 0;
             SurvivalAudio.Play(Survival.Domain.Audio.AudioCues.UiDeny);
             Toast(NormCenterOf(card.Root), BlockLabel(block, nextLevel, S("hook.need_more", "Not enough resources")), Warn);
@@ -977,7 +985,8 @@ namespace Survival.Unity
                     return;
                 }
 
-                if (hook.Base.CheckUpgrade(plotId) == UpgradeBlock.None || hook.AnyBuilderOffered(plotId))
+                var upBlock = hook.Base.CheckUpgrade(plotId);
+                if (upBlock == UpgradeBlock.None || upBlock == UpgradeBlock.Cost || hook.AnyBuilderOffered(plotId))
                 {
                     CloseSheet();
                 }
@@ -1057,9 +1066,19 @@ namespace Survival.Unity
                     next.text = string.Format(CultureInfo.InvariantCulture, S("village.building.next", "Next: Lv {0}  \u00b7  {1}"), p.Next.Level, TimerQueue.FormatClock(p.Current.UpgradeSeconds))
                         + "\n" + CostLine(p.UpgradeCost);
                     var ok = block == UpgradeBlock.None;
-                    upText.text = BlockLabel(block, p.Next.Level, S("hook.upgrade", "Upgrade"));
-                    HookSkin.SetButton(upImg, HookArtKeys.ButtonGold, ok ? SurvivalVisuals.MineFill : Disabled, true, 0.5f);
-                    upText.color = ok ? HookSkin.InkFor(HookArtKeys.ButtonGold) : SurvivalVisuals.Cream;
+                    if (block == UpgradeBlock.Cost)
+                    {
+                        // Short on resources: the button opens War Chests / the Supply Market (Resupply).
+                        upText.text = S("resupply.button", "Get Resources");
+                        HookSkin.SetButton(upImg, HookArtKeys.ButtonBlue, SurvivalVisuals.PinBuild, true, 0.5f);
+                        upText.color = HookSkin.InkFor(HookArtKeys.ButtonBlue);
+                    }
+                    else
+                    {
+                        upText.text = BlockLabel(block, p.Next.Level, S("hook.upgrade", "Upgrade"));
+                        HookSkin.SetButton(upImg, HookArtKeys.ButtonGold, ok ? SurvivalVisuals.MineFill : Disabled, true, 0.5f);
+                        upText.color = ok ? HookSkin.InkFor(HookArtKeys.ButtonGold) : SurvivalVisuals.Cream;
+                    }
                 }
 
                 if (TempBuilderLine() is { Length: > 0 } extra)
@@ -1251,7 +1270,7 @@ namespace Survival.Unity
 
         // ---------- sheets ----------
 
-        private RectTransform? OpenSheet(string name, float width, float height, string title)
+        private RectTransform? OpenSheet(string name, float width, float height, string title, bool pop = true)
         {
             CloseSheet();
             if (_overlay == null)
@@ -1270,7 +1289,11 @@ namespace Survival.Unity
             SurvivalVisuals.AnchorBox(panel.rectTransform, 0.5f, 0.52f, width, height);
             var widthPx = width * 1080f;
             HookSkin.Header(panel.rectTransform, title, Mathf.Min(widthPx * 0.82f, 700f), 118f, 34);
-            StartCoroutine(HookSkin.PopIn(panel.rectTransform));
+            if (pop)
+            {
+                StartCoroutine(HookSkin.PopIn(panel.rectTransform));
+            }
+
             return panel.rectTransform;
         }
 

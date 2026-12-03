@@ -48,6 +48,9 @@ namespace Survival.Domain.Ids
         /// <summary>War Banner charges: a runner squad boost, one charge per new runner level cleared (power_packs.json).</summary>
         public const string ResRunnerBoost = "res.runner_boost";
 
+        /// <summary>Unopened War Chests: dropped by won battles and runner levels, opened for resources when an upgrade is short (Base/Resupply.cs).</summary>
+        public const string ResWarChest = "res.war_chest";
+
         public const string BuildingHq = "building.hq";
         public const string BuildingBarracks = "building.barracks";
         public const string BuildingEconomy = "building.economy";
@@ -383,7 +386,7 @@ namespace Survival.Domain.Ids
         public static readonly IReadOnlyList<string> Resources = new[]
         {
             ResEnergy, ResSoft, ResHard, ResSpeedupM, ResHeroXp, ResAllianceGift, ResEventScore,
-            ResStone, ResWood, ResFood, ResRunnerBoost
+            ResStone, ResWood, ResFood, ResRunnerBoost, ResWarChest
         };
 
         public static readonly IReadOnlyList<string> Buildings = new[]

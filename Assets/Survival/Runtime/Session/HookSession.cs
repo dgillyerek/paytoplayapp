@@ -40,6 +40,7 @@ namespace Survival.Domain.Session
             Quests = new QuestSystem(catalog.StarterChain, Base.LevelOf);
             Gifts = new FreeGiftScheduler(catalog.Gifts, clock, giftSeed);
             Store = new StoreSystem(catalog.Stores, products, purchases, wallet);
+            Resupply = new Resupply(catalog.WarChest ?? WarChestRules.Default, catalog.Supply ?? SupplyRules.Default, wallet, Base, new Random(unchecked((giftSeed * 397) ^ 0x5eed)));
 
             Base.Collected += (plot, _, amount) =>
                 Quests.Report(SurvIds.QuestObjectiveCollect, plot.Def.BuildingId, 1);
@@ -58,6 +59,9 @@ namespace Survival.Domain.Session
         public QuestSystem Quests { get; }
         public FreeGiftScheduler Gifts { get; }
         public StoreSystem Store { get; }
+
+        /// <summary>War Chests and the Supply Market: what to do when an upgrade is short on resources.</summary>
+        public Resupply Resupply { get; }
 
         /// <summary>Builds / upgrades whose timer ran out complete on their own (see <see cref="BaseEconomy.CompleteDueUpgrades"/>).</summary>
         public void Tick()
