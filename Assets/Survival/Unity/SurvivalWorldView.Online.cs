@@ -350,23 +350,17 @@ namespace Survival.Unity
                 Fill(root, 0.08f, 0.12f, 0.92f, 0.5f);
                 var frame = HookSkin.Panel(root, "Frame", HookArtKeys.BarFrame, SurvivalVisuals.RowFill, 0.4f);
                 SurvivalVisuals.Stretch(frame.rectTransform);
+                // No handle (Derek 2026-12-03: the gold button handle drew as a big blank bar over the count): tap or drag the bar itself.
+                frame.raycastTarget = true;
                 var area = new GameObject("FillArea", typeof(RectTransform)).GetComponent<RectTransform>();
                 area.SetParent(root, false);
                 Fill(area, 0.02f, 0.18f, 0.98f, 0.82f);
                 var fill = HookSkin.Panel(area, "Fill", HookArtKeys.BarFillGold, SurvivalVisuals.MineFill, 0.4f);
                 fill.raycastTarget = false;
-                var handleArea = new GameObject("HandleArea", typeof(RectTransform)).GetComponent<RectTransform>();
-                handleArea.SetParent(root, false);
-                Fill(handleArea, 0.02f, 0f, 0.98f, 1f);
-                var handle = HookSkin.Art(handleArea, "Handle", HookArtKeys.ButtonGold, SurvivalVisuals.Gold);
-                handle.rectTransform.sizeDelta = new Vector2(54f, 0f);
-                handle.rectTransform.anchorMin = new Vector2(0f, -0.25f);
-                handle.rectTransform.anchorMax = new Vector2(0f, 1.25f);
-
                 var ctl = root.gameObject.AddComponent<Slider>();
                 ctl.fillRect = fill.rectTransform;
-                ctl.handleRect = handle.rectTransform;
-                ctl.targetGraphic = handle;
+                ctl.targetGraphic = frame;
+                ctl.transition = Selectable.Transition.None;
                 ctl.direction = Slider.Direction.LeftToRight;
                 ctl.minValue = 0f;
                 ctl.maxValue = 1f;
