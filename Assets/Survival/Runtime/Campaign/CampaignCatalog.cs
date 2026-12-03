@@ -31,10 +31,7 @@ namespace Survival.Domain.Campaign
         int StartStars,
         int UnlockGems,
         int UnlockShards,
-        string PortraitKey)
-    {
-        public bool Purchasable => Side == CampaignSide.Hero && (UnlockGems > 0 || UnlockShards > 0);
-    }
+        string PortraitKey);
 
     public sealed record StageEnemyDef(string HeroId, int Level, int Stars = 1);
 

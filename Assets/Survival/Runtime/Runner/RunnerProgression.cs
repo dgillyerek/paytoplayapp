@@ -436,9 +436,6 @@ namespace Survival.Domain.Runner
         /// </summary>
         public const float BarricadeHpShare = 0.41f, PalisadeHpShare = 0.6f, StoneWallHpShare = 0.83f, FullWidthHpShare = 0.28f;
 
-        /// <summary>Metres past the beat's chest a barrier stands (behind the crate, before the skirmishers).</summary>
-        public const float BarrierOffset = 3f;
-
         /// <summary>Least HP a side barrier / a full-width one has (was 40 / 60).</summary>
         public const int MinBarrierHp = 110, MinFullWidthHp = 165;
 

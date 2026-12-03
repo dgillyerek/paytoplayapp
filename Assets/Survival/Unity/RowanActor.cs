@@ -84,37 +84,6 @@ namespace Survival.Unity
             }
         }
 
-        /// <summary>Show or hide the coat after Build. Builds the coat the first time it is enabled.</summary>
-        public void SetCoatVisible(bool on)
-        {
-            CoatEnabled = on;
-            if (on)
-            {
-                if (_coat == null && Built)
-                {
-                    BuildCoat();
-                }
-
-                if (_coat != null)
-                {
-                    _coat.SetActive(true);
-                }
-
-                if (_cloth != null)
-                {
-                    _cloth.enabled = true;
-                }
-            }
-            else if (_coat != null)
-            {
-                _coat.SetActive(false);
-                if (_cloth != null)
-                {
-                    _cloth.enabled = false;
-                }
-            }
-        }
-
         public bool PlayPose(string poseName)
         {
             var ok = _player != null && _player.PlayPose(poseName);

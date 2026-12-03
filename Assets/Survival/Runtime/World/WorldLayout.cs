@@ -32,8 +32,6 @@ namespace Survival.Domain.World
         float X,
         float Y)
     {
-        public bool IsVillage => Kind is WorldEntityKind.PlayerVillage or WorldEntityKind.RivalVillage or WorldEntityKind.AllyVillage;
-
         public float DistanceTo(WorldEntity other)
         {
             var dx = other.X - X;

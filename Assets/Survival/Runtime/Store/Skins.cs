@@ -24,9 +24,6 @@ namespace Survival.Domain.Store
 
         public SkinDef? ByOffer(string offerId) => Skins.FirstOrDefault(s => s.OfferId == offerId);
 
-        public SkinDef? ByEntitlement(string entitlement) =>
-            Skins.FirstOrDefault(s => string.Equals(s.Entitlement, entitlement, StringComparison.Ordinal));
-
         public static SkinCatalog Parse(string json)
         {
             var root = LayoutJson.Root(json, FileName);

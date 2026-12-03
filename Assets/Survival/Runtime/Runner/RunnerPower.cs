@@ -54,9 +54,6 @@ namespace Survival.Domain.Runner
 
         /// <summary>Lanchester-style power vs an untrained squad: damage x HP.</summary>
         public double Power => DamageMul * HpMul;
-
-        /// <summary>Time to be overrun / time to kill, per wave.</summary>
-        public double PressureRatio => TimeToKill > 0 ? TimeToOverrun / TimeToKill : 0;
     }
 
     /// <summary>

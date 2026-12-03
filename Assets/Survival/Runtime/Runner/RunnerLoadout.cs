@@ -35,8 +35,6 @@ namespace Survival.Domain.Runner
             }
         }
 
-        public IReadOnlyDictionary<string, RunnerUnitBoost> ByUnit => _byUnit;
-
         /// <summary>
         /// Campaign heroes the player owns in the main game (Derek 2026-10-27: "the runner characters shouldn't be available
         /// until they've been purchased in the main level"). Null: no gate (tests, the balance sim's scale probes).

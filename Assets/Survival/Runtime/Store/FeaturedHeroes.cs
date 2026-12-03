@@ -28,8 +28,6 @@ namespace Survival.Domain.Store
 
         public FeaturedHeroDef? ByOffer(string offerId) => Heroes.FirstOrDefault(h => h.OfferId == offerId);
 
-        public FeaturedHeroDef? ByHero(string heroId) => Heroes.FirstOrDefault(h => h.HeroId == heroId);
-
         /// <summary>Week index from a UTC instant (Monday-aligned from <see cref="WeekEpochUtc"/>).</summary>
         public static int WeekIndex(DateTime utc)
         {
