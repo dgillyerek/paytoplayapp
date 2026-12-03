@@ -257,8 +257,7 @@ namespace Survival.Unity
             var title = opened.Count == 1
                 ? S("resupply.chests.opened_one", "War Chest opened")
                 : string.Format(CultureInfo.InvariantCulture, S("resupply.chests.opened", "War Chests opened x{0}"), opened.Count);
-            QueueCelebration(title, total);
-            AfterResupply(plotId);
+            AfterResupply(plotId, title, total, NormCenterOf(button));
         }
 
         /// <summary>Buy a Supply Market offer for gems; short on gems opens the Gem Shop for the difference.</summary>
@@ -292,22 +291,44 @@ namespace Survival.Unity
             }
 
             SurvivalAudio.Play(Survival.Domain.Audio.AudioCues.UiPurchaseSuccess);
-            QueueCelebration(title, offer.Grants);
-            AfterResupply(plotId);
+            AfterResupply(plotId, title, offer.Grants, NormCenterOf(button));
         }
 
-        /// <summary>Covered: close the sheet and start the upgrade. Still short: redraw the sheet on the same tab.</summary>
-        private void AfterResupply(string plotId)
+        /// <summary>
+        /// Covered: the reward celebration plays, the sheet closes and the upgrade starts. Still short: the sheet redraws on
+        /// the same tab and the gains float up over it (and fly to the HUD chips). A celebration would sit under the redrawn
+        /// sheet, so it is kept for the covered case.
+        /// </summary>
+        private void AfterResupply(string plotId, string title, IReadOnlyDictionary<string, int> gains, Vector2 at)
         {
-            RefreshAll();
             if (_hook != null && _hook.Base.CheckUpgrade(plotId) == UpgradeBlock.None)
             {
+                QueueCelebration(title, gains);
+                RefreshAll();
                 CloseSheet();
                 OnPlotAction(plotId);
                 return;
             }
 
+            Release(gains);
+            RefreshAll();
             OpenResupply(plotId, _resupplyTab, pop: false);
+            ShowGains(at, title, gains);
+        }
+
+        /// <summary>Title then one "+N Resource" line per gain, rising from <paramref name="at"/>; coins fly to each chip.</summary>
+        private void ShowGains(Vector2 at, string title, IReadOnlyDictionary<string, int> gains)
+        {
+            var y = at.y + 0.02f + (gains.Count * 0.034f);
+            FloatText(new Vector2(0.5f, y), title, SurvivalVisuals.Reward, 30);
+            foreach (var pair in gains)
+            {
+                y -= 0.034f;
+                FloatText(new Vector2(0.5f, y), "+" + ChipWallet.FormatGrouped(pair.Value) + " " + ResName(pair.Key), ResColor(pair.Key), 30);
+                StartCoroutine(FlyReward(pair.Key, new Vector2(0.5f, y), 6));
+            }
+
+            StartCoroutine(SparkBurst(at, SurvivalVisuals.Reward, 14, 0.07f));
         }
     }
 }
