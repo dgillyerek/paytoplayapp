@@ -108,34 +108,47 @@ public sealed class BalanceReport
     /// squad walks into a trap at a different moment and can lose where a weaker one won. The vote smooths that out so the
     /// bisection measures the trend, not one unlucky run.
     /// </summary>
-    public static bool WinsAround(RunnerCatalog c, RunnerLevelDef level, double s)
+    public static bool WinsAround(RunnerCatalog c, RunnerLevelDef level, double s, bool parallelVotes = true)
     {
-        int won = 0, lost = 0;
-        foreach (var k in new[] { 1.0, 1 / 1.05, 1.05 })
+        // The three scales are independent sims. Two or more wins is the same vote as the old early
+        // exit (it stopped at the second win, so a 3-0 and a 2-0 both passed).
+        var factors = new[] { 1.0, 1 / 1.05, 1.05 };
+        if (!parallelVotes)
         {
-            if (Wins(c, level, RunnerBalance.Uniform(c, s * k)))
+            var wonSeq = 0;
+            foreach (var k in factors)
             {
-                won++;
-            }
-            else
-            {
-                lost++;
+                if (Wins(c, level, RunnerBalance.Uniform(c, s * k)))
+                {
+                    wonSeq++;
+                }
+
+                if (wonSeq >= 2)
+                {
+                    return true;
+                }
             }
 
-            if (won == 2 || lost == 2)
-            {
-                break;
-            }
+            return false;
         }
 
-        return won == 2;
+        var won = 0;
+        Parallel.For(0, factors.Length, i =>
+        {
+            if (Wins(c, level, RunnerBalance.Uniform(c, s * factors[i])))
+            {
+                Interlocked.Increment(ref won);
+            }
+        });
+
+        return won >= 2;
     }
 
     /// <summary>
     /// The least uniform stat scale (every squad unit's damage and HP times s) a dodging player wins the level with:
     /// geometric bisection on [1/8, 64], 12 halvings (about 0.4% precision), each step a <see cref="WinsAround"/> vote.
     /// </summary>
-    public static double FindRequiredScale(RunnerCatalog c, RunnerLevelDef level)
+    public static double FindRequiredScale(RunnerCatalog c, RunnerLevelDef level, bool parallelVotes = true)
     {
         double lo = 0.125, hi = 64;
         if (!Wins(c, level, RunnerBalance.Uniform(c, hi)))
@@ -146,7 +159,7 @@ public sealed class BalanceReport
         for (var k = 0; k < 12; k++)
         {
             var mid = Math.Sqrt(lo * hi);
-            if (WinsAround(c, level, mid))
+            if (WinsAround(c, level, mid, parallelVotes))
             {
                 hi = mid;
             }
@@ -169,7 +182,9 @@ public sealed class BalanceReport
         var req = requiredScale ?? new double[n + 1];
         if (requiredScale == null)
         {
-            Parallel.For(1, n + 1, i => req[i] = FindRequiredScale(c, c.ByNumber(i)));
+            // Levels are already one sim-batch per core. Nested vote threads oversubscribe a 4-core
+            // sweep (measured 180s vs a sequential vote), so the votes stay in order here.
+            Parallel.For(1, n + 1, i => req[i] = FindRequiredScale(c, c.ByNumber(i), parallelVotes: false));
         }
         var reqPower = Enumerable.Range(0, n + 1).Select(i => i == 0 ? 0 : req[i] * req[i]).ToArray();
         var src = Sources(c, read);
