@@ -61,6 +61,12 @@ namespace Survival.Domain.Runner
         private readonly List<RunnerHazard> _hazards = new();
         private readonly List<RunnerBarrier> _barriers = new();
         private readonly List<RunnerEvent> _events = new();
+
+        /// <summary>Indices of hazards and live barriers inside this frame's foe window. Same order as the lists.</summary>
+        private int[] _nearHazard = Array.Empty<int>();
+        private int[] _nearBarrier = Array.Empty<int>();
+        private int _nearHazardCount;
+        private int _nearBarrierCount;
         private int _nextRow;
         private int _nextId = 1;
         private float _steer;
@@ -483,6 +489,7 @@ namespace Survival.Domain.Runner
 
         private void MoveFoes(float dt)
         {
+            RefreshNearObstacles();
             foreach (var f in _foes)
             {
                 var near = NearestMember(f.X, f.Z, out var dist);
@@ -635,11 +642,80 @@ namespace Survival.Domain.Runner
             }
         }
 
+        /// <summary>
+        /// Hazards and live barriers a walking foe can touch this frame. Anything farther than the avoid look, the
+        /// deepest footprint and a body's radius cannot overlap or sit in the look-ahead, so skipping it leaves the
+        /// same first hit. Indices stay in list order, which is what a tie on gap uses.
+        /// </summary>
+        private void RefreshNearObstacles()
+        {
+            if (_foes.Count == 0)
+            {
+                _nearHazardCount = 0;
+                _nearBarrierCount = 0;
+                return;
+            }
+
+            var z0 = float.MaxValue;
+            var z1 = float.MinValue;
+            for (var i = 0; i < _foes.Count; i++)
+            {
+                var z = _foes[i].Z;
+                if (z < z0)
+                {
+                    z0 = z;
+                }
+
+                if (z > z1)
+                {
+                    z1 = z;
+                }
+            }
+
+            // EnemyAvoidLook + the deepest trap + a large body + one frame of travel.
+            const float Pad = RunnerRules.EnemyAvoidLook + 6f;
+            z0 -= Pad;
+            z1 += Pad;
+            if (_nearHazard.Length < _hazards.Count)
+            {
+                _nearHazard = new int[_hazards.Count];
+            }
+
+            if (_nearBarrier.Length < _barriers.Count)
+            {
+                _nearBarrier = new int[_barriers.Count];
+            }
+
+            var hc = 0;
+            for (var i = 0; i < _hazards.Count; i++)
+            {
+                var z = _hazards[i].Z;
+                if (z >= z0 && z <= z1)
+                {
+                    _nearHazard[hc++] = i;
+                }
+            }
+
+            _nearHazardCount = hc;
+            var bc = 0;
+            for (var i = 0; i < _barriers.Count; i++)
+            {
+                var b = _barriers[i];
+                if (b.Hp > 0 && b.Z >= z0 && b.Z <= z1)
+                {
+                    _nearBarrier[bc++] = i;
+                }
+            }
+
+            _nearBarrierCount = bc;
+        }
+
         /// <summary>The standing barrier a body of half-size <paramref name="r"/> at (x, z) would stand on, if any.</summary>
         private RunnerBarrier? BarrierUnder(float x, float z, float r)
         {
-            foreach (var b in _barriers)
+            for (var i = 0; i < _nearBarrierCount; i++)
             {
+                var b = _barriers[_nearBarrier[i]];
                 if (b.Hp > 0 && RunnerObstacle.Overlaps(b.X, b.Z, b.HalfWidth, b.HalfDepth, x, z, r))
                 {
                     return b;
@@ -652,8 +728,9 @@ namespace Survival.Domain.Runner
         /// <summary>The obstacle footprint (a trap, or a barrier still standing) a body of half-size <paramref name="r"/> at (x, z) would stand on.</summary>
         private bool ObstacleUnder(float x, float z, float r, out float ox, out float halfWidth)
         {
-            foreach (var h in _hazards)
+            for (var i = 0; i < _nearHazardCount; i++)
             {
+                var h = _hazards[_nearHazard[i]];
                 if (RunnerObstacle.Overlaps(h.X, h.Z, h.HalfWidth, h.HalfDepth, x, z, r))
                 {
                     ox = h.X;
@@ -662,8 +739,9 @@ namespace Survival.Domain.Runner
                 }
             }
 
-            foreach (var b in _barriers)
+            for (var i = 0; i < _nearBarrierCount; i++)
             {
+                var b = _barriers[_nearBarrier[i]];
                 if (b.Hp > 0 && RunnerObstacle.Overlaps(b.X, b.Z, b.HalfWidth, b.HalfDepth, x, z, r))
                 {
                     ox = b.X;
@@ -682,16 +760,18 @@ namespace Survival.Domain.Runner
         {
             var best = float.MaxValue;
             ox = oz = halfWidth = 0f;
-            foreach (var h in _hazards)
+            for (var i = 0; i < _nearHazardCount; i++)
             {
+                var h = _hazards[_nearHazard[i]];
                 if (InPath(x, z, dir, r, h.X, h.Z, h.HalfWidth, h.HalfDepth, ref best))
                 {
                     (ox, oz, halfWidth) = (h.X, h.Z, h.HalfWidth);
                 }
             }
 
-            foreach (var b in _barriers)
+            for (var i = 0; i < _nearBarrierCount; i++)
             {
+                var b = _barriers[_nearBarrier[i]];
                 if (b.Hp > 0 && InPath(x, z, dir, r, b.X, b.Z, b.HalfWidth, b.HalfDepth, ref best))
                 {
                     (ox, oz, halfWidth) = (b.X, b.Z, b.HalfWidth);
@@ -1990,15 +2070,40 @@ namespace Survival.Domain.Runner
 
         // ---------- clean-up and end ----------
 
-        private bool RoadClear() =>
-            Level.GateCharge
-            && !Level.HasBoss
-            && _nextRow >= Level.Rows.Count
-            && _foes.Count == 0
-            && _pending.Count == 0
-            && !_boxes.Exists(b => b.Z > Hero.Z)
-            && !_hazards.Exists(h => h.Z > Hero.Z - 1f)
-            && !_barriers.Exists(b => b.Z > Hero.Z - 1f);
+        private bool RoadClear()
+        {
+            if (!Level.GateCharge || Level.HasBoss || _nextRow < Level.Rows.Count || _foes.Count != 0 || _pending.Count != 0)
+            {
+                return false;
+            }
+
+            var z = Hero.Z;
+            for (var i = 0; i < _boxes.Count; i++)
+            {
+                if (_boxes[i].Z > z)
+                {
+                    return false;
+                }
+            }
+
+            for (var i = 0; i < _hazards.Count; i++)
+            {
+                if (_hazards[i].Z > z - 1f)
+                {
+                    return false;
+                }
+            }
+
+            for (var i = 0; i < _barriers.Count; i++)
+            {
+                if (_barriers[i].Z > z - 1f)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
 
         private void DropPassed()
         {
@@ -2152,9 +2257,26 @@ namespace Survival.Domain.Runner
                 return;
             }
 
-            var won = Level.HasBoss
-                ? _nextRow >= Level.Rows.Count && !_foes.Exists(f => f.Boss)
-                : Distance >= Finish - 1e-3f;
+            var won = false;
+            if (Level.HasBoss)
+            {
+                if (_nextRow >= Level.Rows.Count)
+                {
+                    won = true;
+                    for (var i = 0; i < _foes.Count; i++)
+                    {
+                        if (_foes[i].Boss)
+                        {
+                            won = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            else
+            {
+                won = Distance >= Finish - 1e-3f;
+            }
             if (won)
             {
                 Outcome = RunnerOutcome.Won;

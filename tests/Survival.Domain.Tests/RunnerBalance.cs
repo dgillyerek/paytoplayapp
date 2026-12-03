@@ -362,24 +362,26 @@ namespace Survival.Domain.Runner
         public List<(double Day, int Stage, int Castle, int TeamPower, int FoePower)> CampaignClears { get; } = new();
 
         private int _campaignNext;
+        private List<StageDef>? _campaignStages;
+        private readonly List<int> _teamPowers = new();
 
         /// <summary>Best-three-heroes battle power now (the Battle setup's auto-fill picks the strongest).</summary>
         public int TeamPower()
         {
-            var powers = new List<int>();
+            _teamPowers.Clear();
             foreach (var h in _heroes.Values)
             {
                 if (h.Owned && _src.Campaign.Hero(h.Id) is { } def)
                 {
-                    powers.Add(HeroStats.Of(def, Curve, h.Level, h.Stars).Power);
+                    _teamPowers.Add(HeroStats.Of(def, Curve, h.Level, h.Stars).Power);
                 }
             }
 
-            powers.Sort((a, b) => b.CompareTo(a));
+            _teamPowers.Sort((a, b) => b.CompareTo(a));
             var sum = 0;
-            for (var i = 0; i < powers.Count && i < 3; i++)
+            for (var i = 0; i < _teamPowers.Count && i < 3; i++)
             {
-                sum += powers[i];
+                sum += _teamPowers[i];
             }
 
             return sum;
@@ -387,7 +389,8 @@ namespace Survival.Domain.Runner
 
         private void CampaignDay(int k)
         {
-            var stages = _src.Campaign.Stages.Where(st => st.InCampaign).ToList();
+            _campaignStages ??= _src.Campaign.Stages.Where(st => st.InCampaign).ToList();
+            var stages = _campaignStages;
             for (var a = 0; a < CampaignAttemptsPerDay && _campaignNext < stages.Count; a++)
             {
                 var st = stages[_campaignNext];
