@@ -28,7 +28,8 @@
     "res.stone",
     "res.wood",
     "res.food",
-    "res.runner_boost"
+    "res.runner_boost",
+    "res.war_chest"
   ],
   "buildings": [
     "building.hq",

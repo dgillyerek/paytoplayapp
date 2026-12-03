@@ -352,7 +352,7 @@ namespace Survival.Domain.Campaign
         public static readonly string[] SavedResources =
         {
             SurvIds.ResSoft, SurvIds.ResHard, SurvIds.ResFood, SurvIds.ResWood, SurvIds.ResStone, SurvIds.ResSpeedupM,
-            SurvIds.ResHeroXp, SurvIds.ResRunnerBoost, SurvIds.ResEventScore
+            SurvIds.ResHeroXp, SurvIds.ResRunnerBoost, SurvIds.ResEventScore, SurvIds.ResWarChest
         };
     }
 }

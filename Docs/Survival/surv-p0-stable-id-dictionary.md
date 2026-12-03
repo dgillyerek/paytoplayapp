@@ -72,6 +72,7 @@ IDs are `snake_case`, lowercase, ASCII. Display names live in theme pack strings
 | `res.stone` | Base resource | Quarry gather + build costs (Theme A: Stone) |
 | `res.wood` | Base resource | Lumber Mill output + build costs (Theme A: Wood) |
 | `res.food` | Base resource | Farm output + build costs (Theme A: Food) |
+| `res.war_chest` | Consumable | Unopened War Chests from won battles / runner levels; opened for random base resources when an upgrade is short |
 
 ---
 

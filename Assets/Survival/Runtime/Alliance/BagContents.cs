@@ -26,7 +26,7 @@ namespace Survival.Domain.Alliance
     {
         public static readonly string[] ItemIds =
         {
-            SurvIds.ResSpeedupM, SurvIds.ResHeroXp, SurvIds.ResRunnerBoost, SurvIds.ResAllianceGift, SurvIds.ResEnergy,
+            SurvIds.ResSpeedupM, SurvIds.ResHeroXp, SurvIds.ResRunnerBoost, SurvIds.ResWarChest, SurvIds.ResAllianceGift, SurvIds.ResEnergy,
         };
 
         public static BagUse UseOf(string resourceId) => resourceId switch

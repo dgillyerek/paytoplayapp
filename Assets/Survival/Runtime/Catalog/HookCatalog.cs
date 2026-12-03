@@ -22,7 +22,9 @@ namespace Survival.Domain.Catalog
         QuestChainDef StarterChain,
         GiftConfig Gifts,
         IReadOnlyList<StoreDef> Stores,
-        IReadOnlyList<BuildableDef> Buildables);
+        IReadOnlyList<BuildableDef> Buildables,
+        WarChestRules? WarChest = null,
+        SupplyRules? Supply = null);
 
     public static class HookCatalogLoader
     {
@@ -73,7 +75,74 @@ namespace Survival.Domain.Catalog
                 ReadChain(Obj(JsonRead.Parse(questsJson), "quests")),
                 ReadGifts(Obj(JsonRead.Parse(giftsJson), "gifts")),
                 ReadStores(Obj(JsonRead.Parse(storesJson), "stores")),
-                buildables);
+                buildables,
+                economy.TryGet("war_chest", out var wc) && wc is JsonNode.Obj wco ? ReadWarChest(wco) : null,
+                economy.TryGet("supply_market", out var sm) && sm is JsonNode.Obj smo ? ReadSupply(smo) : null);
+        }
+
+        /// <summary>base_economy.json "war_chest": { "floor", "rolls": [ { "res", "scale_from"?, "chance", "min", "max" } ] }.</summary>
+        private static WarChestRules ReadWarChest(JsonNode.Obj o)
+        {
+            var rolls = new List<ChestRoll>();
+            foreach (var item in Arr(o, "rolls"))
+            {
+                var r = Obj(item, "roll");
+                var res = Id(r, "res");
+                rolls.Add(new ChestRoll(res, OptStr(r, "scale_from") is { Length: > 0 } s ? CheckId(s) : res, Num(r, "chance"), Num(r, "min"), Num(r, "max")));
+            }
+
+            return rolls.Count == 0 ? WarChestRules.Default : new WarChestRules(rolls, OptInt(o, "floor", WarChestRules.Default.Floor));
+        }
+
+        /// <summary>
+        /// base_economy.json "supply_market": { "gems_per_unit": { res: gems }, "scale_from": { res: res }, "pack_shares",
+        /// "pack_discounts", "bundle_shares", "bundle_discounts", "min_pack" }. Missing parts keep the defaults.
+        /// </summary>
+        private static SupplyRules ReadSupply(JsonNode.Obj o)
+        {
+            var d = SupplyRules.Default;
+            var rates = new Dictionary<string, double>(StringComparer.Ordinal);
+            if (o.TryGet("gems_per_unit", out var gn) && gn is JsonNode.Obj go)
+            {
+                foreach (var pair in go.Fields)
+                {
+                    rates[CheckId(pair.Key)] = Num(go, pair.Key);
+                }
+            }
+
+            var scale = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (o.TryGet("scale_from", out var sn) && sn is JsonNode.Obj so)
+            {
+                foreach (var pair in so.Fields)
+                {
+                    scale[CheckId(pair.Key)] = CheckId(Str(so, pair.Key));
+                }
+            }
+
+            return new SupplyRules(
+                rates.Count > 0 ? rates : d.GemsPerUnit,
+                scale.Count > 0 ? scale : d.ScaleFrom,
+                Nums(o, "pack_shares") ?? d.PackShares,
+                Nums(o, "pack_discounts") ?? d.PackDiscounts,
+                Nums(o, "bundle_shares") ?? d.BundleShares,
+                Nums(o, "bundle_discounts") ?? d.BundleDiscounts,
+                OptInt(o, "min_pack", d.MinPack));
+        }
+
+        private static IReadOnlyList<double>? Nums(JsonNode.Obj o, string key)
+        {
+            if (!o.TryGet(key, out var n) || n is not JsonNode.Arr arr || arr.Items.Count == 0)
+            {
+                return null;
+            }
+
+            var list = new List<double>();
+            foreach (var item in arr.Items)
+            {
+                list.Add(item is JsonNode.Num num ? num.Value : throw new FormatException($"'{key}' must hold numbers."));
+            }
+
+            return list;
         }
 
         /// <summary>stores.json alone: { "stores": [ { "id", "offers": [..] } ] } (the runner balance model reads the power packs).</summary>
