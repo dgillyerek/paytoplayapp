@@ -526,7 +526,7 @@ namespace Survival.Unity
             // Start the clip from its first frame now (not from the last LateUpdate time).
             _namedClipOrigin = Time.unscaledTime;
             _poseTime = Time.unscaledTime;
-            _battlePose = SirAldricBattlePoses.IsAttackPose(pose) ? pose : SirAldricBattlePoses.Rest;
+            _battlePose = SirAldricBattlePoses.IsAttackPose(pose) || pose == BattleDeath.PoseName ? pose : SirAldricBattlePoses.Rest;
             SampleAt(Time.unscaledTime);
             return true;
         }

@@ -11,12 +11,13 @@ public sealed class NightfangAttackTests
     public void Nightfang_attack_is_a_new_scene_take_after_the_existing_clips()
     {
         var poses = NightfangMotion.PoseNames;
-        Assert.Equal(3, poses.Length);
+        Assert.Equal(4, poses.Length);
+        Assert.Equal("dying", poses[3]);
         Assert.Equal("rest", poses[0]);
         Assert.Equal("trot", poses[1]);
         Assert.Equal("attack", poses[2]);
         Assert.Equal(NightfangMotion.PoseNames, NightfangMotion.Spec.PoseNames);
-        var clip = NightfangMotion.Spec.ExtraClips[NightfangMotion.Spec.ExtraClips.Length - 1];
+        var clip = NightfangMotion.Spec.ExtraClips.Single(c => c.PoseName == "attack");
         Assert.Equal("attack", clip.PoseName);
         Assert.Equal("NIGHTFANG_blenderig_attack.fbx", clip.FileName);
         Assert.Equal("Scene", clip.TakeName);

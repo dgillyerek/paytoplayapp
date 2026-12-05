@@ -13,7 +13,8 @@ namespace Survival.Unity
     /// holds a lineup at boot; otherwise every method here is a no-op and BattleLocked plays its standalone demo.
     /// The lineup's heroes and villains spawn on their own locked rigs with their three-attack rotations and hit
     /// reactions, lane by lane (lanes as wide as their widest body, 2x dragons get wide lanes). Each landed hit deals
-    /// damage (<see cref="BattleCombat"/>); a fighter at 0 HP shrinks away, and whoever it fought retargets the nearest
+    /// damage (<see cref="BattleCombat"/>); a fighter at 0 HP plays its death clip and lies where it fell (<see cref="BattleDeath"/>),
+    /// and whoever it fought retargets the nearest
     /// standing opponent. When one side is down (or at the timeout, or on Retreat) the winners rest, a VICTORY / DEFEAT
     /// banner shows, and the result goes back through <see cref="BattleHandoff.Complete"/>.
     /// </summary>
@@ -52,6 +53,10 @@ namespace Survival.Unity
             public CombatUnit? Unit { get; set; }
             public bool Down { get; set; }
             public float DownAge { get; set; }
+
+            /// <summary>The fighter is playing its own death clip (<see cref="BattleDeath"/>) and stays lying where it fell; false
+            /// for a fighter without one yet, which shrinks away instead.</summary>
+            public bool DeathClip { get; set; }
             public RectTransform? Bar { get; set; }
             public Image? BarFill { get; set; }
             public float ShownFraction { get; set; } = 1f;
@@ -213,7 +218,14 @@ namespace Survival.Unity
             f.DownAge = 0f;
             f.Phase = Phase.Hold;
             f.AttackClipOn = false;
-            f.Play(f.Data.RestPoseName);
+            // Its own death clip, played once and held on the lie (the killing blow's recoil runs into the fall); the
+            // old shrink only for a fighter that has none yet.
+            f.DeathClip = f.Play(BattleDeath.PoseName);
+            if (!f.DeathClip)
+            {
+                f.Play(f.Data.RestPoseName);
+            }
+
             foreach (var other in _fighters)
             {
                 if (other.Target == f && !other.Down)
@@ -405,9 +417,9 @@ namespace Survival.Unity
                     _enemyPanel?.Set(f.Unit.Uid, f.Unit.Hp, f.Unit.MaxHp);
                 }
 
-                if (f.Down)
+                if (f.Down && !f.DeathClip)
                 {
-                    // Defeat: a short beat, then the body shrinks away into the ground (no death clip in the locked set).
+                    // Defeat without a death clip: a short beat, then the body shrinks away into the ground.
                     var u = Mathf.Clamp01((f.DownAge - DefeatHoldSeconds) / DefeatShrinkSeconds);
                     var k = 1f - (u * u);
                     f.Host.localScale = Vector3.one * (f.Scale * Mathf.Max(0.001f, k));

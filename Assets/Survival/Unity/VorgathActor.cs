@@ -18,6 +18,7 @@ namespace Survival.Unity
         private AnimationClip? _walk;
         private AnimationClip? _slam;
         private AnimationClip? _spit;
+        private AnimationClip? _dying;
         private string _pose = VorgathMotion.RestPoseName;
         private float _time;
         private bool _loop = true;
@@ -58,6 +59,8 @@ namespace Survival.Unity
             _walk = LoadClip(AssetRoot + VorgathMotion.WalkRel);
             _slam = LoadClip(AssetRoot + VorgathMotion.SlamRel);
             _spit = LoadClip(AssetRoot + VorgathMotion.SpitRel);
+            // Optional: without it the battle falls back to its shrink.
+            _dying = LoadClip(AssetRoot + VorgathMotion.DyingRel);
             _bounds = Measure(_model);
             AttachMouth();
             Sample(CurrentClip(), 0f);
@@ -103,7 +106,8 @@ namespace Survival.Unity
                 return;
             }
 
-            var rate = _loop ? 1f : Mathf.Max(0.05f, AttackSpeed);
+            // The death plays at its own rate (AttackSpeed is the runner's take pacing).
+            var rate = _loop || _pose == Survival.Domain.Roster.BattleDeath.PoseName ? 1f : Mathf.Max(0.05f, AttackSpeed);
             _time += Time.deltaTime * rate;
             var length = Mathf.Max(0.05f, clip.length);
             var sample = _loop ? Mathf.Repeat(_time, length) : Mathf.Min(_time, length);
@@ -145,6 +149,11 @@ namespace Survival.Unity
             if (poseName == VorgathMotion.SpitPoseName)
             {
                 return _spit;
+            }
+
+            if (poseName == Survival.Domain.Roster.BattleDeath.PoseName)
+            {
+                return _dying;
             }
 
             if (poseName == VorgathMotion.RestPoseName || poseName == VorgathMotion.IdlePoseName)

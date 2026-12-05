@@ -32,6 +32,9 @@ namespace Survival.Unity
         private bool _humanoid;
         private bool _ready;
         private bool _loop;
+
+        /// <summary>The battle death (<see cref="BattleDeath"/>): the clip runs once and holds its last frame instead of looping.</summary>
+        private bool _hold;
         private readonly BlenderRigAttackSpec? _attackSpec;
 
         /// <summary>Rest shows attack frame 0 (the keyed rest carry, closed bow hand) instead of the FBX bind pose, which has
@@ -381,7 +384,13 @@ namespace Survival.Unity
 
             var walking = string.Equals(_pose, _spec.ClipPoseName, System.StringComparison.Ordinal);
             _time += Time.unscaledDeltaTime * _loopSpeed * (walking ? WalkRate : 1f);
-            if (_length > 0.05f)
+            if (_hold)
+            {
+                // Just short of the end: the import marks extra clips as looping, and a looping clip sampled at its
+                // full length can wrap back to frame 0 (the body would stand up again).
+                _time = Mathf.Min(_time, Mathf.Max(0f, _length - 0.001f));
+            }
+            else if (_length > 0.05f)
             {
                 _time %= _length;
             }
@@ -1250,6 +1259,7 @@ namespace Survival.Unity
             _time = 0f;
             _loopSpeed = 1f;
             _loop = true;
+            _hold = string.Equals(poseName, BattleDeath.PoseName, System.StringComparison.Ordinal);
             _pose = poseName;
             _graph.Evaluate(0f);
             return true;

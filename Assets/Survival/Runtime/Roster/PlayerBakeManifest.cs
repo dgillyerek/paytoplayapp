@@ -73,7 +73,8 @@ namespace Survival.Domain.Roster
 
         /// <summary>
         /// The lite-avatar clips the shipping game plays for Sir Aldric (<see cref="SirAldricBattlePoses.ClipFor"/>): rest
-        /// "Sword And Shield idle" (also the lite body FBX), attack "Sword And Shield attack (4)", and the two battle extras.
+        /// "Sword And Shield idle" (also the lite body FBX), attack "Sword And Shield attack (4)", the two battle extras, and the
+        /// battle death "Sword And Shield death" (<see cref="BattleDeath"/>).
         /// The other 15 clips of the Lite Sword And Shield Pack are editor review only; each FBX carries a full copy of the
         /// body mesh (about 10 MB in a bundle), so they stay out of the APK and OTA bundles.
         /// </summary>
@@ -84,7 +85,7 @@ namespace Survival.Domain.Roster
         private static IReadOnlyList<SirAldric3DMotion.LiteSwordShieldClip> BuildSirAldricShipped()
         {
             var list = new List<SirAldric3DMotion.LiteSwordShieldClip>();
-            foreach (var pose in new[] { SirAldricBattlePoses.Rest, SirAldricBattlePoses.Attack, SirAldricBattlePoses.Attack2, SirAldricBattlePoses.Attack3 })
+            foreach (var pose in new[] { SirAldricBattlePoses.Rest, SirAldricBattlePoses.Attack, SirAldricBattlePoses.Attack2, SirAldricBattlePoses.Attack3, BattleDeath.PoseName })
             {
                 if (!SirAldric3DMotion.TryLiteSwordShield(SirAldricBattlePoses.ClipFor(pose), out var clip))
                 {
@@ -260,6 +261,7 @@ namespace Survival.Domain.Roster
                         d + "/" + EmberfangMotion.FlapFileName,
                         d + "/" + EmberfangMotion.WalkFileName,
                         d + "/" + EmberfangMotion.AttackFileName,
+                        d + "/" + EmberfangMotion.DyingFileName,
                         d + "/emberfang_basecolor.png",
                         d + "/emberfang_normal.png",
                         d + "/emberfang_metallic.png",
@@ -279,6 +281,7 @@ namespace Survival.Domain.Roster
                         IronhowlMotion.AttackThemePackRel,
                         d + "/" + IronhowlMotion.Attack2FileName,
                         d + "/" + IronhowlMotion.Attack3FileName,
+                        IronhowlMotion.DyingThemePackRel,
                         d + "/" + IronhowlMotion.BaseColorFileName,
                         d + "/" + IronhowlMotion.NormalFileName,
                         d + "/" + IronhowlMotion.MetallicFileName,

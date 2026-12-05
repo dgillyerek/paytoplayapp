@@ -54,6 +54,9 @@ namespace Survival.Unity
                 impacts.Add(a.Impact);
             }
 
+            // The battle death (BattleDeath), last and optional: {PREFIX}_dying.fbx, played once and held on the lie.
+            clips.Add(BattleDeath.PoseName);
+
             var def = new NewCharsPreview.Def(
                 spec.Folder,
                 spec.Prefix,
@@ -73,7 +76,7 @@ namespace Survival.Unity
             var missing = new List<string>();
             for (var i = 0; i < _unit.Clips.Count; i++)
             {
-                if (_unit.Clips[i] == null)
+                if (_unit.Clips[i] == null && clips[i] != BattleDeath.PoseName)
                 {
                     missing.Add(clips[i]);
                 }
@@ -99,6 +102,12 @@ namespace Survival.Unity
             }
 
             var index = IndexOf(poseName);
+            if (index >= 0 && _unit.Clips[index] == null)
+            {
+                // No death clip for this character yet: the battle falls back to its shrink.
+                return false;
+            }
+
             if (index < 0)
             {
                 Debug.LogWarning(_spec.Name + " unknown pose. " + poseName);
@@ -153,7 +162,8 @@ namespace Survival.Unity
 
             var dt = Time.deltaTime;
             var walkLoop = _loop && string.Equals(_pose, NewCharMotion.WalkPoseName, System.StringComparison.Ordinal);
-            u.Time += dt * (_loop ? (walkLoop ? Mathf.Max(0.05f, WalkRate) : 1f) : Mathf.Max(0.05f, AttackSpeed));
+            var dying = IsDying;
+            u.Time += dt * (_loop ? (walkLoop ? Mathf.Max(0.05f, WalkRate) : 1f) : dying ? 1f : Mathf.Max(0.05f, AttackSpeed));
             var clip = u.Clips[u.Clip];
             var length = clip != null ? Mathf.Max(0.05f, clip.length) : 1f;
             Sample(_loop ? Mathf.Repeat(u.Time, length) : Mathf.Min(u.Time, length));
@@ -196,9 +206,16 @@ namespace Survival.Unity
                 NewCharsPreview.ApplyStaffGrip(u);
             }
 
-            NewCharsPreview.HoldHips(u);
+            // A death fall keeps its hips travel (the knee drop and the lie move the body), as in the preview.
+            if (!IsDying)
+            {
+                NewCharsPreview.HoldHips(u);
+            }
+
             NewCharsPreview.HoldGrips(u);
         }
+
+        private bool IsDying => string.Equals(_pose, BattleDeath.PoseName, System.StringComparison.Ordinal);
 
         /// <summary>Visible renderers in this host's frame (the battle and runner measure with the host at the origin).</summary>
         private Bounds MeasureLocal()

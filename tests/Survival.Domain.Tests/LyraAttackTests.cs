@@ -11,7 +11,8 @@ public sealed class LyraAttackTests
     public void Lyra_attack_is_a_new_scene_take_after_the_existing_clips()
     {
         var poses = LyraMotion.PoseNames;
-        Assert.Equal(5, poses.Length);
+        Assert.Equal(6, poses.Length);
+        Assert.Equal("dying", poses[5]);
         Assert.Equal("rest", poses[0]);
         Assert.Equal("walk", poses[1]);
         Assert.Equal("attack", poses[2]);

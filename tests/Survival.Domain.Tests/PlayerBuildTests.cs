@@ -93,7 +93,8 @@ public sealed class PlayerBuildTests
         var aldric = PlayerBakeManifest.For(FighterNames.SirAldric)!;
         var played = new[]
         {
-            SirAldricBattlePoses.RestClip, SirAldricBattlePoses.AttackClip, SirAldricBattlePoses.Attack2Clip, SirAldricBattlePoses.Attack3Clip
+            SirAldricBattlePoses.RestClip, SirAldricBattlePoses.AttackClip, SirAldricBattlePoses.Attack2Clip, SirAldricBattlePoses.Attack3Clip,
+            SirAldricBattlePoses.DeathClip
         };
         Assert.Equal(played, PlayerBakeManifest.SirAldricShippedLiteClips.Select(c => c.ExactName).ToArray());
         foreach (var clip in PlayerBakeManifest.SirAldricShippedLiteClips)
@@ -103,7 +104,7 @@ public sealed class PlayerBuildTests
         }
 
         var lite = aldric.Assets.Where(a => a.Contains("/lite_sword_shield/", StringComparison.Ordinal)).ToList();
-        Assert.Equal(4, lite.Count);
+        Assert.Equal(5, lite.Count);
         foreach (var unused in SirAldric3DMotion.LiteSwordShieldClips.Where(c => !played.Contains(c.ExactName)))
         {
             Assert.DoesNotContain(unused.ThemePackRel, aldric.Assets);

@@ -141,6 +141,11 @@ namespace Survival.Unity
                 return PlayClipOrTpose(IronhowlMotion.Attack6ThemePackRel, IronhowlMotion.Attack6PoseName, allowBareTpose: false);
             }
 
+            if (string.Equals(poseName, BattleDeath.PoseName, System.StringComparison.Ordinal))
+            {
+                return PlayClipOrTpose(IronhowlMotion.DyingThemePackRel, BattleDeath.PoseName, allowBareTpose: false);
+            }
+
             Debug.LogWarning("Ironhowl unknown pose. " + poseName);
             return false;
         }
@@ -265,7 +270,12 @@ namespace Survival.Unity
 
             var dt = Time.unscaledDeltaTime;
             _time += dt;
-            if (_length > 0.05f)
+            if (string.Equals(_pose, BattleDeath.PoseName, System.StringComparison.Ordinal))
+            {
+                // The death plays once and holds the lie.
+                _time = Mathf.Min(_time, Mathf.Max(0f, _length - 0.001f));
+            }
+            else if (_length > 0.05f)
             {
                 _time %= _length;
             }
