@@ -11,12 +11,13 @@ public sealed class EmberfangAttackTests
     public void Emberfang_attack_is_a_new_scene_take_after_the_existing_clips()
     {
         var poses = EmberfangMotion.PoseNames;
-        Assert.Equal(4, poses.Length);
+        Assert.Equal(5, poses.Length);
+        Assert.Equal("dying", poses[4]);
         Assert.Equal("rest", poses[0]);
         Assert.Equal("wing flap", poses[1]);
         Assert.Equal("walk", poses[2]);
         Assert.Equal("attack", poses[3]);
-        var clip = EmberfangMotion.ExtraClips[EmberfangMotion.ExtraClips.Length - 1];
+        var clip = EmberfangMotion.ExtraClips.Single(c => c.PoseName == "attack");
         Assert.Equal("attack", clip.PoseName);
         Assert.Equal("EMBERFANG_blenderig_attack.fbx", clip.FileName);
         Assert.Equal("Scene", clip.TakeName);

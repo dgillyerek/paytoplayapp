@@ -146,6 +146,11 @@ namespace Survival.Unity
                     TickReactionPose(f);
                     f.Ground?.Plant(f.Slot.position.y);
                 }
+                else if (f.Built && f.DeathClip)
+                {
+                    // A death fall keeps its lowest point (back, side, a sprawled arm) on the ground all the way down.
+                    f.Ground?.Plant(f.Slot.position.y);
+                }
             }
 
             LateConfigured();

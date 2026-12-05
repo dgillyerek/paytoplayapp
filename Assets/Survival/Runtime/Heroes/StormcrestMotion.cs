@@ -20,6 +20,15 @@ namespace Survival.Domain.Heroes
         public const string WalkThemePackRel = ThemePackDir + "/" + WalkFileName;
         public const string WingFlapThemePackRel = ThemePackDir + "/" + WingFlapFileName;
         public const string AttackPoseName = BlenderRigAttackSpec.PoseName;
+
+        /// <summary>
+        /// Battle death (<see cref="BattleDeath"/>, keyed by hand on this rig 2026-12-04): one faltering wingbeat (f0-17), the legs fold and it pitches forward onto its chest (f32) and skids down flat, wings falling open low over the ground, neck limp and turned aside (f66).
+        /// A 30 fps Scene take. Plays once and holds the lie.
+        /// </summary>
+        public const string DyingFileName = "STORMCREST_blenderig_dying.fbx";
+        public const string DyingTakeName = "Scene";
+        public const float DyingFrameRate = 30f;
+        public const int DyingLastFrame = 66;
         public const string AttackFileName = StormcrestAttack.FileName;
         public const string RejectedMixamoFileName = "STORMCREST_rig.fbx";
 
@@ -43,7 +52,7 @@ namespace Survival.Domain.Heroes
 
         public const string BoneRoot = "root";
 
-        public static readonly string[] PoseNames = { RestPoseName, WingFlapPoseName, WalkPoseName, AttackPoseName };
+        public static readonly string[] PoseNames = { RestPoseName, WingFlapPoseName, WalkPoseName, AttackPoseName, BattleDeath.PoseName };
 
         public static readonly string[] BoneNames =
         {
@@ -128,7 +137,14 @@ namespace Survival.Domain.Heroes
                     BlenderRigAttackSpec.TakeName,
                     BlenderRigAttackSpec.ClipSeconds,
                     BlenderRigAttackSpec.FrameRate,
-                    BlenderRigAttackSpec.LastFrame)
+                    BlenderRigAttackSpec.LastFrame),
+                new BlenderRigClip(
+                    BattleDeath.PoseName,
+                    DyingFileName,
+                    DyingTakeName,
+                    DyingLastFrame / DyingFrameRate,
+                    DyingFrameRate,
+                    DyingLastFrame)
             });
     }
 }

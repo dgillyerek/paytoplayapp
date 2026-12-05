@@ -166,7 +166,7 @@ namespace Survival.Unity
                 return false;
             }
 
-            _battlePose = pose == BlightrootBattlePoses.Walk || BlightrootBattlePoses.IsAttack(pose) ? pose : BlightrootBattlePoses.Rest;
+            _battlePose = pose == BlightrootBattlePoses.Walk || BlightrootBattlePoses.IsAttack(pose) || pose == BattleDeath.PoseName ? pose : BlightrootBattlePoses.Rest;
             return true;
         }
 

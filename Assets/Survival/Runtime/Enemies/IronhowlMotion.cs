@@ -166,6 +166,16 @@ namespace Survival.Domain.Enemies
         public const int Attack6LastFrame = 46;
         public const int Attack6ContactFrame = 20;
 
+        /// <summary>
+        /// Battle death (<see cref="Roster.BattleDeath"/>, keyed by hand 2026-12-04 the same way as attacks 4-6): a last howl
+        /// to the sky with his arms flung wide (frame 13), his legs go and he drops onto both knees (frame 27), sways there
+        /// a beat and topples over onto his right side, knees still bent (frame 54), and settles (frame 76).
+        /// Plays once and holds the lie.
+        /// </summary>
+        public const string DyingFileName = "IRONHOWL_rig_dying.fbx";
+        public const string DyingThemePackRel = ThemePackDir + "/" + DyingFileName;
+        public const int DyingLastFrame = 76;
+
         public static readonly string[] AttackPoseNames =
         {
             AttackPoseName, Attack2PoseName, Attack3PoseName, Attack4PoseName, Attack5PoseName, Attack6PoseName

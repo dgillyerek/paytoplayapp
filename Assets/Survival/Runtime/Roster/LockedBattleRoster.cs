@@ -145,6 +145,17 @@ namespace Survival.Domain.Roster
         public float AttackCycleSeconds => AttackSeconds + BlenderRigAttackSpec.RestGapSeconds;
     }
 
+    /// <summary>
+    /// The battle's defeat (2026-12-04: "a full on realistic death, custom for each character" instead of shrinking into
+    /// the ground). Every actor answers <see cref="PoseName"/> with its own death clip, played once and held on its last
+    /// frame (the body stays lying where it fell). An actor without one yet returns false and the battle falls back to
+    /// the old shrink.
+    /// </summary>
+    public static class BattleDeath
+    {
+        public const string PoseName = "dying";
+    }
+
     /// <summary>Sir Aldric's battle poses on SirAldricMeshyAnimateActor.</summary>
     public static class SirAldricBattlePoses
     {
@@ -189,10 +200,16 @@ namespace Survival.Domain.Roster
                     return Attack2Clip;
                 case Attack3:
                     return Attack3Clip;
+                case BattleDeath.PoseName:
+                    return DeathClip;
                 default:
                     return RestClip;
             }
         }
+
+        /// <summary>Death (<see cref="BattleDeath"/>): the Lite pack's own "Sword And Shield death", a hit to the chest, a
+        /// stagger back and a fall onto his back, shield arm out. Plays once and holds the lie.</summary>
+        public const string DeathClip = "Sword And Shield death";
 
         public static bool IsAttackPose(string pose)
         {
@@ -284,10 +301,16 @@ namespace Survival.Domain.Roster
                     return Attack2Clip;
                 case Attack3:
                     return Attack3Clip;
+                case BattleDeath.PoseName:
+                    return DeathClip;
                 default:
                     return RestClip;
             }
         }
+
+        /// <summary>Death (<see cref="BattleDeath"/>): the creature pack's own "mutant dying", a reel, knees buckling and a
+        /// sprawl forward (<see cref="Enemies.BlightrootMotion.DyingSprawlMeters"/>). Plays once and holds the lie.</summary>
+        public const string DeathClip = "mutant dying";
     }
 
     /// <summary>

@@ -15,6 +15,9 @@ namespace Survival.Domain.Enemies
         public const string WalkFileName = "VORGATH_walk.fbx";
         public const string SlamFileName = "VORGATH_attack_slam.fbx";
         public const string SpitFileName = "VORGATH_attack_spit.fbx";
+
+        /// <summary>Death (<see cref="Roster.BattleDeath"/>): Design's own dying clip, played once and held on the lie.</summary>
+        public const string DyingFileName = "VORGATH_dying.fbx";
         public const string AtlasFileName = "VORGATH_atlas_2048.png";
         public const string MouthSocketRefFileName = "VORGATH_mouth_socket_REF.fbx";
 
@@ -23,6 +26,7 @@ namespace Survival.Domain.Enemies
         public const string WalkRel = ThemePackDir + "/" + WalkFileName;
         public const string SlamRel = ThemePackDir + "/" + SlamFileName;
         public const string SpitRel = ThemePackDir + "/" + SpitFileName;
+        public const string DyingRel = ThemePackDir + "/" + DyingFileName;
         public const string AtlasRel = ThemePackDir + "/" + AtlasFileName;
         public const string MouthSocketRefRel = ThemePackDir + "/" + MouthSocketRefFileName;
 
