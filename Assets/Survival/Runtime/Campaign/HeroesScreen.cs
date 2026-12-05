@@ -39,6 +39,16 @@ namespace Survival.Domain.Campaign
         }
 
         /// <summary>
+        /// Banner text for the screen: the tab title on the list page, or a breadcrumb ("HEROES › Sir Aldric") when
+        /// drilled into a single hero or foe so it is clear the player is one level deep.
+        /// </summary>
+        public static string BannerText(string tabTitle, string? detailName) =>
+            string.IsNullOrEmpty(detailName) ? tabTitle : tabTitle + "  \u203A  " + detailName;
+
+        /// <summary>Top-left back button label on the detail page (e.g. "‹ Heroes" or "‹ Foes").</summary>
+        public static string BackToListLabel(string tabLabel) => "\u2039 " + tabLabel;
+
+        /// <summary>
         /// The star row is redrawn only when the shown count changes (Derek 2026-11-03: unearned stars flashed while
         /// the screen's 0.25 s refresh kept touching them). <paramref name="shown"/> is -1 before the first draw.
         /// </summary>

@@ -664,6 +664,12 @@ namespace Survival.Unity
 
         public void CloseScreen()
         {
+            if (_heroesTransition != null)
+            {
+                StopCoroutine(_heroesTransition);
+                _heroesTransition = null;
+            }
+
             _refresh = null;
             _setup = null;
             if (_screen != null)
@@ -711,9 +717,14 @@ namespace Survival.Unity
         private readonly Dictionary<string, GameObject> _heroesGlows = new Dictionary<string, GameObject>(StringComparer.Ordinal);
         private readonly List<Action> _heroesBodyRefreshers = new List<Action>();
         private Action? _heroesDetailRefresh;
-        // List page (tabs + scrolling roster) and detail page (full-height pane + Back) share the screen; only one shows.
+        // List page (tabs + scrolling roster) and detail page (full-height pane + top-left back bar) share the screen;
+        // only one shows, the banner becomes a breadcrumb ("HEROES › Name"), and the bottom-right swaps Close ↔ Back.
         private RectTransform? _heroesList;
+        private RectTransform? _heroesDetailNav;
+        private Text? _heroesDetailBackText;
+        private GameObject? _heroesClose;
         private GameObject? _heroesBack;
+        private Coroutine? _heroesTransition;
         private bool _heroesDetailOpen;
 
         /// <summary>Opens the Heroes screen on the roster list (or refreshes it in place when already open).</summary>
@@ -773,23 +784,41 @@ namespace Survival.Unity
             _refresh?.Invoke();
         }
 
-        /// <summary>Tap on a roster card: move the glow, fill the detail pane and switch to the detail page.</summary>
+        /// <summary>Tap on a roster card: move the glow, fill the detail pane and slide into the detail page.</summary>
         private void SelectHero(string id)
         {
             _selected = id;
             _heroesDetailOpen = true;
             ShowHeroDetail();
-            ApplyHeroesPage();
+            ApplyHeroesPage(animate: true);
             _refresh?.Invoke();
         }
 
-        /// <summary>Shows either the list page or the detail page. The list is only hidden, so Back keeps its scroll.</summary>
-        private void ApplyHeroesPage()
+        /// <summary>Return from the hero/foe detail page to the roster list with a slide-back transition.</summary>
+        private void ReturnToHeroesList()
         {
-            var detail = _heroesDetailOpen && Campaign?.Catalog.Hero(_selected) != null;
+            if (!_heroesDetailOpen)
+            {
+                return;
+            }
+
+            _heroesDetailOpen = false;
+            ApplyHeroesPage(animate: true);
+        }
+
+        /// <summary>Shows either the list page or the detail page. The list is only hidden, so Back keeps its scroll.</summary>
+        private void ApplyHeroesPage(bool animate = false)
+        {
+            var def = Campaign?.Catalog.Hero(_selected);
+            var detail = _heroesDetailOpen && def != null;
             if (_heroesList != null)
             {
                 _heroesList.gameObject.SetActive(!detail);
+            }
+
+            if (_heroesClose != null)
+            {
+                _heroesClose.SetActive(!detail);
             }
 
             if (_heroesBack != null)
@@ -801,12 +830,115 @@ namespace Survival.Unity
             {
                 _heroesDetail.gameObject.SetActive(detail);
             }
+
+            if (_heroesDetailNav != null)
+            {
+                _heroesDetailNav.gameObject.SetActive(detail);
+            }
+
+            if (_heroesTitle != null)
+            {
+                var tabTitle = S(HeroesScreen.TitleKey(_foesTab), HeroesScreen.TitleFallback(_foesTab));
+                _heroesTitle.text = HeroesScreen.BannerText(tabTitle, detail ? HeroName(def!.Id) : null);
+            }
+
+            if (_heroesDetailBackText != null)
+            {
+                var tabLabel = _foesTab ? S("campaign.tab.foes", "Foes") : S("campaign.tab.heroes", "Heroes");
+                _heroesDetailBackText.text = HeroesScreen.BackToListLabel(tabLabel);
+            }
+
+            if (_heroesTransition != null)
+            {
+                StopCoroutine(_heroesTransition);
+                _heroesTransition = null;
+            }
+
+            ResetPageOffset(_heroesList);
+            ResetPageOffset(_heroesDetail);
+            ResetPageOffset(_heroesDetailNav);
+
+            if (animate && isActiveAndEnabled)
+            {
+                _heroesTransition = StartCoroutine(SlideHeroesPage(detail));
+            }
+        }
+
+        private static void ResetPageOffset(RectTransform? rt)
+        {
+            if (rt == null)
+            {
+                return;
+            }
+
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            var group = rt.GetComponent<CanvasGroup>();
+            if (group != null)
+            {
+                group.alpha = 1f;
+            }
+        }
+
+        private IEnumerator SlideHeroesPage(bool enteringDetail)
+        {
+            const int frames = 10;
+            var primary = enteringDetail ? _heroesDetail : _heroesList;
+            var secondary = enteringDetail ? _heroesDetailNav : null;
+            var startX = enteringDetail ? 110f : -80f;
+            var startAlpha = enteringDetail ? 0.15f : 0.35f;
+            var primaryGroup = primary != null ? primary.GetComponent<CanvasGroup>() : null;
+            var secondaryGroup = secondary != null ? secondary.GetComponent<CanvasGroup>() : null;
+
+            for (var i = 0; i <= frames; i++)
+            {
+                if (primary == null)
+                {
+                    break;
+                }
+
+                var u = i / (float)frames;
+                var ease = 1f - ((1f - u) * (1f - u) * (1f - u));
+                var dx = Mathf.Lerp(startX, 0f, ease);
+                var alpha = Mathf.Lerp(startAlpha, 1f, ease);
+
+                primary.offsetMin = new Vector2(dx, 0f);
+                primary.offsetMax = new Vector2(dx, 0f);
+                if (primaryGroup != null)
+                {
+                    primaryGroup.alpha = alpha;
+                }
+
+                if (secondary != null)
+                {
+                    secondary.offsetMin = new Vector2(dx * 0.5f, 0f);
+                    secondary.offsetMax = new Vector2(dx * 0.5f, 0f);
+                    if (secondaryGroup != null)
+                    {
+                        secondaryGroup.alpha = alpha;
+                    }
+                }
+
+                if (i < frames)
+                {
+                    yield return null;
+                }
+            }
+
+            ResetPageOffset(primary);
+            ResetPageOffset(secondary);
+            _heroesTransition = null;
         }
 
         private void BuildHeroesShell()
         {
             var panel = OpenScreen(HeroesScreenName, S(HeroesScreen.TitleKey(_foesTab), HeroesScreen.TitleFallback(_foesTab)));
             _heroesTitle = panel.Find("Header")?.GetComponentInChildren<Text>(true);
+            if (_heroesTitle != null)
+            {
+                HookSkin.Fit(_heroesTitle, 18, 40);
+                HookSkin.PadLabel(_heroesTitle.rectTransform, 0.08f, 0.08f);
+            }
             var roster = Campaign!.Roster;
 
             // What you have, right where you spend it: gold + food (Level Up), gems / speed-ups (Rush), tomes.
@@ -819,7 +951,18 @@ namespace Survival.Unity
             SurvivalVisuals.Stretch(body);
             _heroesBody = body;
 
+            // Drill-in navigation bar: replaces the Heroes/Foes tabs when viewing a single hero or foe.
+            var detailNav = new GameObject("HeroesDetailNav", typeof(RectTransform), typeof(CanvasGroup)).GetComponent<RectTransform>();
+            detailNav.SetParent(panel, false);
+            SurvivalVisuals.Stretch(detailNav);
+            var navBack = SheetButton(detailNav, "DetailBack", HookArtKeys.ButtonBlue, SurvivalVisuals.PanelSoft, 0.035f, 0.845f, 0.34f, 0.887f, 22, out var navBackBtn);
+            FitButtonLabel(navBack, 22);
+            Wire(navBackBtn, ReturnToHeroesList);
+            _heroesDetailNav = detailNav;
+            _heroesDetailBackText = navBack;
+
             var detail = SurvivalVisuals.Image(panel, "Detail", new Color(0f, 0f, 0f, 0.28f));
+            detail.gameObject.AddComponent<CanvasGroup>();
             HookSkin.TrySkin(detail, HookArtKeys.Plate, 0.45f);
             HookSkin.Box(detail.rectTransform, 0.025f, 0.095f, 0.975f, 0.835f);
             Ornaments.Grain(detail.transform, new Color(1f, 1f, 1f, 0.8f));
@@ -863,6 +1006,13 @@ namespace Survival.Unity
             close.text = S("hook.close", "Close");
             FitButtonLabel(close, 22);
             Wire(closeBtn, CloseScreen);
+            _heroesClose = closeBtn.gameObject;
+
+            var backText = SheetButton(panel, "Back", HookArtKeys.ButtonBlue, SurvivalVisuals.PanelSoft, closeX0, 0.025f, closeX0 + width, 0.082f, 22, out var backBtn);
+            backText.text = "‹ " + S("campaign.back", "Back");
+            FitButtonLabel(backText, 22);
+            Wire(backBtn, ReturnToHeroesList);
+            _heroesBack = backBtn.gameObject;
 
             _refresh = () =>
             {
@@ -899,18 +1049,8 @@ namespace Survival.Unity
                 _heroesTitle.text = S(HeroesScreen.TitleKey(_foesTab), HeroesScreen.TitleFallback(_foesTab));
             }
 
-            // Detail page: Back sits where the tabs are and returns to the list (hidden, not rebuilt, so it keeps its scroll).
-            var backText = SheetButton(body, "Back", HookArtKeys.ButtonBlue, SurvivalVisuals.PanelSoft, 0.04f, 0.845f, 0.27f, 0.887f, 24, out var backBtn);
-            backText.text = "‹ " + S("campaign.back", "Back");
-            Wire(backBtn, () =>
-            {
-                _heroesDetailOpen = false;
-                ApplyHeroesPage();
-            });
-            _heroesBack = backBtn.gameObject;
-
             // List page: tabs + the scrolling roster; tapping a card opens its detail page.
-            var list = new GameObject("HeroesList", typeof(RectTransform)).GetComponent<RectTransform>();
+            var list = new GameObject("HeroesList", typeof(RectTransform), typeof(CanvasGroup)).GetComponent<RectTransform>();
             list.SetParent(body, false);
             SurvivalVisuals.Stretch(list);
             _heroesList = list;

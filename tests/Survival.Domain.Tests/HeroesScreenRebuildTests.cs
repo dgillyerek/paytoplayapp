@@ -27,5 +27,26 @@ namespace Survival.Domain.Tests
 
         [Fact]
         public void StarRowRedrawsOnStarUp() => Assert.True(HeroesScreen.StarsNeedRedraw(2, 3));
+
+        [Fact]
+        public void BannerTextUsesTabTitleOnListPage()
+        {
+            Assert.Equal("HEROES", HeroesScreen.BannerText("HEROES", null));
+            Assert.Equal("FOES", HeroesScreen.BannerText("FOES", ""));
+        }
+
+        [Fact]
+        public void BannerTextShowsBreadcrumbOnDetailPage()
+        {
+            Assert.Equal("HEROES  \u203A  Sir Aldric", HeroesScreen.BannerText("HEROES", "Sir Aldric"));
+            Assert.Equal("FOES  \u203A  Malakor", HeroesScreen.BannerText("FOES", "Malakor"));
+        }
+
+        [Fact]
+        public void BackToListLabelIncludesChevronAndTabName()
+        {
+            Assert.Equal("\u2039 Heroes", HeroesScreen.BackToListLabel("Heroes"));
+            Assert.Equal("\u2039 Foes", HeroesScreen.BackToListLabel("Foes"));
+        }
     }
 }
