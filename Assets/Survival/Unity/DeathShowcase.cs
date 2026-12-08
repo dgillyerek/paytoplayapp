@@ -19,6 +19,7 @@ namespace Survival.Unity
     /// hold on the lie. R (or the "Replay all" button) replays them all. Tab (or the view button) switches to the old
     /// one-at-a-time cycle and back.
     /// </summary>
+    [DefaultExecutionOrder(5000)]
     public sealed class DeathShowcase : MonoBehaviour
     {
         private const float RestSeconds = 1.0f;
@@ -28,6 +29,8 @@ namespace Survival.Unity
         private const float GridMargin = 1.06f;
         private const float GridGapMetres = 0.7f;
         private const float LabelGapMetres = 0.9f;
+        /// <summary>Spacing as a multiple of the largest fighter footprint (standing height or lying length).</summary>
+        private const float SpacingFactor = 1.5f;
 
         private readonly List<LockedBattleFighter> _cast = new List<LockedBattleFighter>();
         private int _index;
@@ -52,6 +55,11 @@ namespace Survival.Unity
         private GUIStyle? _nameStyle;
         private bool _gridBoundsSeeded;
         private Bounds _gridBounds;
+        private float _cellSpan = 2f;
+        private float _cellHalf = 2f;
+        private float _cellTall = 2f;
+        private float _gridLogClock;
+        private int _gridLogStage;
 
         private void Start()
         {
@@ -180,10 +188,12 @@ namespace Survival.Unity
                     if (cell.Slot != null)
                     {
                         cell.Ground?.Plant(cell.Slot.position.y);
+                        KeepInCell(cell);
                     }
                 }
 
                 PlaceGridCamera();
+                LogGridState();
                 return;
             }
 
@@ -205,6 +215,8 @@ namespace Survival.Unity
 
             public LockedBattleFighter Data { get; }
             public Transform? Slot;
+            public Transform? Host;
+            public float Extent;
             public LockedBattleGrounding? Ground;
             public System.Func<string, bool> Play = _ => false;
             public bool Built;
@@ -212,6 +224,96 @@ namespace Survival.Unity
 
             /// <summary>Standing size in metres after the design-height scaling: x across, z deep, y tall.</summary>
             public Vector3 Size;
+        }
+
+        /// <summary>
+        /// The body skins' horizontal centre must stay within the cell's half-width of the slot. If a clip or an actor drags the
+        /// body away (root motion in absolute space, a root reset), the host is moved back by the excess, so one fighter can
+        /// never end up on another's cell or on the origin. A fall that travels less than the cell is left alone.
+        /// </summary>
+        private void KeepInCell(Cell cell)
+        {
+            if (cell.Slot == null || cell.Host == null || !cell.Built)
+            {
+                return;
+            }
+
+            if (!TryBodyBounds(cell, out var b))
+            {
+                return;
+            }
+
+            var slot = cell.Slot.position;
+            var dx = b.center.x - slot.x;
+            var dz = b.center.z - slot.z;
+            var limit = Mathf.Max(0.2f, _cellHalf - 0.35f);
+            var dist = Mathf.Sqrt((dx * dx) + (dz * dz));
+            cell.Extent = Mathf.Max(cell.Extent, Mathf.Max(b.size.x, b.size.z));
+            if (dist <= limit || dist < 1e-4f)
+            {
+                return;
+            }
+
+            var pull = (dist - limit) / dist;
+            cell.Host.position -= new Vector3(dx * pull, 0f, dz * pull);
+        }
+
+        private static bool TryBodyBounds(Cell cell, out Bounds bounds)
+        {
+            bounds = new Bounds(Vector3.zero, Vector3.zero);
+            if (cell.Host == null)
+            {
+                return false;
+            }
+
+            var seeded = false;
+            foreach (var r in cell.Host.GetComponentsInChildren<SkinnedMeshRenderer>(false))
+            {
+                if (!r.enabled || r.sharedMesh == null)
+                {
+                    continue;
+                }
+
+                if (!seeded)
+                {
+                    bounds = r.bounds;
+                    seeded = true;
+                }
+                else
+                {
+                    bounds.Encapsulate(r.bounds);
+                }
+            }
+
+            return seeded;
+        }
+
+        /// <summary>Editor.log trail: where every slot and body is 0.5 s, 3 s and 7 s into a replay, so the layout can be checked from the log.</summary>
+        private void LogGridState()
+        {
+            _gridLogClock += Time.deltaTime;
+            var due = _gridLogStage == 0 ? 0.5f : _gridLogStage == 1 ? 3f : _gridLogStage == 2 ? 7f : float.MaxValue;
+            if (_gridLogClock < due)
+            {
+                return;
+            }
+
+            _gridLogStage++;
+            var sb = new System.Text.StringBuilder("Death showcase at " + _gridLogClock.ToString("0.0") + " s (cell half-width " + _cellHalf.ToString("0.00") + " m):");
+            foreach (var cell in _grid)
+            {
+                if (cell.Slot == null)
+                {
+                    continue;
+                }
+
+                var has = TryBodyBounds(cell, out var b);
+                sb.Append("\n  ").Append(cell.Data.Name).Append(" slot=").Append(cell.Slot.position.ToString("0.00"))
+                    .Append(has ? " body=" + b.center.ToString("0.00") + " size=" + b.size.ToString("0.00") : " body=none")
+                    .Append(" host=").Append(cell.Host != null ? cell.Host.position.ToString("0.00") : "none");
+            }
+
+            Debug.Log(sb.ToString());
         }
 
         private void SetGridMode(bool grid)
@@ -252,6 +354,7 @@ namespace Survival.Unity
                 var host = new GameObject(data.Name + "Actor").transform;
                 host.SetParent(slot, false);
                 cell.Slot = slot;
+                cell.Host = host;
                 if (!Build(data, host, out var bounds, out var play))
                 {
                     Debug.LogError("Death showcase: " + data.Name + " did not build.");
@@ -306,10 +409,15 @@ namespace Survival.Unity
                 maxH = Mathf.Max(maxH, cell.Size.y);
             }
 
-            // A body lying after its death is about as long as it stood tall, so leave at least that much per cell.
-            var colSpacing = Mathf.Max(maxW, maxH) + GridGapMetres;
+            // A body lying after its death is about as long as it stood tall, so a cell is at least 1.5 times the larger of
+            // the standing footprint and the standing height, plus a gap. Bodies never share a cell.
+            var span = Mathf.Max(Mathf.Max(maxW, maxD), maxH);
+            _cellSpan = span;
+            _cellTall = maxH;
+            var colSpacing = (span * SpacingFactor) + GridGapMetres;
+            _cellHalf = colSpacing * 0.5f;
             // A row's bodies and the name labels under them, projected onto the screen's vertical, must clear the next row.
-            var rowDepth = Mathf.Max(maxD, maxH) + GridGapMetres;
+            var rowDepth = (span * SpacingFactor) + GridGapMetres;
             var rowSpacing = Mathf.Max(rowDepth, ((maxH * Mathf.Cos(pitch)) + LabelGapMetres + 0.4f) / Mathf.Max(0.2f, Mathf.Sin(pitch)));
 
             var aspect = _cam != null && _cam.aspect > 0.1f ? _cam.aspect : 16f / 9f;
@@ -343,6 +451,19 @@ namespace Survival.Unity
                     cell.Slot.position = (right * x) + (away * z);
                 }
             }
+
+            var sb = new System.Text.StringBuilder();
+            sb.Append("Death showcase grid: ").Append(n).Append(" fighters, ").Append(columns).Append(" columns x ").Append(rowCount)
+                .Append(" rows, cell ").Append(colSpacing.ToString("0.00")).Append(" x ").Append(rowSpacing.ToString("0.00"))
+                .Append(" m (span ").Append(span.ToString("0.00")).Append(", tallest ").Append(maxH.ToString("0.00")).Append(").");
+            foreach (var cell in _grid)
+            {
+                var pos = cell.Slot != null ? cell.Slot.position : Vector3.zero;
+                sb.Append("\n  ").Append(cell.Data.Name).Append(" built=").Append(cell.Built)
+                    .Append(" size=").Append(cell.Size.ToString("0.00")).Append(" slot=").Append(pos.ToString("0.00"));
+            }
+
+            Debug.Log(sb.ToString());
         }
 
         /// <summary>Extent of an axis-aligned box of <paramref name="size"/> measured along the view's right and forward.</summary>
@@ -355,10 +476,27 @@ namespace Survival.Unity
             return new Vector3(w, size.y, d);
         }
 
+        private Bounds ClampToCell(Bounds b, Vector3 slot)
+        {
+            var reach = _cellHalf * 1.25f;
+            var min = new Vector3(Mathf.Max(b.min.x, slot.x - reach), Mathf.Max(b.min.y, -0.5f), Mathf.Max(b.min.z, slot.z - reach));
+            var max = new Vector3(Mathf.Min(b.max.x, slot.x + reach), Mathf.Min(b.max.y, Mathf.Max(_cellTall * 2.5f, 3f)), Mathf.Min(b.max.z, slot.z + reach));
+            if (max.x < min.x || max.y < min.y || max.z < min.z)
+            {
+                return new Bounds(slot, Vector3.zero);
+            }
+
+            var clamped = new Bounds((min + max) * 0.5f, Vector3.zero);
+            clamped.SetMinMax(min, max);
+            return clamped;
+        }
+
         private void ReplayAll()
         {
             _dying = false;
             _clock = 0f;
+            _gridLogClock = 0f;
+            _gridLogStage = 0;
             foreach (var cell in _grid)
             {
                 if (cell.Built)
@@ -432,14 +570,17 @@ namespace Survival.Unity
                         continue;
                     }
 
+                    // A stray renderer (an effect mesh, a bad bound) must not pull the camera back: keep each one within a
+                    // cell-sized box around its slot.
+                    var rb = ClampToCell(r.bounds, cell.Slot.position);
                     if (!seeded)
                     {
-                        bounds = r.bounds;
+                        bounds = rb;
                         seeded = true;
                     }
                     else
                     {
-                        bounds.Encapsulate(r.bounds);
+                        bounds.Encapsulate(rb);
                     }
                 }
 
