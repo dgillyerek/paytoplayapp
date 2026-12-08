@@ -38,4 +38,14 @@ old shrink into the ground. A fighter whose actor has no death clip still shrink
   Hips, Spine and leg offsets agree with the shipped ground pound (cm, Y up).
 - `tools/mkmeta.py` wrote each clip's `.meta` from a sibling clip of the same rig, so the import settings the actors
   pin already match (no reimport on first play).
-- Not yet checked in Unity.
+- Limp-body pass (2026-12-05, after "the body is often stiff in position. it should fall to the ground and bend in a
+  natural way"): `Death._simulate` runs on top of the keyed pose. Each bone (spine, neck, head, limbs, tail, wings) is
+  a damped spring toward its keyed world direction, so it trails the fall and overshoots on impact. Once the body is
+  down the springs go slack over `limp_frames` and gravity pulls the free parts onto the floor. Each bone end meets the
+  floor, so a limb folds where it lands instead of propping the body up. The lag is capped (`max_lag`) so the pose
+  stays readable, and IK-planted hands and feet stay keyed. Two details matter. Targets are read before any bone moves,
+  so lag does not add up along a chain. The body rests on its trunk and planted limbs (`_support_z`) before the pass,
+  not on a free limb poking through the floor; that one folded Lyra in half. Last, `_settle` finds any free part whose mesh still
+  reaches below the trunk (Stormcrest's long feather vanes hung half a body height under the wing bones) and turns
+  that limb up at its root until it rests on the floor, so the body lies on the ground instead of on its own feathers.
+- Checked in Unity with the `DeathShowcase` scene.

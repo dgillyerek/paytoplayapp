@@ -156,9 +156,9 @@ SPECS['stormcrest'] = dict(
         K(32, 'in', tilt=[('L', 40)], root=(0.3, 0, -0.55), rot=merge({('wing_arm.L', 'F'): -10, ('wing_arm.R', 'F'): 10}, SC_NECK_LIMP), aim=SC_LEGS, down=True),
         K(36, 'out', tilt=[('L', 34)], root=(0.3, 0, -0.52), rot=merge({('wing_arm.L', 'F'): -14, ('wing_arm.R', 'F'): 14}, SC_NECK_LIMP), aim=SC_LEGS, down=True),
         # chest skids down, the rump settles, both wings fall open low over the ground, neck turned aside
-        K(46, 'in', tilt=[('L', 12)], root=(0.42, 0, -0.75), rot=merge({('wing_arm.L', 'F'): 12, ('wing_arm.R', 'F'): -12}, SC_NECK_DOWN), aim=SC_LEGS, down=True),
-        K(50, 'out', tilt=[('L', 9)], root=(0.43, 0, -0.73), rot=merge({('wing_arm.L', 'F'): 16, ('wing_arm.R', 'F'): -16}, SC_NECK_DOWN), aim=SC_LEGS, down=True),
-        K(66, tilt=[('L', 10), ('F', 8)], root=(0.43, 0, -0.75), rot=merge({('wing_arm.L', 'F'): 10, ('wing_arm.R', 'F'): -12}, SC_NECK_DOWN, {('neck', 'F'): -55}), aim=SC_LEGS, down=True),
+        K(46, 'in', tilt=[('L', 2)], root=(0.42, 0, -0.75), rot=merge({('wing_arm.L', 'F'): -4, ('wing_arm.R', 'F'): 4}, SC_NECK_DOWN), aim=SC_LEGS, down=True),
+        K(50, 'out', tilt=[('L', 0)], root=(0.43, 0, -0.73), rot=merge({('wing_arm.L', 'F'): -2, ('wing_arm.R', 'F'): 2}, SC_NECK_DOWN), aim=SC_LEGS, down=True),
+        K(66, tilt=[('L', 0), ('F', 8)], root=(0.43, 0, -0.75), rot=merge({('wing_arm.L', 'F'): -5, ('wing_arm.R', 'F'): 4}, SC_NECK_DOWN, {('neck', 'F'): -55}), aim=SC_LEGS, down=True),
     ])
 
 s = SPECS[name]
