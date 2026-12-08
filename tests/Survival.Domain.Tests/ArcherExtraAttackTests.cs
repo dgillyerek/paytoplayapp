@@ -14,7 +14,7 @@ public sealed class ArcherExtraAttackTests
     [Fact]
     public void Rowan_double_shot_and_volley_are_baked_mixamo_clips_on_his_rig()
     {
-        Assert.Equal(new[] { "rest", "walk", "attack", "attack2", "attack3" }, RowanMotion.PoseNames);
+        Assert.Equal(new[] { "rest", "walk", "attack", "attack2", "attack3", "dying" }, RowanMotion.PoseNames);
         AssertExtraClip(RowanMotion.Spec, RowanMotion.ThemePackDir, RowanMotion.DesignMixamoAttacksDir, RowanMotion.Attack2PoseName,
             RowanMotion.Attack2FileName, RowanMotion.Attack2Md5, RowanMotion.Attack2LastFrame, RowanMotion.Attack2BowShots);
         AssertExtraClip(RowanMotion.Spec, RowanMotion.ThemePackDir, RowanMotion.DesignMixamoAttacksDir, RowanMotion.Attack3PoseName,
@@ -99,7 +99,7 @@ public sealed class ArcherExtraAttackTests
     [Fact]
     public void Bonequill_rapid_quiver_shot_and_bone_volley_are_baked_mixamo_clips_on_his_rig()
     {
-        Assert.Equal(new[] { "rest", "walk", "attack", "attack2", "attack3" }, BonequillMotion.PoseNames);
+        Assert.Equal(new[] { "rest", "walk", "attack", "attack2", "attack3", "dying" }, BonequillMotion.PoseNames);
         AssertExtraClip(BonequillMotion.Spec, BonequillMotion.ThemePackDir, BonequillMotion.DesignMixamoAttacksDir, BonequillMotion.Attack2PoseName,
             BonequillMotion.Attack2FileName, BonequillMotion.Attack2Md5, BonequillMotion.Attack2LastFrame, BonequillMotion.Attack2BowShots);
         AssertExtraClip(BonequillMotion.Spec, BonequillMotion.ThemePackDir, BonequillMotion.DesignMixamoAttacksDir, BonequillMotion.Attack3PoseName,

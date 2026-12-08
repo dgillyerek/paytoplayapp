@@ -11,14 +11,15 @@ public sealed class StormcrestAttackTests
     public void Stormcrest_attack_is_a_new_scene_take_after_the_existing_clips()
     {
         var poses = StormcrestMotion.PoseNames;
-        Assert.Equal(4, poses.Length);
+        Assert.Equal(5, poses.Length);
+        Assert.Equal("dying", poses[4]);
         Assert.Equal("rest", poses[0]);
         Assert.Equal("wing flap", poses[1]);
         Assert.Equal("walk", poses[2]);
         Assert.Equal("attack", poses[3]);
         Assert.Equal(StormcrestMotion.PoseNames, StormcrestMotion.Spec.PoseNames);
         Assert.Equal("wing flap", StormcrestMotion.Spec.ClipPoseName);
-        var clip = StormcrestMotion.Spec.ExtraClips[StormcrestMotion.Spec.ExtraClips.Length - 1];
+        var clip = StormcrestMotion.Spec.ExtraClips.Single(c => c.PoseName == "attack");
         Assert.Equal("attack", clip.PoseName);
         Assert.Equal("STORMCREST_blenderig_attack.fbx", clip.FileName);
         Assert.Equal("Scene", clip.TakeName);

@@ -18,6 +18,15 @@ namespace Survival.Domain.Enemies
         public const string FlapThemePackRel = ThemePackDir + "/" + FlapFileName;
         public const string WalkThemePackRel = ThemePackDir + "/" + WalkFileName;
         public const string AttackPoseName = BlenderRigAttackSpec.PoseName;
+
+        /// <summary>
+        /// Battle death (<see cref="BattleDeath"/>, keyed by hand on this rig 2026-12-04): it rears back with a roar, wings flaring wide, staggers and topples over backward, wings sprawled, rolling a little onto its left side (f56).
+        /// A 30 fps Scene take. Plays once and holds the lie.
+        /// </summary>
+        public const string DyingFileName = "ASHWYRM_blenderig_dying.fbx";
+        public const string DyingTakeName = "Scene";
+        public const float DyingFrameRate = 30f;
+        public const int DyingLastFrame = 56;
         public const string AttackFileName = AshwyrmAttack.FileName;
         public const string RejectedMixamoFileName = "ASHWYRM_rig.fbx";
 
@@ -40,7 +49,7 @@ namespace Survival.Domain.Enemies
 
         public const string BoneRoot = "root";
 
-        public static readonly string[] PoseNames = { RestPoseName, FlapPoseName, WalkPoseName, AttackPoseName };
+        public static readonly string[] PoseNames = { RestPoseName, FlapPoseName, WalkPoseName, AttackPoseName, BattleDeath.PoseName };
 
         public static readonly string[] BoneNames =
         {
@@ -86,7 +95,14 @@ namespace Survival.Domain.Enemies
                     BlenderRigAttackSpec.TakeName,
                     BlenderRigAttackSpec.ClipSeconds,
                     BlenderRigAttackSpec.FrameRate,
-                    BlenderRigAttackSpec.LastFrame)
+                    BlenderRigAttackSpec.LastFrame),
+                new BlenderRigClip(
+                    BattleDeath.PoseName,
+                    DyingFileName,
+                    DyingTakeName,
+                    DyingLastFrame / DyingFrameRate,
+                    DyingFrameRate,
+                    DyingLastFrame)
             });
     }
 }

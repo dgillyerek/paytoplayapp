@@ -42,6 +42,13 @@ namespace Survival.Domain.Enemies
         public const string DesignMixamoAttacksDir = "design/survival-theme-a-fantasy/enemies/anim/vespera/mixamo_attacks";
         public const string ExtraTakeName = "Scene";
 
+        /// <summary>
+        /// Battle death (<see cref="BattleDeath"/>, keyed by hand on this rig 2026-12-04): lifted by the blow she arches, rises onto her toes with her arms thrown wide (f0-22), then drops straight back, limp (f39), bounces (f43) and settles, arms spread, head turned aside (f64).
+        /// Plays once and holds the lie.
+        /// </summary>
+        public const string DyingFileName = "VESPERA_blenderig_dying.fbx";
+        public const int DyingLastFrame = 64;
+
         /// <summary>Shadow lash: "Standing 1H Magic Attack 01", wind-up (source f1-22) 1.5x slower; the right hand lashes out at f50.</summary>
         public const string Attack2PoseName = "attack2";
         public const string Attack2FileName = "VESPERA_blenderig_attack2_shadow_lash.fbx";
@@ -59,7 +66,7 @@ namespace Survival.Domain.Enemies
 
         public static readonly string[] AttackPoseNames = { AttackPoseName, Attack2PoseName, Attack3PoseName };
 
-        public static readonly string[] PoseNames = { RestPoseName, WalkPoseName, AttackPoseName, Attack2PoseName, Attack3PoseName };
+        public static readonly string[] PoseNames = { RestPoseName, WalkPoseName, AttackPoseName, Attack2PoseName, Attack3PoseName, BattleDeath.PoseName };
         public static readonly string[] BoneNames =
         {
             "mixamorig:Spine1",
@@ -109,7 +116,8 @@ namespace Survival.Domain.Enemies
                     BlenderRigAttackSpec.FrameRate,
                     VesperaAttack.LastFrame),
                 new BlenderRigClip(Attack2PoseName, Attack2FileName, ExtraTakeName, Attack2LastFrame / WalkFrameRate, WalkFrameRate, Attack2LastFrame),
-                new BlenderRigClip(Attack3PoseName, Attack3FileName, ExtraTakeName, Attack3LastFrame / WalkFrameRate, WalkFrameRate, Attack3LastFrame)
+                new BlenderRigClip(Attack3PoseName, Attack3FileName, ExtraTakeName, Attack3LastFrame / WalkFrameRate, WalkFrameRate, Attack3LastFrame),
+                new BlenderRigClip(BattleDeath.PoseName, DyingFileName, ExtraTakeName, DyingLastFrame / WalkFrameRate, WalkFrameRate, DyingLastFrame)
             });
     }
 }

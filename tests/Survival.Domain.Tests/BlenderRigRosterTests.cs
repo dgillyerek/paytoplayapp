@@ -193,7 +193,7 @@ public sealed class BlenderRigRosterTests
         Assert.Contains("wing_feather_b.R", spec.BoneNames);
         Assert.Contains("hind_toe.R", spec.BoneNames);
         Assert.DoesNotContain(spec.BoneNames, name => name.Contains("mixamorig", StringComparison.Ordinal));
-        Assert.Equal(new[] { "rest", "wing flap", "walk", "attack" }, spec.PoseNames);
+        Assert.Equal(new[] { "rest", "wing flap", "walk", "attack", "dying" }, spec.PoseNames);
         Assert.Equal(StormcrestMotion.PoseNames, spec.PoseNames);
         Assert.Equal("wing flap", spec.ClipPoseName);
         Assert.Equal("STORMCREST_blenderig_wingflap.fbx", spec.ClipFileName);

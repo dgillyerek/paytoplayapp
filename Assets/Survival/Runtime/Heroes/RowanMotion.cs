@@ -58,6 +58,13 @@ namespace Survival.Domain.Heroes
         public const int Attack3LastFrame = 115;
         public const string ExtraTakeName = "Scene";
 
+        /// <summary>
+        /// Battle death (<see cref="BattleDeath"/>, keyed by hand on this rig 2026-12-04): a blow to the right shoulder spins him to his left (f0-16), his knees go (f23) and he crumples onto his left side, curled (f33), and settles (f56).
+        /// Plays once and holds the lie.
+        /// </summary>
+        public const string DyingFileName = "ROWAN_blenderig_dying.fbx";
+        public const int DyingLastFrame = 56;
+
         /// <summary>Arrow flight time for the extra clips' shots: 4.2 m archer range at the locked 14 m/s, 9 frames.</summary>
         public const int ShotFlightFrames = 9;
 
@@ -87,7 +94,7 @@ namespace Survival.Domain.Heroes
 
         public static readonly string[] AttackPoseNames = { AttackPoseName, Attack2PoseName, Attack3PoseName };
 
-        public static readonly string[] PoseNames = { RestPoseName, WalkPoseName, AttackPoseName, Attack2PoseName, Attack3PoseName };
+        public static readonly string[] PoseNames = { RestPoseName, WalkPoseName, AttackPoseName, Attack2PoseName, Attack3PoseName, BattleDeath.PoseName };
         public static readonly string[] BoneNames =
         {
             "mixamorig:Hips",
@@ -159,7 +166,8 @@ namespace Survival.Domain.Heroes
                     BlenderRigAttackSpec.FrameRate,
                     BlenderRigAttackSpec.LastFrame),
                 new BlenderRigClip(Attack2PoseName, Attack2FileName, ExtraTakeName, Attack2LastFrame / WalkFrameRate, WalkFrameRate, Attack2LastFrame, Attack2BowShots),
-                new BlenderRigClip(Attack3PoseName, Attack3FileName, ExtraTakeName, Attack3LastFrame / WalkFrameRate, WalkFrameRate, Attack3LastFrame, Attack3BowShots)
+                new BlenderRigClip(Attack3PoseName, Attack3FileName, ExtraTakeName, Attack3LastFrame / WalkFrameRate, WalkFrameRate, Attack3LastFrame, Attack3BowShots),
+                new BlenderRigClip(BattleDeath.PoseName, DyingFileName, ExtraTakeName, DyingLastFrame / WalkFrameRate, WalkFrameRate, DyingLastFrame)
             });
     }
 }

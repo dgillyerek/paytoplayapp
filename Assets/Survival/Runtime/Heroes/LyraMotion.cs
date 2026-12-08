@@ -67,9 +67,17 @@ namespace Survival.Domain.Heroes
         /// <summary>Both hands drive the staff down to their lowest (hands 0.5-0.64 m up) on frame 51.</summary>
         public const int Attack3ContactFrame = 51;
 
+        /// <summary>
+        /// Battle death (<see cref="BattleDeath"/>, keyed by hand on her own rig 2026-12-04): struck in the chest she rocks back
+        /// a step (f0-14), her knees go (f22), she drops onto them (f30) and sways (f44), then topples onto her right side
+        /// (f58) and settles (f74). Plays once and holds the lie.
+        /// </summary>
+        public const string DyingFileName = "LYRA_blenderig_dying.fbx";
+        public const int DyingLastFrame = 74;
+
         public static readonly string[] AttackPoseNames = { AttackPoseName, Attack2PoseName, Attack3PoseName };
 
-        public static readonly string[] PoseNames = { RestPoseName, WalkPoseName, AttackPoseName, Attack2PoseName, Attack3PoseName };
+        public static readonly string[] PoseNames = { RestPoseName, WalkPoseName, AttackPoseName, Attack2PoseName, Attack3PoseName, BattleDeath.PoseName };
         public static readonly string[] BoneNames =
         {
             "mixamorig:Hips",
@@ -139,7 +147,8 @@ namespace Survival.Domain.Heroes
                     BlenderRigAttackSpec.FrameRate,
                     BlenderRigAttackSpec.LastFrame),
                 new BlenderRigClip(Attack2PoseName, Attack2FileName, WalkTakeName, Attack2LastFrame / WalkFrameRate, WalkFrameRate, Attack2LastFrame),
-                new BlenderRigClip(Attack3PoseName, Attack3FileName, WalkTakeName, Attack3LastFrame / WalkFrameRate, WalkFrameRate, Attack3LastFrame)
+                new BlenderRigClip(Attack3PoseName, Attack3FileName, WalkTakeName, Attack3LastFrame / WalkFrameRate, WalkFrameRate, Attack3LastFrame),
+                new BlenderRigClip(BattleDeath.PoseName, DyingFileName, WalkTakeName, DyingLastFrame / WalkFrameRate, WalkFrameRate, DyingLastFrame)
             });
     }
 }

@@ -34,12 +34,13 @@ public sealed class ThemeARosterTests
         Assert.Equal("root", EmberfangMotion.BoneNames[0]);
         Assert.Contains("spine_01", EmberfangMotion.BoneNames);
         Assert.Contains("wing_root.L", EmberfangMotion.BoneNames);
-        Assert.Equal(4, EmberfangMotion.PoseNames.Length);
+        Assert.Equal(5, EmberfangMotion.PoseNames.Length);
         Assert.Equal("rest", EmberfangMotion.PoseNames[0]);
         Assert.Equal("wing flap", EmberfangMotion.PoseNames[1]);
         Assert.Equal("walk", EmberfangMotion.PoseNames[2]);
         Assert.Equal("attack", EmberfangMotion.PoseNames[3]);
-        Assert.Equal(2, EmberfangMotion.ExtraClips.Length);
+        Assert.Equal(3, EmberfangMotion.ExtraClips.Length);
+        Assert.Equal("dying", EmberfangMotion.ExtraClips[2].PoseName);
         Assert.Equal("attack", EmberfangMotion.ExtraClips[1].PoseName);
         Assert.Equal("walk", EmberfangMotion.ExtraClips[0].PoseName);
         Assert.Equal("EMBERFANG_dragonrig_walk.fbx", EmberfangMotion.ExtraClips[0].FileName);
