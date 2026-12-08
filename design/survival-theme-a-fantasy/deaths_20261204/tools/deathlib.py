@@ -229,12 +229,22 @@ class Death:
     arms={'L':(target (f,l,u) H rel. hips, pole)}, down=True (lowest point on the floor)).
     lag: {bone_short: frames}: that bone's rot/aim follow the body this many frames late."""
 
-    def __init__(self, rig, name, keys, lag=None, knee_pole=None):
+    def __init__(self, rig, name, keys, lag=None, knee_pole=None, physics=True, alive=(20.0, 0.5), dead=(7.0, 0.42),
+                 gravity=1.0, limp_frames=8, skip=(), max_lag=(35.0, 40.0)):
         self.r = rig
         self.name = name
         self.keys = sorted(keys, key=lambda k: k['f'])
         self.lag = lag or {}
         self.knee_pole = knee_pole or (1.0, 0.0, 0.0)  # body frame: knees bend forward
+        # Limp-body pass (see _simulate): (natural frequency rad/s, damping ratio) while standing and once down.
+        self.physics = physics
+        self.alive = alive
+        self.dead = dead
+        self.gravity = gravity
+        self.limp_frames = limp_frames
+        self.skip = set(skip)
+        self.max_lag = max_lag
+        self._ik = set()
 
     def axis(self, a, Rroot):
         r = self.r
@@ -266,6 +276,7 @@ class Death:
     def pose(self, f):
         r = self.r
         r.reset()
+        self._ik = set()
         a, b, w = self.params_at(f)
         # root: tilt about the hips head, then translate (body axes of the start pose)
         tilt_a = a.get('tilt', [])
@@ -331,6 +342,8 @@ class Death:
             T = Ta.lerp(Tb, w)
             pole = Rroot @ self.bvec(self.knee_pole)
             r.ik2(n + 'UpLeg', n + 'Leg', n + 'Foot', T, pole)
+            if tb is not None:  # a foot being planted stays on its target; one let go is free for the limp pass
+                self._ik |= {r.bn(n + 'UpLeg'), r.bn(n + 'Leg'), r.bn(n + 'Foot')}
             fd = a.get('footdir', {}).get(s) or b.get('footdir', {}).get(s)
             if fd:
                 r.aimw(n + 'Foot', self.bvec(fd))
@@ -353,8 +366,252 @@ class Death:
             Rb = self._root_at(f, n + 'Arm')
             T = r.world_head(r.roots[0]) + Rb @ (self.bvec(pos) * r.H)
             r.ik2(n + 'Arm', n + 'ForeArm', n + 'Hand', T, Rb @ self.bvec(pole))
+            self._ik |= {r.bn(n + 'Arm'), r.bn(n + 'ForeArm'), r.bn(n + 'Hand')}
         down = a.get('down', False) if w < 0.5 else b.get('down', False)
         return down
+
+    # ------------------------------------------------------------------------------------------------ limp-body pass
+    def _radius(self, name):
+        """Rough half-thickness of the body around a bone, for the floor test (fractions of the hip height H)."""
+        n = name.lower()
+        H = self.r.H
+        if any(k in n for k in ('spine', 'chest', 'hips', 'pelvis', 'torso')):
+            return 0.11 * H
+        if 'neck' in n:
+            return 0.07 * H
+        if 'head' in n or 'skull' in n:
+            return 0.09 * H
+        if 'upleg' in n or 'thigh' in n:
+            return 0.07 * H
+        if 'wing' in n or 'feather' in n or 'finger' in n or 'thumb' in n or 'index' in n:
+            return 0.015 * H
+        if 'tail' in n:
+            return 0.035 * H
+        return 0.045 * H
+
+    TRUNK = ('spine', 'chest', 'hips', 'pelvis', 'torso', 'neck', 'head', 'skull', 'upleg', 'thigh', 'body', 'belly')
+
+    def _support_z(self):
+        """Lowest point of the trunk and of IK-held limbs (bone ends less their thickness), or None if the rig has
+        no bone that reads as trunk."""
+        r = self.r
+        W = r.W
+        zs = []
+        trunk = False
+        for pb in r.arm.pose.bones:
+            n = pb.name.lower()
+            is_trunk = any(k in n for k in self.TRUNK)
+            if not is_trunk and pb.name not in self._ik:
+                continue
+            trunk = trunk or is_trunk
+            rad = self._radius(pb.name)
+            zs.append((W @ pb.head).z - rad)
+            zs.append((W @ pb.tail).z - rad)
+        if not trunk or not zs:
+            return None
+        return min(zs)
+
+    def _vertex_bones(self):
+        """Per body mesh, the bone each vertex mostly follows (None where that is not a free, simulated bone)."""
+        free = {n for n, _ in self._sim_list}
+        out = []
+        for o in self.r.body:
+            names = {g.index: g.name for g in o.vertex_groups}
+            vb = []
+            for v in o.data.vertices:
+                best = None
+                bw = 0.0
+                for g in v.groups:
+                    if g.weight > bw:
+                        bw = g.weight
+                        best = names.get(g.group)
+                if best is not None and (best not in free or any(k in best.lower() for k in self.TRUNK)):
+                    best = None
+                vb.append(best)
+            out.append(vb)
+        return out
+
+    def _settle(self, iters=16):
+        """A free part whose mesh reaches below the trunk (a long feather vane, a claw, a hanging hand) would prop the
+        whole body up in the ground pass. Turn the bone it hangs from about its head until that vertex is back on the
+        floor, lowest offender first, a few times over."""
+        r = self.r
+        if getattr(self, '_vb', None) is None:
+            self._vb = self._vertex_bones()
+        sup = self._support_z()
+        if sup is None:
+            return
+        tol = 0.01 * r.H
+        Z = Vector((0, 0, 1))
+        W = r.W
+        for _ in range(iters):
+            dg = bpy.context.evaluated_depsgraph_get()
+            low = None
+            for oi, o in enumerate(r.body):
+                ev = o.evaluated_get(dg)
+                me = ev.to_mesh()
+                co = np.empty(len(me.vertices) * 3, dtype=np.float32)
+                me.vertices.foreach_get('co', co)
+                Mn = np.array(ev.matrix_world)
+                w = co.reshape(-1, 3) @ Mn[:3, :3].T + Mn[:3, 3]
+                ev.to_mesh_clear()
+                if not len(w):
+                    continue
+                order = np.argsort(w[:, 2])
+                for vi in order[:200]:
+                    z = float(w[vi, 2])
+                    if z >= sup - tol:
+                        break
+                    b = self._vb[oi][vi] if vi < len(self._vb[oi]) else None
+                    if b is None or b in self._ik:
+                        continue
+                    if low is None or z < low[0]:
+                        low = (z, b, Vector(w[vi].tolist()))
+                    break
+            if low is None:
+                return
+            z, b, v = low
+            # turn the limb where it joins the body (the longest lever, the smallest turn), not the leaf bone
+            free = getattr(self, '_free', None)
+            if free is None:
+                free = self._free = {n for n, _ in self._sim_list if not any(k in n.lower() for k in self.TRUNK)}
+            pb = r.arm.pose.bones[b]
+            while pb.parent is not None and pb.parent.name in free and pb.parent.name not in self._ik:
+                pb = pb.parent
+            head = W @ pb.head
+            pvec = v - head
+            ln = pvec.length
+            if ln < 1e-5:
+                return
+            ax = pvec.cross(Z)
+            if ax.length < 1e-6:
+                return
+            ax.normalize()
+            phi = math.asin(max(-1.0, min(1.0, pvec.z / ln)))
+            want = math.asin(max(-1.0, min(1.0, (sup - head.z) / ln)))
+            th = want - phi
+            if th <= 1e-4:
+                return
+            M = W @ pb.matrix
+            hh = M.translation.copy()
+            q = Matrix.Rotation(th, 4, ax)
+            pb.matrix = r.Winv @ (Matrix.Translation(hh) @ q @ Matrix.Translation(-hh) @ M)
+            r.upd()
+
+    def _sim_bones(self):
+        r = self.r
+        arm = r.arm
+        W3 = r.W.to_3x3()
+        roots = {r.bn(x) for x in r.roots}
+        out = []
+        for pb in arm.pose.bones:
+            if pb.name in roots or pb.name in self.skip:
+                continue
+            # bones above a root (a non-deform 'root' over the hips) and any ancestor of a root stay keyed
+            if any(a.name in roots for a in pb.children_recursive):
+                continue
+            ln = (W3 @ (pb.tail - pb.head)).length
+            if ln < 0.035 * r.H:
+                continue
+            depth = len(pb.parent_recursive)
+            out.append((depth, pb.name, ln))
+        out.sort()
+        return [(n, ln) for _, n, ln in out]
+
+    def _simulate(self, f, down):
+        """Secondary motion on top of the keyed pose: each bone (spine, neck, head, limbs, tail, wings) is a damped
+        spring that follows its keyed direction instead of snapping to it, so the upper body trails the hips into the
+        fall and arms, heads and tails overshoot and settle on impact. Once the body is down the springs go slack over
+        limp_frames and gravity pulls unsupported parts onto the ground; every bone's end also meets the floor itself,
+        so a limb folds where it lands instead of propping the whole body up. Feet and hands held by IK stay keyed."""
+        r = self.r
+        arm = r.arm
+        W = r.W
+        W3 = W.to_3x3()
+        if self._sim is None:
+            self._sim_list = self._sim_bones()
+            self._sim = {}
+        if down and self._down_since is None:
+            self._down_since = f
+        limp = 0.0
+        if self._down_since is not None:
+            limp = min(1.0, (f - self._down_since + 1) / float(max(1, self.limp_frames)))
+        w0 = _lerp(self.alive[0], self.dead[0], limp)
+        zeta = _lerp(self.alive[1], self.dead[1], limp)
+        k = w0 * w0
+        c = 2.0 * zeta * w0
+        dt = 1.0 / 30.0
+        n_sub = 6
+        h = dt / n_sub
+        floor = 0.0
+        Z = Vector((0, 0, 1))
+        # keyed world direction and tail height of every bone, read before any bone is moved: a child's target must
+        # not inherit its parent's lag, or the deviations add up along a chain (spine -> neck -> head) and fold it
+        keyed = {}
+        for name, ln in self._sim_list:
+            pb = arm.pose.bones[name]
+            keyed[name] = ((W3 @ (pb.tail - pb.head)).normalized(), (W @ pb.tail).z)
+        for name, ln in self._sim_list:
+            pb = arm.pose.bones[name]
+            head = W @ pb.head
+            target, keyed_tz = keyed[name]
+            st = self._sim.get(name)
+            if st is None or name in self._ik:
+                self._sim[name] = [target.copy(), Vector((0, 0, 0))]
+                continue
+            d, w = st
+            G = self.gravity * limp * 9.81 / max(0.05, 0.6 * ln)
+            rad = self._radius(name)
+            maxdev = math.radians(_lerp(self.max_lag[0], self.max_lag[1], limp))
+            for _ in range(n_sub):
+                # restoring torque proportional to the angle (not its sine, which dies away near 180 degrees)
+                ax = d.cross(target)
+                cosv = max(-1.0, min(1.0, d.dot(target)))
+                angle = math.acos(cosv)
+                if ax.length > 1e-8:
+                    err = ax.normalized() * angle
+                elif angle > 1.0:
+                    err = d.orthogonal().normalized() * angle
+                else:
+                    err = Vector((0, 0, 0))
+                grav = d.cross(-Z) * G
+                acc = err * k + grav - w * c
+                w = w + acc * h
+                w = w - d * w.dot(d)  # no twist
+                ang = w.length * h
+                if ang > 1e-9:
+                    d = (Matrix.Rotation(ang, 3, w.normalized()) @ d).normalized()
+                # never further than maxdev from the keyed direction: looseness, not a broken pose
+                cosv = max(-1.0, min(1.0, d.dot(target)))
+                angle = math.acos(cosv)
+                if angle > maxdev:
+                    ax = target.cross(d)
+                    if ax.length < 1e-8:
+                        ax = target.orthogonal()
+                    d = (Matrix.Rotation(maxdev, 3, ax.normalized()) @ target).normalized()
+                    w = w * 0.5
+                tz = head.z + d.z * ln
+                # the floor keeps a bone from sinking below where the keyed pose had it, never lifts it above that
+                lim = floor + min(rad, max(0.0, keyed_tz - floor))
+                if tz < lim:
+                    want = max(-1.0, min(1.0, (lim - head.z) / ln))
+                    hz = Vector((d.x, d.y, 0.0))
+                    if hz.length < 1e-6:
+                        hz = Vector((target.x, target.y, 0.0))
+                    if hz.length < 1e-6:
+                        hz = Vector((1.0, 0.0, 0.0))
+                    hz.normalize()
+                    d = (hz * math.sqrt(max(0.0, 1 - want * want)) + Z * want).normalized()
+                    w = w * 0.6  # ground friction
+            self._sim[name] = [d, w]
+            if os.environ.get('DEATH_DEBUG') and f in (40, 50, 60, 74):
+                print('DBG', f, name, 'dev', round(math.degrees(math.acos(max(-1, min(1, d.dot(target))))), 1), 'tgt', tuple(round(x, 2) for x in target), 'headz', round(head.z, 3), 'ktz', round(keyed_tz, 3))
+            cur = (W3 @ (pb.tail - pb.head)).normalized()
+            q = cur.rotation_difference(d)
+            M = W @ pb.matrix
+            hh = M.translation.copy()
+            pb.matrix = r.Winv @ (Matrix.Translation(hh) @ q.to_matrix().to_4x4() @ Matrix.Translation(-hh) @ M)
+            r.upd()
 
     def _body_dir_now(self, bone, Rb):
         r = self.r
@@ -391,8 +648,22 @@ class Death:
         prev = None
         lifts = []
         self.frames = list(range(f0, f1 + 1))
+        self._sim = None
+        self._down_since = None
         for f in self.frames:
             down = self.pose(f)
+            if self.physics:
+                # Put the keyed body on the floor first, so the limp pass collides with the real ground height.
+                # Once down, rest it on its trunk and on any IK-planted limb, not on a free limb poking through
+                # the floor: the limp pass folds that limb onto the ground instead of propping the body up on it.
+                z0 = self._support_z() if down else r.mesh_min_z()
+                if z0 is None:
+                    z0 = r.mesh_min_z()
+                if z0 < 0 or down:
+                    r.root_move((0, 0, -z0))
+                self._simulate(f, down)
+                if down:
+                    self._settle()
             # ground: never through the floor; on the floor while down
             z = r.mesh_min_z()
             lift = 0.0
