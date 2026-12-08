@@ -69,7 +69,7 @@ namespace Survival.Unity
 
             _crusade.Changed += SaveCrusade;
             ApplyLiveEntitlements();
-            RailButton(2, CrusadeRailName, "\u2694", S("crusade.rail", "CRUSADE"), new Color(0.20f, 0.30f, 0.66f, 1f), OpenCrusade, out var badge, out var count);
+            RailButton(2, CrusadeRailName, "\u2694", S("crusade.rail", "CRUSADE"), new Color(0.20f, 0.30f, 0.66f, 1f), OpenCrusade, out var badge, out var count, HookArtKeys.CrusadeBanner);
             _crusadeBadge = badge;
             _crusadeBadgeCount = count;
             SaveCrusade();

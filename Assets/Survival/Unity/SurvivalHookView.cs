@@ -445,8 +445,8 @@ namespace Survival.Unity
             // One round Shop icon on the right edge; the "+" on the gems chip opens the same shop.
             var parts = SurvivalSideRail.Round(root, "GemShopButton", SurvIds.ThemeAStoreIcon, S("store.shop_short", "Shop"), new Color(0.20f, 0.42f, 0.78f, 1f));
             SurvivalVisuals.Place(parts.Root, shopRect);
-            var ring = parts.Root.Find("DiscHost/Ring");
-            _freeGlow = HookSkin.Glow(ring != null ? ring : parts.Root, "FreeGlow", new Color(0.55f, 1f, 0.45f, 0.8f));
+            var frame = parts.Root.Find("Frame") ?? parts.Root.Find("DiscHost/Ring");
+            _freeGlow = HookSkin.Glow(frame != null ? frame : parts.Root, "FreeGlow", new Color(0.55f, 1f, 0.45f, 0.8f));
             HookSkin.Box(_freeGlow.rectTransform, -0.25f, -0.25f, 1.25f, 1.25f);
             _freeGlow.transform.SetAsFirstSibling();
             _freeBadge = parts.Free;

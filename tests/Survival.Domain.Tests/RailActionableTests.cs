@@ -67,7 +67,7 @@ public sealed class RailActionableTests
     }
 
     [Fact]
-    public void Hidden_icons_reflow_with_no_gaps_and_more_disappears()
+    public void Hidden_icons_reflow_with_no_gaps()
     {
         var rail = new SideRail();
         for (var i = 0; i < 7; i++)
@@ -75,7 +75,8 @@ public sealed class RailActionableTests
             rail.Register(new RailEntryDef("e" + i, i));
         }
 
-        Assert.Contains(SideRail.MoreId, rail.Visible());
+        Assert.Equal(7, rail.Visible().Count);
+        Assert.False(rail.NeedsMore);
         foreach (var id in new[] { "e1", "e3", "e4", "e6" })
         {
             rail.SetShown(id, false);

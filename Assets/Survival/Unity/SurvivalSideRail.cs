@@ -138,7 +138,7 @@ namespace Survival.Unity
                     continue;
                 }
 
-                var (x0, yTop, x1, yBottom) = SideRail.Slot(i);
+                var (x0, yTop, x1, yBottom) = SideRail.Slot(i, visible.Count);
                 rt.anchorMin = new Vector2(x0, 1f - yBottom);
                 rt.anchorMax = new Vector2(x1, 1f - yTop);
                 rt.offsetMin = rt.offsetMax = Vector2.zero;
@@ -147,14 +147,10 @@ namespace Survival.Unity
         }
 
         /// <summary>
-        /// One round ornate icon: gold ring, tinted bevelled disc with gloss, icon art, cream outlined label below,
-        /// FREE badge and red dot on the rim. Stays round on any screen shape (aspect fitter).
+        /// One painted rail plaque matching the bottom-bar style (<see cref="SurvivalPaintedButton"/>):
+        /// royal-blue gold-trimmed 9-sliced frame, crisp icon art on top, bold cream outlined label inside the
+        /// bottom of the plaque, plus FREE badge and red count dot on the top-right corner.
         /// </summary>
-        internal static readonly Color RimGold = new Color(0.56f, 0.45f, 0.26f, 0.92f);
-        internal static readonly Color RimLight = new Color(0.78f, 0.66f, 0.42f, 0.55f);
-        internal static readonly Color RimShade = new Color(0.40f, 0.32f, 0.20f, 0.70f);
-        internal static readonly Color Navy = new Color(0.07f, 0.12f, 0.34f, 1f);
-
         public static RailButtonParts Round(Transform parent, string name, string? iconKey, string label, Color tint)
         {
             var root = SurvivalVisuals.Image(parent, name, new Color(1f, 1f, 1f, 0f));
@@ -164,40 +160,33 @@ namespace Survival.Unity
             button.transition = Selectable.Transition.None;
             root.gameObject.AddComponent<PressSquash>();
 
-            var host = new GameObject("DiscHost", typeof(RectTransform)).GetComponent<RectTransform>();
-            host.SetParent(root.transform, false);
-            Box(host, 0.12f, 0.27f, 0.88f, 0.97f);
-            // Soft ornate rim (Derek 2026-11-03: bright yellow clashed): thin muted antique-gold edge, faint rivets, gloss, on a deep royal navy disc.
-            var ring = SurvivalVisuals.Circle(host, "Ring", RimGold);
-            ring.raycastTarget = false;
-            var fit = ring.gameObject.AddComponent<AspectRatioFitter>();
-            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            fit.aspectRatio = 1f;
-            var hi = SurvivalVisuals.Ring(ring.transform, "RimHi", RimLight);
-            hi.raycastTarget = false;
-            SurvivalVisuals.Stretch(hi.rectTransform);
-            var disc = SurvivalVisuals.Circle(ring.transform, "Disc", Navy);
-            disc.raycastTarget = false;
-            Box(disc.rectTransform, 0.035f, 0.035f, 0.965f, 0.965f);
-            var lip = SurvivalVisuals.Ring(disc.transform, "RimLip", RimShade);
-            lip.raycastTarget = false;
-            SurvivalVisuals.Stretch(lip.rectTransform);
-            var accent = SurvivalVisuals.Circle(disc.transform, "Accent", new Color(tint.r, tint.g, tint.b, 0.22f));
-            accent.raycastTarget = false;
-            Box(accent.rectTransform, 0.14f, 0.14f, 0.86f, 0.86f);
-            for (var i = 0; i < 4; i++)
+            // Royal-blue ornate gold-trimmed plaque matching the bottom nav bar (with a subtle drop shadow so it lifts off the lawn).
+            Image frame;
+            if (HookSkin.Has(BottomNav.ButtonArt))
             {
-                var ang = (45f + (i * 90f)) * Mathf.Deg2Rad;
-                var cx = 0.5f + (0.483f * Mathf.Cos(ang));
-                var cy = 0.5f + (0.483f * Mathf.Sin(ang));
-                var rivet = SurvivalVisuals.Circle(ring.transform, "Rivet" + i, RimLight);
-                rivet.raycastTarget = false;
-                Box(rivet.rectTransform, cx - 0.022f, cy - 0.022f, cx + 0.022f, cy + 0.022f);
+                frame = SurvivalVisuals.Image(root.transform, "Frame", SurvivalPaintedButton.FallbackFill);
+                HookSkin.TrySkin(frame, BottomNav.ButtonArt, 0.32f);
+            }
+            else if (HookSkin.Has(HookArtKeys.ButtonBlue))
+            {
+                frame = SurvivalVisuals.Image(root.transform, "Frame", SurvivalPaintedButton.FallbackFill);
+                HookSkin.TrySkin(frame, HookArtKeys.ButtonBlue, 0.32f);
+            }
+            else
+            {
+                frame = SurvivalVisuals.Framed(root.transform, "Frame", SurvivalPaintedButton.FallbackFill, SurvivalVisuals.GoldLine, 2.5f);
+                Ornaments.Dress(frame, Ornaments.Gold);
             }
 
+            frame.raycastTarget = false;
+            Box(frame.rectTransform, 0.03f, 0.05f, 0.97f, 0.95f);
+            var dropShadow = frame.gameObject.AddComponent<Shadow>();
+            dropShadow.effectColor = new Color(0f, 0f, 0f, 0.55f);
+            dropShadow.effectDistance = new Vector2(0f, -4f);
+
             var icon = new GameObject("Icon", typeof(RectTransform)).GetComponent<RectTransform>();
-            icon.SetParent(disc.transform, false);
-            Box(icon, 0.12f, 0.12f, 0.88f, 0.88f);
+            icon.SetParent(frame.transform, false);
+            Box(icon, 0.10f, 0.29f, 0.90f, 0.94f);
             if (!string.IsNullOrEmpty(iconKey))
             {
                 var art = SurvivalArt.Get(iconKey!);
@@ -210,32 +199,29 @@ namespace Survival.Unity
                 }
             }
 
-            var gloss = SurvivalVisuals.Circle(disc.transform, "Gloss", new Color(1f, 1f, 1f, 0.16f));
-            gloss.raycastTarget = false;
-            Box(gloss.rectTransform, 0.18f, 0.55f, 0.82f, 0.94f);
-
-            // Small cream label with a dark outline, same for every icon (names and timers).
-            var text = HookSkin.Outlined(SurvivalVisuals.Text(root.transform, "Label", label, 15, TextAnchor.MiddleCenter, HookSkin.Cream), 2f);
+            // Bold cream label with a dark outline seated inside the royal-blue plaque so it always reads crisply.
+            var text = HookSkin.Outlined(SurvivalVisuals.Text(frame.transform, "Label", label, 16, TextAnchor.MiddleCenter, HookSkin.Cream), 2f);
             text.fontStyle = FontStyle.Bold;
             text.raycastTarget = false;
-            HookSkin.Fit(text, 10, 15);
-            Box(text.rectTransform, -0.1f, 0f, 1.1f, 0.25f);
+            HookSkin.Fit(text, 10, 16);
+            Box(text.rectTransform, 0.05f, 0.05f, 0.95f, 0.29f);
 
             var badgeSprite = SurvivalArt.Get(HookArtKeys.BadgeFree);
             var badge = badgeSprite != null
-                ? SurvivalVisuals.Image(ring.transform, "FreeBadge", Color.white, badgeSprite)
-                : SurvivalVisuals.Image(ring.transform, "FreeBadge", FreeGreen);
+                ? SurvivalVisuals.Image(frame.transform, "FreeBadge", Color.white, badgeSprite)
+                : SurvivalVisuals.Image(frame.transform, "FreeBadge", FreeGreen);
             badge.preserveAspect = true;
             badge.raycastTarget = false;
-            Box(badge.rectTransform, 0.42f, 0.74f, 1.16f, 1.06f);
+            Box(badge.rectTransform, 0.34f, 0.78f, 1.12f, 1.08f);
             var badgeText = HookSkin.Outlined(SurvivalVisuals.Text(badge.transform, "T", "FREE", 13, TextAnchor.MiddleCenter, HookSkin.Cream), 1.3f);
             badgeText.fontStyle = FontStyle.Bold;
             SurvivalVisuals.Stretch(badgeText.rectTransform);
             badge.gameObject.SetActive(false);
 
-            var dot = SurvivalVisuals.Circle(ring.transform, "Dot", DotRed);
+            var dot = SurvivalVisuals.Circle(frame.transform, "Dot", DotRed);
+            dot.preserveAspect = true;
             dot.raycastTarget = false;
-            Box(dot.rectTransform, 0.70f, 0.70f, 1.02f, 1.02f);
+            Box(dot.rectTransform, 0.72f, 0.74f, 1.04f, 1.04f);
             var dotText = HookSkin.Outlined(SurvivalVisuals.Text(dot.transform, "T", "!", 15, TextAnchor.MiddleCenter, HookSkin.Cream), 1.2f);
             dotText.fontStyle = FontStyle.Bold;
             SurvivalVisuals.Stretch(dotText.rectTransform);

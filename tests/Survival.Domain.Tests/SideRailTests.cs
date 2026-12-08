@@ -17,22 +17,23 @@ public sealed class SideRailTests
     }
 
     [Fact]
-    public void Folds_overflow_behind_more_and_expands()
+    public void Shows_all_entries_down_the_side_without_more()
     {
         var rail = new SideRail();
-        for (var i = 0; i < 7; i++)
+        for (var i = 0; i < 10; i++)
         {
             rail.Register(new RailEntryDef("e" + i, i));
         }
 
-        var collapsed = rail.Visible();
-        Assert.Equal(SideRail.MaxCollapsed, collapsed.Count);
-        Assert.Equal(SideRail.MoreId, collapsed.Last());
-        Assert.Equal(3, rail.Overflow);
+        var visible = rail.Visible();
+        Assert.Equal(10, visible.Count);
+        Assert.DoesNotContain(SideRail.MoreId, visible);
+        Assert.False(rail.NeedsMore);
+        Assert.Equal(0, rail.Overflow);
+        Assert.Equal((0, 7), SideRail.Layout(7));
 
-        rail.Toggle();
-        Assert.Equal(8, rail.Visible().Count);
-        Assert.Equal((1, 2), SideRail.Layout(7));
+        var (_, yTop, _, yBottom) = SideRail.Slot(9, visible.Count);
+        Assert.True(yTop >= 0.89f && yBottom <= 1.001f);
     }
 
     [Fact]

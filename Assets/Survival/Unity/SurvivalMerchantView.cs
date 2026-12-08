@@ -66,7 +66,10 @@ namespace Survival.Unity
 
             var btn = view.TapHudButton(root, "MerchantButton", YTop, view.TapS("merchant.button", "Merchant"), new Color(0.48f, 0.20f, 0.30f, 1f), out var parts);
             _button = parts;
-            var icon = Ornaments.Icon(parts.Icon, "Coin", "coin");
+            var icon = HookSkin.Has(HookArtKeys.MerchantCart)
+                ? HookSkin.Art(parts.Icon, "MerchantArt", HookArtKeys.MerchantCart, SurvivalVisuals.Gold)
+                : Ornaments.Icon(parts.Icon, "Coin", "coin");
+            icon.raycastTarget = false;
             SurvivalVisuals.Stretch(icon.rectTransform);
             view.TapWire(btn, () =>
             {

@@ -60,7 +60,10 @@ namespace Survival.Unity
 
             var btn = view.TapHudButton(root, "BountyBoardButton", YTop, view.TapS("bounty.button", "Bounties"), new Color(0.42f, 0.26f, 0.12f, 1f), out var parts);
             _button = parts;
-            var icon = Ornaments.Icon(parts.Icon, "Scroll", "banner");
+            var icon = HookSkin.Has(HookArtKeys.TavernBoard)
+                ? HookSkin.Art(parts.Icon, "BountyArt", HookArtKeys.TavernBoard, SurvivalVisuals.Gold)
+                : Ornaments.Icon(parts.Icon, "Scroll", "banner");
+            icon.raycastTarget = false;
             SurvivalVisuals.Stretch(icon.rectTransform);
             view.TapWire(btn, () =>
             {
