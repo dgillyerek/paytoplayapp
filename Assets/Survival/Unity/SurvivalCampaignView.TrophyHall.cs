@@ -48,7 +48,7 @@ namespace Survival.Unity
             }
 
             _trophies.Changed += SaveTrophies;
-            RailButton(1, TrophyHallRailName, "\u2655", S("trophy.rail", "TROPHIES"), new Color(0.72f, 0.52f, 0.12f, 1f), OpenTrophyHall, out var badge, out var count);
+            RailButton(1, TrophyHallRailName, "\u2655", S("trophy.rail", "TROPHIES"), new Color(0.72f, 0.52f, 0.12f, 1f), OpenTrophyHall, out var badge, out var count, HookArtKeys.TrophyGold);
             _trophyBadge = badge;
             _trophyBadgeCount = count;
         }

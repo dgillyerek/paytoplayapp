@@ -59,7 +59,7 @@ namespace Survival.Unity
 
             _royalCharter.Changed += OnCharterChanged;
             ApplyLiveEntitlements();
-            RailButton(RoyalCharterRailSlot, RoyalCharterRailName, "\u265B", S("charter.rail", "CHARTER"), new Color(0.52f, 0.24f, 0.62f, 1f), OpenRoyalCharter, out var badge, out var count);
+            RailButton(RoyalCharterRailSlot, RoyalCharterRailName, "\u265B", S("charter.rail", "CHARTER"), new Color(0.52f, 0.24f, 0.62f, 1f), OpenRoyalCharter, out var badge, out var count, HookArtKeys.HeroTome);
             _charterBadge = badge;
             _charterBadgeCount = count;
             SaveRoyalCharter();

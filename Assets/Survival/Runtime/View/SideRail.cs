@@ -9,14 +9,15 @@ namespace Survival.Domain.View
     public sealed record RailEntryDef(string Id, float Order, bool Pinned = false);
 
     /// <summary>
-    /// The slim left rail of round icons for timed and event features (Runner, Events, Oracle, Bounty, Merchant...).
-    /// Collapsed it shows at most <see cref="MaxCollapsed"/> slots: if more are shown the last slot becomes "More",
-    /// which expands the rail into extra columns. Pure model: the Unity view places icons from <see cref="Layout"/>.
+    /// The slim left rail of icons for timed and event features (Runner, Events, Oracle, Bounty, Merchant...).
+    /// All shown entries stack straight down the left edge with no "More" fold; when more than
+    /// <see cref="MaxCollapsed"/> entries are shown, slots compress slightly so they stay above the hero card.
+    /// Pure model: the Unity view places icons from <see cref="Slot(int, int)"/>.
     /// </summary>
     public sealed class SideRail
     {
         public const string MoreId = "rail.more";
-        public const int MaxCollapsed = 5;
+        public const int MaxCollapsed = 9;
 
         private readonly List<RailEntryDef> _entries = new();
         private readonly HashSet<string> _hidden = new();
@@ -93,38 +94,30 @@ namespace Survival.Domain.View
                 .ToList();
         }
 
-        /// <summary>True when there are more shown entries than fit collapsed.</summary>
-        public bool NeedsMore => Ordered().Count > MaxCollapsed;
+        /// <summary>All icons stay directly on the rail; overflow folding is disabled.</summary>
+        public bool NeedsMore => false;
 
-        /// <summary>How many shown entries sit behind "More" while collapsed.</summary>
-        public int Overflow => Math.Max(0, Ordered().Count - (MaxCollapsed - 1));
+        /// <summary>Always 0 since all shown icons render directly on the rail.</summary>
+        public int Overflow => 0;
+
+        /// <summary>Ids to draw, in slot order — every shown entry stacked down the left rail.</summary>
+        public IReadOnlyList<string> Visible() => Ordered();
+
+        /// <summary>Column and row for slot <paramref name="index"/>: single vertical column down the left edge.</summary>
+        public static (int Column, int Row) Layout(int index) => (0, index);
+
+        /// <summary>Slot rect inside the rail as fractions (single column width, y from the top of the rail).</summary>
+        public static (float XMin, float YTop, float XMax, float YBottom) Slot(int index) => Slot(index, MaxCollapsed);
 
         /// <summary>
-        /// Ids to draw, in slot order. Includes <see cref="MoreId"/> last when needed. Collapsed: first
-        /// MaxCollapsed-1 plus More; expanded: all plus More (so it can fold back).
+        /// Slot rect inside the rail when <paramref name="visibleCount"/> icons are shown: uses a steady slot height
+        /// up to <see cref="MaxCollapsed"/> and scales cleanly if more icons are active simultaneously.
         /// </summary>
-        public IReadOnlyList<string> Visible()
+        public static (float XMin, float YTop, float XMax, float YBottom) Slot(int index, int visibleCount)
         {
-            var all = Ordered();
-            if (all.Count <= MaxCollapsed)
-            {
-                return all;
-            }
-
-            var list = _expanded ? all.ToList() : all.Take(MaxCollapsed - 1).ToList();
-            list.Add(MoreId);
-            return list;
-        }
-
-        /// <summary>Column and row for slot <paramref name="index"/>: rows fill top-down, then wrap to a new column.</summary>
-        public static (int Column, int Row) Layout(int index) => (index / MaxCollapsed, index % MaxCollapsed);
-
-        /// <summary>Slot rect inside the rail as fractions (x across one column width, y from the top of the rail).</summary>
-        public static (float XMin, float YTop, float XMax, float YBottom) Slot(int index)
-        {
-            var (col, row) = Layout(index);
-            var h = 1f / MaxCollapsed;
-            return (col * 1.08f, row * h, col * 1.08f + 1f, (row + 1) * h);
+            var rows = Math.Max(MaxCollapsed, visibleCount);
+            var h = 1f / rows;
+            return (0f, index * h, 1f, (index + 1) * h);
         }
     }
 }

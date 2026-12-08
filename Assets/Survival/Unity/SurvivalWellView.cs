@@ -56,7 +56,10 @@ namespace Survival.Unity
 
             var btn = view.TapHudButton(root, "WishingWellButton", YTop, view.TapS("well.button", "Well"), new Color(0.14f, 0.34f, 0.55f, 1f), out var parts);
             _button = parts;
-            var icon = Ornaments.Icon(parts.Icon, "Coin", "coin");
+            var icon = HookSkin.Has(HookArtKeys.WishingWell)
+                ? HookSkin.Art(parts.Icon, "WellArt", HookArtKeys.WishingWell, SurvivalVisuals.Gold)
+                : Ornaments.Icon(parts.Icon, "Coin", "coin");
+            icon.raycastTarget = false;
             SurvivalVisuals.Stretch(icon.rectTransform);
             view.TapWire(btn, () =>
             {

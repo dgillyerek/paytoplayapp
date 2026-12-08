@@ -61,7 +61,7 @@ namespace Survival.Unity
             }
 
             _guild.Changed += SaveGuild;
-            RailButton(3, GuildRailName, "\u2694", S("guild.rail", "GUILD"), new Color(0.16f, 0.48f, 0.36f, 1f), OpenGuild, out var badge, out var count);
+            RailButton(3, GuildRailName, "\u2694", S("guild.rail", "GUILD"), new Color(0.16f, 0.48f, 0.36f, 1f), OpenGuild, out var badge, out var count, HookArtKeys.GuildCrest);
             _guildBadge = badge;
             _guildBadgeCount = count;
         }

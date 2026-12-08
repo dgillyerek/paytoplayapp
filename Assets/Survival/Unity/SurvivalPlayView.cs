@@ -711,7 +711,7 @@ namespace Survival.Unity
         private void BuildEventsRail(ThemePackBinder pack)
         {
             var body = pack.StringOr("hud.events_body", "");
-            _eventsRail = AddRailButton("rail.events", 0.10f, null, pack.StringOr("rail.events", "Events"), new Color(0.45f, 0.20f, 0.62f, 1f), ToggleEventsTip);
+            _eventsRail = AddRailButton("rail.events", 0.10f, HookArtKeys.WarBanner, pack.StringOr("rail.events", "Events"), new Color(0.45f, 0.20f, 0.62f, 1f), ToggleEventsTip);
             if (_eventsRail == null)
             {
                 return;
@@ -720,15 +720,29 @@ namespace Survival.Unity
             // Only while an event is running (there is event text to show).
             SetRailShown("rail.events", RailActionable.Events(body));
 
-            var flame = Ornaments.Icon(_eventsRail.Icon, "Flame", "flame");
-            SurvivalVisuals.Stretch(flame.rectTransform);
-            flame.raycastTarget = false;
+            if (_eventsRail.Icon.childCount == 0)
+            {
+                var flame = Ornaments.Icon(_eventsRail.Icon, "Flame", "flame");
+                SurvivalVisuals.Stretch(flame.rectTransform);
+                flame.raycastTarget = false;
+            }
 
-            // The last line of the events body is the countdown ("Ends 1h 27m"): it becomes the rail label.
+            // Keep "Events" as the clear main label and show the countdown ("1h 27m") in a compact top pill.
             var lines = body.Split('\n');
             if (lines.Length > 0 && lines[lines.Length - 1].StartsWith("Ends ", StringComparison.Ordinal))
             {
-                _eventsRail.SetLabel(lines[lines.Length - 1].Substring(5));
+                var countdown = lines[lines.Length - 1].Substring(5);
+                var pillParent = _eventsRail.Root.Find("Frame") ?? _eventsRail.Root;
+                var pill = SurvivalVisuals.Framed(pillParent, "TimerPill", new Color(0.06f, 0.09f, 0.22f, 0.94f), SurvivalVisuals.GoldLine, 1.5f);
+                pill.raycastTarget = false;
+                pill.rectTransform.anchorMin = new Vector2(0.06f, 0.84f);
+                pill.rectTransform.anchorMax = new Vector2(0.94f, 1.05f);
+                pill.rectTransform.offsetMin = pill.rectTransform.offsetMax = Vector2.zero;
+                var timerText = HookSkin.Outlined(SurvivalVisuals.Text(pill.transform, "T", countdown, 12, TextAnchor.MiddleCenter, SurvivalVisuals.Gold), 1.4f);
+                timerText.fontStyle = FontStyle.Bold;
+                timerText.raycastTarget = false;
+                HookSkin.Fit(timerText, 9, 12);
+                SurvivalVisuals.Stretch(timerText.rectTransform);
             }
 
             // Tap opens a small card beside the rail with the full text.

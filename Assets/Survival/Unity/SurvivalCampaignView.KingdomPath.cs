@@ -1,4 +1,5 @@
 #nullable enable
+using Survival.Domain.Theme;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -29,13 +30,16 @@ namespace Survival.Unity
             {
                 _pathRailBuilt = true;
                 var root = _play!.Root!;
-                var parts = SurvivalSideRail.Round(root, RailPrefix + KingdomPathRailName, null, S("reward_track.rail", "PATH"), new Color(0.20f, 0.42f, 0.70f, 1f));
+                var parts = SurvivalSideRail.Round(root, RailPrefix + KingdomPathRailName, HookArtKeys.ChestMystery, S("reward_track.rail", "PATH"), new Color(0.20f, 0.42f, 0.70f, 1f));
                 var rt = parts.Root;
                 var top = 0.300f + (KingdomPathRailSlot * 0.078f);
                 HookSkin.Box(rt, 0.018f, 1f - (top + 0.070f), 0.150f, 1f - top);
-                var g = HookSkin.Outlined(SurvivalVisuals.Text(parts.Icon, "Glyph", "\u2691", 40, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 2f);
-                g.raycastTarget = false;
-                SurvivalVisuals.Stretch(g.rectTransform);
+                if (parts.Icon.childCount == 0)
+                {
+                    var g = HookSkin.Outlined(SurvivalVisuals.Text(parts.Icon, "Glyph", "\u2691", 40, TextAnchor.MiddleCenter, SurvivalVisuals.Cream), 2f);
+                    g.raycastTarget = false;
+                    SurvivalVisuals.Stretch(g.rectTransform);
+                }
                 parts.Button.onClick.AddListener(() =>
                 {
                     Juice(rt);
