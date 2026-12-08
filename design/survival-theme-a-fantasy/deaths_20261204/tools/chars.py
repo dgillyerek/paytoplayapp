@@ -10,7 +10,7 @@ import deathlib
 importlib.reload(deathlib)
 from deathlib import K, Death, Rig, render_sheet
 
-A = r'C:\Development\paytoplayapp\.claude\worktrees\death-animation\Assets\ThemePack\fantasy_kingdom_a\art'
+A = os.environ.get('DEATH_ART', r'C:\Development\paytoplayapp\.claude\worktrees\death-animation\Assets\ThemePack\fantasy_kingdom_a\art')
 args = sys.argv[sys.argv.index('--') + 1:]
 out = args[0]
 name = args[1]
@@ -35,56 +35,79 @@ SPECS = {}
 
 # ---------------------------------------------------------------------------------------------------------- Lyra
 LYRA_LIE = legs_lie((0.55, 0.05, -0.83), (-0.25, 0.0, -0.97), (0.3, -0.05, -0.95), (-0.45, 0.0, -0.89))
+# v2 (2026-12-06): Lyra. The bolt hits her chest on frame 3 (body snaps back, head whips, left hand flies up), she
+# staggers a step back clutching at it, her knees go and she drops onto them hard (f26), slumps forward losing the
+# fight (head drops, shoulders roll), then folds over onto her right side (impact f46), the head and free arm settle
+# a beat later and she lies curled.
+LYRA_CLUTCH = {'LeftArm': (0.35, 0.35, -0.85), 'LeftForeArm': (0.55, -0.75, 0.3)}
 SPECS['lyra'] = dict(
     rig=A + r'\heroes\3d\lyra\LYRA_blenderig.fbx', stance=A + r'\heroes\3d\lyra\LYRA_blenderig_attack.fbx', frame=0,
     dest=A + r'\heroes\3d\lyra\LYRA_blenderig_dying.fbx',
-    lag={'Head': 2, 'LeftArm': 3, 'LeftForeArm': 3, 'RightArm': 2},
+    lag={'Head': 2, 'LeftArm': 2, 'LeftForeArm': 3, 'RightArm': 2, 'RightForeArm': 3},
     keys=[
         K(0),
-        K(4, 'out', root=(-0.05, 0, 0.0), rot={('Spine', 'L'): -10, ('Spine1', 'L'): -10, ('Spine2', 'L'): -6, ('Head', 'L'): 14},
-          aim={'LeftArm': (0.5, 0.6, -0.6)}, legs=PLANT),
-        K(9, root=(-0.12, 0, -0.01), rot={('Spine', 'L'): -14, ('Spine1', 'L'): -10, ('Spine2', 'L'): -6, ('Head', 'L'): 10},
-          aim={'LeftArm': (0.4, 0.7, -0.5)}, legs={'L': (0, 0, 0), 'R': (-0.14, 0, 0.07)}),
-        K(14, root=(-0.2, 0, -0.04), rot={('Spine', 'L'): -8, ('Spine1', 'L'): -6, ('Head', 'L'): 6},
-          aim={'LeftArm': (0.2, 0.6, -0.75)}, legs={'L': (0, 0, 0), 'R': (-0.3, 0, 0)}),
-        K(22, root=(-0.16, 0, -0.16), rot={('Spine', 'L'): 10, ('Spine1', 'L'): 8, ('Spine2', 'L'): 4, ('Head', 'L'): 18},
-          aim={'LeftArm': (0.2, 0.55, -0.8)}, legs={'L': (0, 0, 0), 'R': (-0.3, 0, 0)}),
-        K(30, 'in', root=(0.12, 0, -0.52), rot={('Spine', 'L'): 14, ('Spine1', 'L'): 10, ('Spine2', 'L'): 6, ('Head', 'L'): 26},
-          aim={'LeftArm': (0.15, 0.4, -0.9)}, legs={'L': (-0.02, 0, 0), 'R': (-0.3, 0, 0)}, down=True),
-        K(34, 'out', root=(0.13, 0, -0.5), rot={('Spine', 'L'): 20, ('Spine1', 'L'): 14, ('Spine2', 'L'): 8, ('Head', 'L'): 30},
-          aim={'LeftArm': (0.2, 0.35, -0.9)}, legs={'L': (-0.02, 0, 0), 'R': (-0.3, 0, 0)}, down=True),
-        K(44, root=(0.1, 0, -0.5), rot={('Spine', 'L'): 6, ('Spine1', 'L'): 4, ('Head', 'L'): 20, ('Spine', 'F'): 6},
-          aim={'LeftArm': (0.05, 0.4, -0.9)}, legs={'L': (-0.02, 0, 0), 'R': (-0.3, 0, 0)}, down=True),
-        K(58, 'in', tilt=[('F', 82), ('L', 18)], root=(0.25, -0.35, -0.75), rot={('Spine', 'L'): 10, ('Head', 'F'): -20, ('Head', 'L'): 10},
-          aim=merge({'LeftArm': (0.5, 0.2, -0.5)}, LYRA_LIE), down=True),
-        K(62, 'out', tilt=[('F', 88), ('L', 16)], root=(0.27, -0.38, -0.78), rot={('Spine', 'L'): 12, ('Head', 'F'): -26, ('Head', 'L'): 14},
-          aim=merge({'LeftArm': (0.55, 0.0, -0.45)}, LYRA_LIE), down=True),
+        K(3, 'out3', root=(-0.09, 0, 0.0), rot={('Spine', 'L'): -15, ('Spine1', 'L'): -13, ('Spine2', 'L'): -8, ('Head', 'L'): 22},
+          aim={'LeftArm': (0.55, 0.65, -0.35), 'LeftForeArm': (0.6, 0.4, 0.6)}, legs=PLANT),
+        K(8, root=(-0.15, 0, -0.02), rot={('Spine', 'L'): -12, ('Spine1', 'L'): -9, ('Spine2', 'L'): -5, ('Head', 'L'): 8},
+          aim=LYRA_CLUTCH, legs={'L': (0, 0, 0), 'R': (-0.15, 0, 0.07)}),
+        K(13, root=(-0.21, 0, -0.04), rot={('Spine', 'L'): -2, ('Spine1', 'L'): 2, ('Head', 'L'): 12},
+          aim=LYRA_CLUTCH, legs={'L': (0, 0, 0), 'R': (-0.3, 0, 0)}),
+        K(19, root=(-0.17, 0, -0.17), rot={('Spine', 'L'): 12, ('Spine1', 'L'): 8, ('Spine2', 'L'): 4, ('Head', 'L'): 20},
+          aim=LYRA_CLUTCH, legs={'L': (0, 0, 0), 'R': (-0.3, 0, 0)}),
+        # knees hit the floor
+        K(26, 'in', root=(0.12, 0, -0.52), rot={('Spine', 'L'): 14, ('Spine1', 'L'): 10, ('Spine2', 'L'): 6, ('Head', 'L'): 26},
+          aim={'LeftArm': (0.15, 0.4, -0.9), 'LeftForeArm': (0.5, -0.3, -0.8)}, legs={'L': (-0.02, 0, 0), 'R': (-0.3, 0, 0)}, down=True),
+        K(29, 'out', root=(0.13, 0, -0.49), rot={('Spine', 'L'): 22, ('Spine1', 'L'): 15, ('Spine2', 'L'): 8, ('Head', 'L'): 34},
+          aim={'LeftArm': (0.2, 0.35, -0.9), 'LeftForeArm': (0.4, 0.0, -0.9)}, legs={'L': (-0.02, 0, 0), 'R': (-0.3, 0, 0)}, down=True),
+        # the last of the fight goes out of her: she sags and starts to tip
+        K(37, root=(0.14, -0.04, -0.52), tilt=[('F', 8)], rot={('Spine', 'L'): 26, ('Spine1', 'L'): 18, ('Head', 'L'): 40, ('Head', 'F'): 10},
+          aim={'LeftArm': (0.1, 0.35, -0.93), 'LeftForeArm': (0.2, 0.1, -0.97)}, legs={'L': (-0.02, 0, 0), 'R': (-0.3, 0, 0)}, down=True),
+        # over onto her right side
+        K(46, 'in', tilt=[('F', 82), ('L', 18)], root=(0.25, -0.35, -0.75), rot={('Spine', 'L'): 10, ('Head', 'F'): -20, ('Head', 'L'): 10},
+          aim=merge({'LeftArm': (0.5, 0.2, -0.5), 'LeftForeArm': (0.7, -0.2, -0.3)}, LYRA_LIE), down=True),
+        K(49, 'out', tilt=[('F', 86), ('L', 16)], root=(0.26, -0.37, -0.77), rot={('Spine', 'L'): 13, ('Head', 'F'): -28, ('Head', 'L'): 14},
+          aim=merge({'LeftArm': (0.55, 0.05, -0.45), 'LeftForeArm': (0.8, -0.3, -0.2)}, LYRA_LIE), down=True),
+        K(56, tilt=[('F', 90), ('L', 16)], root=(0.27, -0.38, -0.78), rot={('Spine', 'L'): 12, ('Head', 'F'): -30, ('Head', 'L'): 16},
+          aim=merge({'LeftArm': (0.6, -0.1, -0.4), 'LeftForeArm': (0.8, -0.45, -0.1)}, LYRA_LIE), down=True),
         K(74, tilt=[('F', 90), ('L', 16)], root=(0.27, -0.38, -0.78), rot={('Spine', 'L'): 12, ('Head', 'F'): -30, ('Head', 'L'): 16},
-          aim=merge({'LeftArm': (0.6, -0.1, -0.4)}, LYRA_LIE), down=True),
+          aim=merge({'LeftArm': (0.6, -0.1, -0.4), 'LeftForeArm': (0.8, -0.45, -0.1)}, LYRA_LIE), down=True),
     ])
 
 # --------------------------------------------------------------------------------------------------- Oakenshield
-# Felled tree: the blow rocks him back, two steps can't catch it, arms fly up and he goes over flat on his back.
-OAK_BACK = merge(legs_lie((0.35, -0.05, -0.94), (-0.2, 0, -0.98), (0.06, 0.05, -1), (0.06, 0.03, -1)),
-                 {'LeftArm': (0.06, 0.8, 0.55), 'RightArm': (0.06, -0.75, 0.6), 'LeftForeArm': (0.06, 0.6, 0.8), 'RightForeArm': (0.06, -0.5, 0.85)})
+# v2 (2026-12-06): the blow to the chest snaps him back on frame 3 (head whips, arms fly), two steps back can't catch
+# it, the knees buckle and he sits down hard (f30), the back slams down (f34) and the head rebounds a beat later; one
+# knee rolls out, the left arm lies flung out, the right falls across his hip. No stiff plank, no T arms.
+# 'waim' directions are in the standing body's frame: F forward (he falls back, so his head ends toward -F), L left.
+OAK_LIE = {'LeftUpLeg': (0.72, 0.66, 0.06), 'LeftLeg': (0.88, -0.2, -0.05), 'RightUpLeg': (0.97, -0.22, 0.04), 'RightLeg': (0.95, 0.06, -0.04),
+           'LeftArm': (-0.3, 0.95, 0.05), 'LeftForeArm': (-0.85, 0.5, 0.05), 'RightArm': (0.5, -0.85, 0.08), 'RightForeArm': (0.95, 0.2, 0.1)}
+OAK_FLING = {'LeftArm': (0.55, 0.65, 0.3), 'LeftForeArm': (0.6, 0.3, 0.75), 'RightArm': (-0.25, -0.85, -0.1), 'RightForeArm': (-0.2, -0.6, 0.45)}
 SPECS['oakenshield'] = dict(
     rig=A + r'\heroes\3d\oakenshield\OAKENSHIELD_blenderig.fbx', stance=A + r'\heroes\3d\oakenshield\OAKENSHIELD_blenderig_attack.fbx', frame=0,
     dest=A + r'\heroes\3d\oakenshield\OAKENSHIELD_blenderig_dying.fbx',
-    lag={'Head': 3, 'LeftArm': 2, 'RightArm': 2, 'LeftForeArm': 4, 'RightForeArm': 4},
+    lag={'Head': 2, 'LeftArm': 2, 'RightArm': 2, 'LeftForeArm': 3, 'RightForeArm': 3},
     keys=[
         K(0),
-        K(5, 'out', root=(-0.07, 0, -0.01), rot={('Spine', 'L'): -12, ('Spine1', 'L'): -10, ('Spine2', 'L'): -8, ('Head', 'L'): 12}, legs=PLANT),
-        K(12, root=(-0.18, 0, -0.02), rot={('Spine', 'L'): -14, ('Spine1', 'L'): -12, ('Spine2', 'L'): -8, ('Head', 'L'): 8},
-          legs={'L': (0, 0, 0), 'R': (-0.3, 0, 0.06)}),
-        K(17, root=(-0.32, 0, -0.04), rot={('Spine', 'L'): -12, ('Spine1', 'L'): -10, ('Head', 'L'): 6},
-          aim={'LeftArm': (0.55, 0.6, 0.3), 'RightArm': (0.6, -0.55, 0.35)}, legs={'L': (-0.25, 0, 0.08), 'R': (-0.36, 0, 0)}),
-        K(23, tilt=[('L', -16)], root=(-0.45, 0, -0.06), rot={('Spine', 'L'): -8, ('Head', 'L'): 14},
-          aim={'LeftArm': (0.6, 0.55, 0.55), 'RightArm': (0.65, -0.5, 0.55)}, legs={'L': (-0.5, 0, 0), 'R': (-0.38, 0, 0)}),
-        K(37, 'in', tilt=[('L', -88)], root=(-1.25, 0, -0.85), rot={('Head', 'L'): 20},
-          aim=merge(OAK_BACK, {'LeftArm': (0.3, 0.8, 0.5), 'RightArm': (0.3, -0.75, 0.55)}), down=True),
-        K(41, 'out', tilt=[('L', -82)], root=(-1.27, 0, -0.84), rot={('Head', 'L'): 6}, aim=OAK_BACK, down=True),
-        K(47, 'io', tilt=[('L', -90)], root=(-1.28, 0, -0.86), rot={('Head', 'L'): -4, ('Head', 'U'): 20}, aim=OAK_BACK, down=True),
-        K(64, tilt=[('L', -90)], root=(-1.28, 0, -0.86), rot={('Head', 'L'): -6, ('Head', 'U'): 32}, aim=OAK_BACK, down=True),
+        # hit: chest punched back, head whips forward against it, arms thrown forward
+        K(3, 'out3', root=(-0.1, 0, 0.0), rot={('Spine', 'L'): -18, ('Spine1', 'L'): -15, ('Spine2', 'L'): -10, ('Head', 'L'): 26},
+          aim={'LeftArm': (0.6, 0.5, -0.3), 'LeftForeArm': (0.85, 0.3, 0.1), 'RightArm': (0.65, -0.45, -0.25), 'RightForeArm': (0.85, -0.25, 0.15)}, legs=PLANT),
+        K(7, root=(-0.15, 0, -0.02), rot={('Spine', 'L'): -11, ('Spine1', 'L'): -9, ('Spine2', 'L'): -6, ('Head', 'L'): 8},
+          aim={'LeftArm': (0.45, 0.7, -0.1), 'LeftForeArm': (0.5, 0.5, 0.5), 'RightArm': (0.5, -0.65, -0.05), 'RightForeArm': (0.55, -0.45, 0.55)},
+          legs={'L': (0, 0, 0), 'R': (-0.13, 0, 0.07)}),
+        K(12, root=(-0.25, 0, -0.03), rot={('Spine', 'L'): -12, ('Spine1', 'L'): -10, ('Head', 'L'): 4},
+          aim=OAK_FLING, legs={'L': (0, 0, 0), 'R': (-0.3, 0, 0)}),
+        K(17, root=(-0.37, 0, -0.04), tilt=[('L', -6)], rot={('Spine', 'L'): -12, ('Spine1', 'L'): -10, ('Head', 'L'): 10},
+          aim=OAK_FLING, legs={'L': (-0.28, 0, 0.07), 'R': (-0.32, 0, 0)}),
+        K(21, root=(-0.48, 0, -0.08), tilt=[('L', -14)], rot={('Spine', 'L'): -8, ('Head', 'L'): 16},
+          aim=OAK_FLING, legs={'L': (-0.44, 0, 0), 'R': (-0.34, 0, 0)}),
+        # knees buckle, he sits down hard
+        K(30, 'in', tilt=[('L', -40)], root=(-0.72, 0, -0.62), rot={('Spine', 'L'): 6, ('Spine1', 'L'): 4, ('Head', 'L'): 26},
+          aim={'LeftArm': (0.5, 0.7, 0.25), 'LeftForeArm': (0.55, 0.4, 0.7)}, waim={'LeftUpLeg': (0.9, 0.3, 0.3), 'LeftLeg': (0.6, 0.1, -0.8),
+          'RightUpLeg': (0.95, -0.2, 0.22), 'RightLeg': (0.6, -0.08, -0.8), 'RightArm': (-0.55, -0.6, -0.55), 'RightForeArm': (-0.6, -0.3, -0.75)}, down=True),
+        # the back slams down
+        K(35, 'in', tilt=[('L', -88)], root=(-1.0, 0, -0.84), rot={('Head', 'L'): 24}, waim=OAK_LIE, down=True),
+        K(38, 'out', tilt=[('L', -82)], root=(-1.0, 0, -0.82), rot={('Head', 'L'): -8, ('Spine', 'L'): -4}, waim=OAK_LIE, down=True),
+        K(44, tilt=[('L', -90)], root=(-1.0, 0, -0.85), rot={('Head', 'L'): -2, ('Head', 'U'): 28, ('Spine', 'U'): 6}, waim=OAK_LIE, down=True),
+        K(64, tilt=[('L', -90)], root=(-1.0, 0, -0.85), rot={('Head', 'L'): -2, ('Head', 'U'): 32, ('Spine', 'U'): 6}, waim=OAK_LIE, down=True),
     ])
 
 # --------------------------------------------------------------------------------------------------------- Rowan
@@ -144,26 +167,37 @@ SPECS['bonequill'] = dict(
 # drops straight back, limp, arms spread.
 VES_BACK = merge(legs_lie((0.08, 0.06, -1), (0.06, 0.08, -1), (0.25, -0.05, -0.97), (-0.15, -0.06, -0.98)),
                  {'LeftArm': (0.06, 0.9, 0.42), 'RightArm': (0.06, -0.85, 0.5), 'LeftForeArm': (0.06, 0.7, 0.7), 'RightForeArm': (0.06, -0.6, 0.8)})
+# v2 (2026-12-06): Vespera. The blast lifts her: frame 3 she arches back hard, arms thrown wide, and rises onto her
+# toes for a short hang (f8-13, not most of a second). Then the knees give and she twists to her right as she goes,
+# landing on her back and right side (f33) with the head snapping back a beat later; she lies turned, one arm flung
+# out bent, the other across her body, knees drawn together and fallen to the side.
+VES_LIE = {'LeftArm': (0.35, -0.3, 0.3), 'LeftForeArm': (0.2, -0.95, 0.1), 'RightArm': (-0.25, -0.95, 0.05), 'RightForeArm': (-0.8, -0.55, 0.05)}
+VES_LEGS = legs_lie((0.35, -0.35, -0.85), (-0.1, 0.25, -0.95), (0.25, -0.4, -0.88), (-0.15, 0.2, -0.95))
 SPECS['vespera'] = dict(
     rig=A + r'\enemies\3d\vespera\VESPERA_blenderig.fbx', stance=A + r'\enemies\3d\vespera\VESPERA_blenderig_attack.fbx', frame=0,
     dest=A + r'\enemies\3d\vespera\VESPERA_blenderig_dying.fbx', roots=['Spine1', 'LeftUpLeg', 'RightUpLeg'],
-    lag={'Head': 3, 'LeftArm': 2, 'RightArm': 2, 'LeftForeArm': 4, 'RightForeArm': 4},
+    lag={'Head': 2, 'LeftArm': 2, 'RightArm': 2, 'LeftForeArm': 3, 'RightForeArm': 3},
     keys=[
         K(0),
-        K(5, 'out', root=(-0.05, 0, 0), rot={('Spine1', 'L'): -14, ('Spine2', 'L'): -16, ('Head', 'L'): -26},
-          aim={'LeftArm': (-0.1, 0.9, 0.1), 'RightArm': (-0.1, -0.9, 0.1)}, legs=PLANT),
-        K(16, root=(-0.07, 0, 0.05), rot={('Spine1', 'L'): -18, ('Spine2', 'L'): -20, ('Head', 'L'): -34},
-          aim={'LeftArm': (-0.15, 0.8, 0.5), 'RightArm': (-0.15, -0.8, 0.5)}, legs={'L': (-0.02, 0, 0.04), 'R': (-0.02, 0, 0.04)},
-          footdir={'L': (0.3, 0, -0.95), 'R': (0.3, 0, -0.95)}),
-        K(22, root=(-0.08, 0, 0.05), rot={('Spine1', 'L'): -20, ('Spine2', 'L'): -20, ('Head', 'L'): -36},
-          aim={'LeftArm': (-0.2, 0.75, 0.6), 'RightArm': (-0.2, -0.75, 0.6)}, legs={'L': (-0.02, 0, 0.05), 'R': (-0.02, 0, 0.05)},
-          footdir={'L': (0.3, 0, -0.95), 'R': (0.3, 0, -0.95)}),
-        K(27, root=(-0.1, 0, -0.04), tilt=[('L', -10)], rot={('Spine1', 'L'): -6, ('Spine2', 'L'): -4, ('Head', 'L'): 20},
-          aim={'LeftArm': (0.0, 0.7, 0.3), 'RightArm': (0.0, -0.7, 0.3)}, legs={'L': (-0.02, 0, 0), 'R': (-0.02, 0, 0)}),
-        K(39, 'in', tilt=[('L', -88)], root=(-1.05, 0, -0.86), rot={('Head', 'L'): 26}, aim=VES_BACK, down=True),
-        K(43, 'out', tilt=[('L', -83)], root=(-1.07, 0, -0.85), rot={('Head', 'L'): 4}, aim=VES_BACK, down=True),
-        K(50, tilt=[('L', -90)], root=(-1.08, 0, -0.86), rot={('Head', 'L'): -2, ('Head', 'U'): -28}, aim=VES_BACK, down=True),
-        K(64, tilt=[('L', -90)], root=(-1.08, 0, -0.86), rot={('Head', 'L'): -4, ('Head', 'U'): -36}, aim=VES_BACK, down=True),
+        K(3, 'out3', root=(-0.06, 0, 0.01), rot={('Spine1', 'L'): -18, ('Spine2', 'L'): -18, ('Head', 'L'): -30},
+          aim={'LeftArm': (-0.25, 0.9, 0.2), 'LeftForeArm': (-0.1, 0.7, 0.6), 'RightArm': (-0.25, -0.9, 0.2), 'RightForeArm': (-0.1, -0.7, 0.6)}, legs=PLANT),
+        K(8, root=(-0.08, 0, 0.05), rot={('Spine1', 'L'): -20, ('Spine2', 'L'): -20, ('Head', 'L'): -36},
+          aim={'LeftArm': (-0.15, 0.75, 0.6), 'LeftForeArm': (0.05, 0.45, 0.9), 'RightArm': (-0.15, -0.75, 0.6), 'RightForeArm': (0.05, -0.45, 0.9)},
+          legs={'L': (-0.02, 0, 0.05), 'R': (-0.02, 0, 0.05)}, footdir={'L': (0.3, 0, -0.95), 'R': (0.3, 0, -0.95)}),
+        K(13, root=(-0.09, 0, 0.05), rot={('Spine1', 'L'): -21, ('Spine2', 'L'): -20, ('Head', 'L'): -38},
+          aim={'LeftArm': (-0.2, 0.7, 0.65), 'LeftForeArm': (0.0, 0.4, 0.92), 'RightArm': (-0.2, -0.7, 0.65), 'RightForeArm': (0.0, -0.4, 0.92)},
+          legs={'L': (-0.02, 0, 0.05), 'R': (-0.02, 0, 0.05)}, footdir={'L': (0.3, 0, -0.95), 'R': (0.3, 0, -0.95)}),
+        # the knees give, she turns to her right as she drops
+        K(20, root=(-0.1, 0, -0.14), tilt=[('U', -18)], rot={('Spine1', 'L'): -4, ('Spine2', 'L'): 0, ('Head', 'L'): 18},
+          aim={'LeftArm': (0.2, 0.6, 0.1), 'LeftForeArm': (0.5, 0.2, 0.3), 'RightArm': (0.0, -0.8, 0.0), 'RightForeArm': (0.2, -0.6, 0.4)},
+          legs={'L': (-0.02, 0, 0), 'R': (-0.02, 0, 0)}),
+        K(26, 'in', root=(-0.32, -0.1, -0.48), tilt=[('U', -35), ('L', -30)], rot={('Spine1', 'L'): 6, ('Head', 'L'): 24},
+          aim={'LeftArm': (0.3, 0.3, 0.2), 'LeftForeArm': (0.5, -0.4, 0.3), 'RightArm': (-0.2, -0.85, -0.3), 'RightForeArm': (-0.3, -0.6, -0.5)}),
+        # lands on her back and right side
+        K(33, 'in', tilt=[('U', -35), ('L', -86), ('F', 22)], root=(-0.95, -0.25, -0.86), rot={('Head', 'L'): 24}, aim=VES_LEGS, waim=VES_LIE, down=True),
+        K(36, 'out', tilt=[('U', -35), ('L', -81), ('F', 20)], root=(-0.96, -0.25, -0.84), rot={('Head', 'L'): -6}, aim=VES_LEGS, waim=VES_LIE, down=True),
+        K(43, tilt=[('U', -35), ('L', -88), ('F', 24)], root=(-0.97, -0.26, -0.86), rot={('Head', 'L'): -2, ('Head', 'U'): -30}, aim=VES_LEGS, waim=VES_LIE, down=True),
+        K(64, tilt=[('U', -35), ('L', -88), ('F', 24)], root=(-0.97, -0.26, -0.86), rot={('Head', 'L'): -2, ('Head', 'U'): -34}, aim=VES_LEGS, waim=VES_LIE, down=True),
     ])
 
 # ----------------------------------------------------------------------------------------------------- Seraphine
@@ -173,31 +207,37 @@ SB = {'LeftLeg': 'LeftUpLeg.001', 'LeftFoot': 'LeftUpLeg.002', 'RightLeg': 'Righ
 SER_FLAT = merge(legs_lie((-0.08, 0.08, -1), (-0.06, 0.05, -1), (-0.08, -0.06, -1), (-0.1, -0.02, -1)),
                  {'LeftArm': (-0.08, 0.45, 0.88), 'RightArm': (-0.08, -0.9, -0.3), 'LeftForeArm': (-0.08, -0.2, 0.95),
                   'RightForeArm': (-0.08, -0.6, -0.8)})
+# v2 (2026-12-06): Seraphine. Wounded on frame 3 she folds forward, stumbles two steps, and her knees hit the floor
+# (f24, feet behind her: a real kneel, where v1 keyed the feet in front and left her crouched in the air), she
+# sways, falls forward onto her front (impact f44) and the wings drop a beat after. One arm under, one reaching out.
+SER_LIE = {'LeftUpLeg': (-0.85, 0.5, -0.05), 'LeftLeg': (-0.97, -0.1, -0.05), 'RightUpLeg': (-0.97, -0.15, -0.03), 'RightLeg': (-0.95, -0.3, -0.03),
+           'LeftArm': (0.5, 0.85, -0.05), 'LeftForeArm': (0.9, 0.4, -0.05), 'RightArm': (-0.35, -0.9, -0.05), 'RightForeArm': (-0.9, -0.35, -0.05)}
 SPECS['seraphine'] = dict(
     rig=A + r'\preview_new_chars\seraphine\SERAPHINE_rig_rest.fbx', stance=A + r'\preview_new_chars\seraphine\SERAPHINE_idle.fbx', frame=None,
     dest=A + r'\preview_new_chars\seraphine\SERAPHINE_dying.fbx', bones=SB,
     lag={'Head': 2, 'LeftArm': 2, 'RightArm': 2, 'LeftForeArm': 3, 'RightForeArm': 3},
     keys=[
         K(0),
-        K(4, 'out', root=(0.02, 0, -0.01), rot={('Spine', 'L'): 14, ('Spine1', 'L'): 12, ('Spine2', 'L'): 6, ('Head', 'L'): -10}, legs=PLANT),
-        K(10, root=(0.15, 0, -0.04), rot={('Spine', 'L'): 18, ('Spine1', 'L'): 12, ('Head', 'L'): 10},
+        K(3, 'out3', root=(0.0, 0, -0.02), rot={('Spine', 'L'): 18, ('Spine1', 'L'): 14, ('Spine2', 'L'): 6, ('Head', 'L'): -12},
+          aim={'LeftArm': (0.45, 0.35, -0.8), 'RightArm': (0.45, -0.35, -0.8)}, legs=PLANT),
+        K(9, root=(0.15, 0, -0.05), rot={('Spine', 'L'): 18, ('Spine1', 'L'): 12, ('Head', 'L'): 10},
           aim={'LeftArm': (0.4, 0.4, -0.8), 'RightArm': (0.4, -0.4, -0.8)}, legs={'L': (0.3, 0, 0.07), 'R': (0, 0, 0)}),
-        K(15, root=(0.36, 0, -0.08), rot={('Spine', 'L'): 22, ('Spine1', 'L'): 14, ('Head', 'L'): 6},
-          aim={'LeftArm': (0.5, 0.35, -0.75), 'RightArm': (0.5, -0.35, -0.75)}, legs={'L': (0.42, 0, 0), 'R': (0.2, 0, 0.08)}),
-        K(20, root=(0.55, 0, -0.14), rot={('Spine', 'L'): 30, ('Spine1', 'L'): 20, ('Head', 'L'): -4},
-          aim={'LeftArm': (0.7, 0.3, -0.6), 'RightArm': (0.7, -0.3, -0.6)}, legs={'L': (0.42, 0, 0), 'R': (0.62, 0, 0)}),
-        K(28, 'in', tilt=[('L', 55)], root=(0.75, 0, -0.5), rot={('Spine', 'L'): 6, ('Head', 'L'): -30},
-          aim={'LeftArm': (0.0, 0.25, -1), 'RightArm': (0.0, -0.25, -1), 'LeftForeArm': (0.0, 0.1, -1), 'RightForeArm': (0.0, -0.1, -1)},
-          legs={'L': (0.42, 0, 0), 'R': (0.62, 0, 0)}, down=True),
-        K(32, 'out', tilt=[('L', 50)], root=(0.75, 0, -0.48), rot={('Spine', 'L'): 4, ('Head', 'L'): -26},
-          aim={'LeftArm': (0.05, 0.25, -1), 'RightArm': (0.05, -0.25, -1), 'LeftForeArm': (0.0, 0.1, -1), 'RightForeArm': (0.0, -0.1, -1)},
-          legs={'L': (0.42, 0, 0), 'R': (0.62, 0, 0)}, down=True),
-        K(42, tilt=[('L', 56)], root=(0.76, 0, -0.52), rot={('Spine', 'L'): 10, ('Head', 'L'): 10},
-          aim={'LeftArm': (0.1, 0.3, -1), 'RightArm': (0.1, -0.3, -1), 'LeftForeArm': (0.1, 0.1, -1), 'RightForeArm': (0.1, -0.1, -1)},
-          legs={'L': (0.42, 0, 0), 'R': (0.62, 0, 0)}, down=True),
-        K(51, 'in', tilt=[('L', 88)], root=(0.95, 0, -0.86), rot={('Head', 'L'): -20, ('Head', 'U'): 30}, aim=SER_FLAT, down=True),
-        K(55, 'out', tilt=[('L', 84)], root=(0.96, 0, -0.85), rot={('Head', 'L'): -26, ('Head', 'U'): 40}, aim=SER_FLAT, down=True),
-        K(68, tilt=[('L', 90)], root=(0.96, 0, -0.86), rot={('Head', 'L'): -30, ('Head', 'U'): 48}, aim=SER_FLAT, down=True),
+        K(14, root=(0.32, 0, -0.08), rot={('Spine', 'L'): 22, ('Spine1', 'L'): 14, ('Head', 'L'): 6},
+          aim={'LeftArm': (0.5, 0.35, -0.75), 'RightArm': (0.5, -0.35, -0.75)}, legs={'L': (0.4, 0, 0), 'R': (0.18, 0, 0.08)}),
+        K(18, root=(0.36, 0, -0.18), rot={('Spine', 'L'): 18, ('Head', 'L'): 4},
+          aim={'LeftArm': (0.5, 0.35, -0.75), 'RightArm': (0.5, -0.35, -0.75)}, legs={'L': (0.4, 0, 0), 'R': (0.4, 0, 0)}),
+        # knees on the floor, feet behind
+        K(24, 'in', root=(0.4, 0, -0.5), rot={('Spine', 'L'): 16, ('Spine1', 'L'): 10, ('Head', 'L'): 24},
+          aim={'LeftArm': (0.15, 0.3, -0.95), 'RightArm': (0.15, -0.3, -0.95)}, legs={'L': (0.0, 0, 0), 'R': (0.0, 0, 0)}, down=True),
+        K(27, 'out', root=(0.4, 0, -0.48), rot={('Spine', 'L'): 24, ('Spine1', 'L'): 14, ('Head', 'L'): 32},
+          aim={'LeftArm': (0.2, 0.3, -0.92), 'RightArm': (0.2, -0.3, -0.92)}, legs={'L': (0.0, 0, 0), 'R': (0.0, 0, 0)}, down=True),
+        K(34, root=(0.42, 0.03, -0.5), tilt=[('F', -6)], rot={('Spine', 'L'): 30, ('Spine1', 'L'): 18, ('Head', 'L'): 40},
+          aim={'LeftArm': (0.15, 0.35, -0.92), 'RightArm': (0.15, -0.3, -0.94)}, legs={'L': (0.0, 0, 0), 'R': (0.0, 0, 0)}, down=True),
+        # forward onto her front
+        K(44, 'in', tilt=[('L', 88)], root=(1.0, 0, -0.86), rot={('Head', 'L'): -20, ('Head', 'U'): 30}, waim=SER_LIE, down=True),
+        K(47, 'out', tilt=[('L', 84)], root=(1.01, 0, -0.85), rot={('Head', 'L'): -26, ('Head', 'U'): 40}, waim=SER_LIE, down=True),
+        K(54, tilt=[('L', 90)], root=(1.01, 0, -0.86), rot={('Head', 'L'): -30, ('Head', 'U'): 46}, waim=SER_LIE, down=True),
+        K(68, tilt=[('L', 90)], root=(1.01, 0, -0.86), rot={('Head', 'L'): -30, ('Head', 'U'): 46}, waim=SER_LIE, down=True),
     ])
 
 # -------------------------------------------------------------------------------------------------------- Kaelen
@@ -207,28 +247,42 @@ KB = {'LeftForeArm': 'LeftArm.001', 'LeftHand': 'LeftArm.002', 'RightForeArm': '
 KAE_FACE = merge(legs_lie((-0.08, 0.1, -1), (-0.06, 0.05, -1), (-0.08, -0.08, -1), (-0.1, -0.05, -1)),
                  {'LeftArm': (-0.08, 0.9, 0.3), 'RightArm': (-0.08, -0.35, -0.95), 'LeftForeArm': (-0.08, 0.4, 0.9),
                   'RightForeArm': (-0.08, -0.25, -0.95)})
+# v2 (2026-12-06): Kaelen. Run through on frame 3 he doubles over the wound, lurches a step, drops onto his right
+# knee (f18) with the swords dragging, tries once to push back up (f24-28), loses it and pitches forward onto his
+# face (impact f42); he lies with one arm reaching ahead and one knee drawn out to the side, not a straight plank.
+# v3: the left shin was turned 35 deg sideways off the thigh (a knee bent sideways, flat on the floor); the joint
+# limits turned that into a knee bent up with the foot in the air. Now the leg lies nearly straight
+# (thigh at the hip's abduction range, shin in line with it; the hip's outward roll gives a relaxed frog-leg).
+KAE_LIE = {'LeftUpLeg': (-0.72, 0.68, -0.15), 'LeftLeg': (-0.72, 0.67, -0.18), 'RightUpLeg': (-0.97, -0.15, -0.03), 'RightLeg': (-0.96, -0.26, -0.05),
+           'LeftArm': (0.55, 0.82, -0.05), 'LeftForeArm': (0.92, 0.35, -0.05), 'RightArm': (-0.45, -0.88, -0.05), 'RightForeArm': (-0.92, -0.3, -0.05),
+           # on his back the feet relax toes-up and a little out (v2 forced them ~90 deg into the floor)
+           'LeftFoot': (-0.68, 0.38, -0.63), 'RightFoot': (-0.74, -0.2, -0.64)}
 SPECS['kaelen'] = dict(
     rig=A + r'\preview_new_chars\kaelen\KAELEN_rig_rest.fbx', stance=A + r'\preview_new_chars\kaelen\KAELEN_idle.fbx', frame=None,
     dest=A + r'\preview_new_chars\kaelen\KAELEN_dying.fbx', bones=KB,
-    lag={'Head': 3, 'LeftArm': 2, 'RightArm': 2, 'LeftForeArm': 4, 'RightForeArm': 4},
+    lag={'Head': 2, 'LeftArm': 2, 'RightArm': 2, 'LeftForeArm': 3, 'RightForeArm': 3},
     keys=[
         K(0),
-        K(4, 'out', root=(0.03, 0, -0.01), rot={('Spine', 'L'): 18, ('Spine1', 'L'): 14, ('Head', 'L'): -12},
-          aim={'LeftArm': (0.3, 0.35, -0.9), 'RightArm': (0.3, -0.35, -0.9)}, legs=PLANT),
-        K(10, root=(0.16, 0, -0.05), rot={('Spine', 'L'): 16, ('Spine1', 'L'): 12, ('Head', 'L'): 10},
-          aim={'LeftArm': (0.15, 0.3, -0.95), 'RightArm': (0.15, -0.3, -0.95)}, legs={'L': (0.32, 0, 0.06), 'R': (0, 0, 0)}),
-        K(14, root=(0.24, 0, -0.08), rot={('Spine', 'L'): 14, ('Head', 'L'): 14}, legs={'L': (0.36, 0, 0), 'R': (0, 0, 0)}),
-        K(21, 'in', root=(0.22, 0, -0.42), rot={('Spine', 'L'): 20, ('Spine1', 'L'): 12, ('Head', 'L'): 26},
+        K(3, 'out3', root=(-0.04, 0, -0.02), rot={('Spine', 'L'): 22, ('Spine1', 'L'): 16, ('Head', 'L'): -14},
+          aim={'LeftArm': (0.35, 0.35, -0.85), 'RightArm': (0.35, -0.35, -0.85)}, legs=PLANT),
+        K(8, root=(0.12, 0, -0.05), rot={('Spine', 'L'): 18, ('Spine1', 'L'): 12, ('Head', 'L'): 8},
+          aim={'LeftArm': (0.15, 0.3, -0.95), 'RightArm': (0.15, -0.3, -0.95)}, legs={'L': (0.3, 0, 0.07), 'R': (0, 0, 0)}),
+        K(12, root=(0.22, 0, -0.1), rot={('Spine', 'L'): 16, ('Head', 'L'): 14}, legs={'L': (0.36, 0, 0), 'R': (0, 0, 0)}),
+        # down on the right knee
+        K(18, 'in', root=(0.22, 0, -0.42), rot={('Spine', 'L'): 22, ('Spine1', 'L'): 12, ('Head', 'L'): 26},
           aim={'LeftArm': (0.05, 0.3, -0.95), 'RightArm': (0.1, -0.25, -0.95)}, legs={'L': (0.36, 0, 0), 'R': (-0.12, 0, 0)}, down=True),
-        K(25, 'out', root=(0.22, 0, -0.4), rot={('Spine', 'L'): 26, ('Spine1', 'L'): 16, ('Head', 'L'): 32},
+        K(21, 'out', root=(0.22, 0, -0.4), rot={('Spine', 'L'): 28, ('Spine1', 'L'): 16, ('Head', 'L'): 34},
           aim={'LeftArm': (0.1, 0.3, -0.95), 'RightArm': (0.15, -0.25, -0.95)}, legs={'L': (0.36, 0, 0), 'R': (-0.12, 0, 0)}, down=True),
-        K(36, root=(0.2, 0, -0.38), rot={('Spine', 'L'): 4, ('Spine1', 'L'): 2, ('Head', 'L'): 4, ('Spine', 'F'): -6},
+        # one try to rise
+        K(27, root=(0.2, 0, -0.36), rot={('Spine', 'L'): 4, ('Spine1', 'L'): 2, ('Head', 'L'): 4, ('Spine', 'F'): -6},
           aim={'LeftArm': (0.2, 0.35, -0.9), 'RightArm': (0.2, -0.3, -0.9)}, legs={'L': (0.36, 0, 0), 'R': (-0.12, 0, 0)}, down=True),
-        K(42, root=(0.21, 0, -0.39), rot={('Spine', 'L'): 14, ('Spine1', 'L'): 8, ('Head', 'L'): 24, ('Spine', 'F'): 4},
-          aim={'LeftArm': (0.1, 0.3, -0.95), 'RightArm': (0.1, -0.3, -0.95)}, legs={'L': (0.36, 0, 0), 'R': (-0.12, 0, 0)}, down=True),
-        K(54, 'in', tilt=[('L', 88)], root=(0.95, 0, -0.86), rot={('Head', 'U'): -30, ('Head', 'L'): -10}, aim=KAE_FACE, down=True),
-        K(58, 'out', tilt=[('L', 83)], root=(0.97, 0, -0.85), rot={('Head', 'U'): -36, ('Head', 'L'): -16}, aim=KAE_FACE, down=True),
-        K(72, tilt=[('L', 90)], root=(0.97, 0, -0.86), rot={('Head', 'U'): -42, ('Head', 'L'): -20}, aim=KAE_FACE, down=True),
+        K(33, root=(0.22, 0, -0.4), rot={('Spine', 'L'): 20, ('Spine1', 'L'): 12, ('Head', 'L'): 30, ('Spine', 'F'): 4},
+          aim={'LeftArm': (0.15, 0.3, -0.95), 'RightArm': (0.1, -0.3, -0.95)}, legs={'L': (0.36, 0, 0), 'R': (-0.12, 0, 0)}, down=True),
+        # pitches onto his face
+        K(42, 'in', tilt=[('L', 88)], root=(0.95, 0, -0.86), rot={('Head', 'U'): -30, ('Head', 'L'): -10}, waim=KAE_LIE, down=True),
+        K(45, 'out', tilt=[('L', 83)], root=(0.97, 0, -0.85), rot={('Head', 'U'): -36, ('Head', 'L'): -16}, waim=KAE_LIE, down=True),
+        K(52, tilt=[('L', 90)], root=(0.97, 0, -0.86), rot={('Head', 'U'): -42, ('Head', 'L'): -20}, waim=KAE_LIE, down=True),
+        K(72, tilt=[('L', 90)], root=(0.97, 0, -0.86), rot={('Head', 'U'): -42, ('Head', 'L'): -20}, waim=KAE_LIE, down=True),
     ])
 
 # ------------------------------------------------------------------------------------------------------ Ironhowl
@@ -237,32 +291,44 @@ SPECS['kaelen'] = dict(
 # bent, the top arm falling across in front of him.
 IH_SIDE = merge(legs_lie((0.6, 0.06, -0.8), (-0.5, 0.06, -0.87), (0.5, 0.06, -0.87), (-0.6, 0.06, -0.8)),
                 {'RightArm': (0.85, 0.06, 0.5), 'RightForeArm': (0.95, 0.06, 0.3), 'LeftArm': (0.6, 0.25, -0.75), 'LeftForeArm': (0.85, 0.3, -0.4)})
+# v2 (2026-12-06): the killing blow snaps the boss's head and chest back on frame 3; he throws his arms out wide (the
+# forearms too: v1 aimed only the upper arms, so the howl read as the guard pose) for a short howl (f7-14), his legs
+# go and he drops onto both knees with a thud (f24, small rebound), sways upright one beat, and topples onto his right
+# side (impact f44, v1 took until f54), the top arm swinging across a beat after the body.
 SPECS['ironhowl'] = dict(
     rig=A + r'\enemies\3d\ironhowl\IRONHOWL_rig.fbx', stance=A + r'\enemies\3d\ironhowl\IRONHOWL_rig_attack.fbx', frame=None,
     dest=A + r'\enemies\3d\ironhowl\IRONHOWL_rig_dying.fbx', armature_only=True,
     lag={'Head': 3, 'LeftArm': 2, 'RightArm': 2, 'LeftForeArm': 4, 'RightForeArm': 4},
     keys=[
         K(0),
-        K(6, 'out', root=(-0.06, 0, 0.02), rot={('Spine', 'L'): -12, ('Spine1', 'L'): -10, ('Spine2', 'L'): -8, ('Head', 'L'): -30},
-          aim={'LeftArm': (0.15, 0.85, 0.4), 'RightArm': (0.15, -0.85, 0.4)}, legs=PLANT),
-        K(13, root=(-0.08, 0, 0.02), rot={('Spine', 'L'): -16, ('Spine1', 'L'): -14, ('Spine2', 'L'): -10, ('Head', 'L'): -42},
-          aim={'LeftArm': (0.05, 0.8, 0.55), 'RightArm': (0.05, -0.8, 0.55)}, legs=PLANT),
-        K(18, root=(-0.07, 0, 0.01), rot={('Spine', 'L'): -14, ('Spine1', 'L'): -12, ('Spine2', 'L'): -8, ('Head', 'L'): -36},
-          aim={'LeftArm': (0.1, 0.8, 0.45), 'RightArm': (0.1, -0.8, 0.45)}, legs=PLANT),
-        K(27, 'in', root=(0.08, 0, -0.55), rot={('Spine', 'L'): 14, ('Spine1', 'L'): 10, ('Spine2', 'L'): 6, ('Head', 'L'): 26},
-          aim={'LeftArm': (0.1, 0.3, -0.95), 'RightArm': (0.1, -0.3, -0.95)}, legs={'L': (-0.02, 0, 0), 'R': (-0.02, 0, 0)}, down=True),
-        K(31, 'out', root=(0.08, 0, -0.52), rot={('Spine', 'L'): 20, ('Spine1', 'L'): 14, ('Spine2', 'L'): 8, ('Head', 'L'): 34},
+        K(3, 'out3', root=(-0.07, 0, 0.01), rot={('Spine', 'L'): -12, ('Spine1', 'L'): -10, ('Spine2', 'L'): -8, ('Head', 'L'): -28},
+          aim={'LeftArm': (0.1, 0.8, 0.3), 'RightArm': (0.1, -0.8, 0.3), 'LeftForeArm': (0.3, 0.8, 0.5), 'RightForeArm': (0.3, -0.8, 0.5)}, legs=PLANT),
+        K(8, root=(-0.08, 0, 0.03), rot={('Spine', 'L'): -16, ('Spine1', 'L'): -14, ('Spine2', 'L'): -10, ('Head', 'L'): -42},
+          aim={'LeftArm': (0.0, 0.85, 0.5), 'RightArm': (0.0, -0.85, 0.5), 'LeftForeArm': (0.1, 0.6, 0.8), 'RightForeArm': (0.1, -0.6, 0.8)}, legs=PLANT),
+        K(14, root=(-0.07, 0, 0.02), rot={('Spine', 'L'): -14, ('Spine1', 'L'): -12, ('Spine2', 'L'): -8, ('Head', 'L'): -38},
+          aim={'LeftArm': (0.05, 0.85, 0.45), 'RightArm': (0.05, -0.85, 0.45), 'LeftForeArm': (0.15, 0.65, 0.75), 'RightForeArm': (0.15, -0.65, 0.75)}, legs=PLANT),
+        # legs go: both knees hit
+        K(24, 'in', root=(0.08, 0, -0.55), rot={('Spine', 'L'): 14, ('Spine1', 'L'): 10, ('Spine2', 'L'): 6, ('Head', 'L'): 26},
+          aim={'LeftArm': (0.1, 0.3, -0.95), 'RightArm': (0.1, -0.3, -0.95), 'LeftForeArm': (0.2, 0.2, -0.95), 'RightForeArm': (0.2, -0.2, -0.95)},
+          legs={'L': (-0.02, 0, 0), 'R': (-0.02, 0, 0)}, down=True),
+        K(27, 'out', root=(0.08, 0, -0.51), rot={('Spine', 'L'): 22, ('Spine1', 'L'): 15, ('Spine2', 'L'): 8, ('Head', 'L'): 36},
           aim={'LeftArm': (0.15, 0.3, -0.92), 'RightArm': (0.15, -0.3, -0.92)}, legs={'L': (-0.02, 0, 0), 'R': (-0.02, 0, 0)}, down=True),
-        K(40, tilt=[('F', 8)], root=(0.06, -0.03, -0.52), rot={('Spine', 'L'): 6, ('Spine1', 'L'): 4, ('Head', 'L'): 12, ('Head', 'F'): 10},
+        K(34, tilt=[('F', 8)], root=(0.06, -0.03, -0.52), rot={('Spine', 'L'): 6, ('Spine1', 'L'): 4, ('Head', 'L'): 12, ('Head', 'F'): 10},
           aim={'LeftArm': (0.1, 0.25, -0.95), 'RightArm': (0.1, -0.35, -0.92)}, legs={'L': (-0.02, 0, 0), 'R': (-0.02, 0, 0)}, down=True),
-        K(46, tilt=[('F', 30)], root=(0.06, -0.15, -0.58), rot={('Spine', 'L'): 10, ('Head', 'L'): 14, ('Head', 'F'): 16},
+        K(38, 'lin', tilt=[('F', 28)], root=(0.06, -0.14, -0.58), rot={('Spine', 'L'): 10, ('Head', 'L'): 14, ('Head', 'F'): 16},
           aim={'LeftArm': (0.3, 0.3, -0.9), 'RightArm': (0.3, -0.6, -0.6)}, down=True),
-        K(54, 'in', tilt=[('F', 84)], root=(0.12, -0.5, -0.8), rot={('Spine', 'L'): 12, ('Head', 'F'): 20, ('Head', 'L'): 10}, aim=IH_SIDE, down=True),
-        K(58, 'out', tilt=[('F', 79)], root=(0.12, -0.49, -0.79), rot={('Spine', 'L'): 14, ('Head', 'F'): 6, ('Head', 'L'): 14}, aim=IH_SIDE, down=True),
-        K(64, 'io', tilt=[('F', 86)], root=(0.12, -0.5, -0.8), rot={('Spine', 'L'): 14, ('Head', 'F'): 22, ('Head', 'L'): 16}, aim=IH_SIDE, down=True),
+        # over onto the right side
+        K(44, 'in', tilt=[('F', 84)], root=(0.12, -0.5, -0.8), rot={('Spine', 'L'): 12, ('Head', 'F'): 20, ('Head', 'L'): 10}, aim=IH_SIDE, down=True),
+        K(47, 'out', tilt=[('F', 79)], root=(0.12, -0.49, -0.78), rot={('Spine', 'L'): 14, ('Head', 'F'): 4, ('Head', 'L'): 14}, aim=IH_SIDE, down=True),
+        K(53, 'io', tilt=[('F', 86)], root=(0.12, -0.5, -0.8), rot={('Spine', 'L'): 14, ('Head', 'F'): 22, ('Head', 'L'): 16}, aim=IH_SIDE, down=True),
         K(76, tilt=[('F', 86)], root=(0.12, -0.5, -0.8), rot={('Spine', 'L'): 16, ('Head', 'F'): 26, ('Head', 'L'): 18}, aim=IH_SIDE, down=True),
     ])
 
+if os.sep == '/':  # running off Windows: the spec paths are written with backslashes
+    for _s in SPECS.values():
+        for _k in ('rig', 'stance', 'dest'):
+            if _s.get(_k):
+                _s[_k] = _s[_k].replace('\\', '/')
 s = SPECS[name]
 rig = Rig(s['rig'], stance_fbx=s['stance'], stance_frame=s['frame'], bones=s.get('bones'), roots=s.get('roots'))
 d = Death(rig, 'dying', s['keys'], lag=s['lag'])

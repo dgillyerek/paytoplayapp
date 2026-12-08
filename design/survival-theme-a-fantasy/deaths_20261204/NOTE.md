@@ -49,3 +49,66 @@ old shrink into the ground. A fighter whose actor has no death clip still shrink
   reaches below the trunk (Stormcrest's long feather vanes hung half a body height under the wing bones) and turns
   that limb up at its root until it rests on the floor, so the body lies on the ground instead of on its own feathers.
 - Checked in Unity with the `DeathShowcase` scene.
+
+## v2 death pass (2026-12-07, Dev audit + rework)
+
+What was wrong with v1 (found by frame-by-frame renders plus `tools/verify/analyze.py`, which applies the game's
+`LockedBattleGrounding` rule so the numbers match what the player sees):
+- No hit reaction: most deaths started with a slow ease, with no snap on the first 3 frames to say "that blow killed me".
+- Dead air: long frozen holds before the fall. Ashwyrm reared for 20 frames, Emberfang stood roaring for 30, Lyra and
+  Kaelen knelt for ~25. Then the fall came in a single blend, so it read as a teleport (Ashwyrm, Emberfang).
+- Floating or impossible contacts: Seraphine "knelt" with her feet in front of her and hung in a crouch in mid air.
+  Rowan's feet rolled onto their sides while he spun, so he looked like he was hopping. Vespera went down stiff as a plank.
+- Samey end poses: four humanoids finished as flat face-down or face-up planks.
+- Ironhowl (baseline): a finger joint spins 168 deg in one frame at f68 (visible pop), and the clip never comes to rest.
+- Lie poses that look wrong: Emberfang's front legs stuck out stiff in the air.
+
+What v2 does:
+- deathlib: `polish()` pass (de-spikes per-frame rotation jumps, re-grounds with the game's body filter, eases into a
+  clean still hold), firmer dead-body springs (less jelly wobble), `waim=` world-frame limb aims for lie poses, and
+  planted feet now keep their full stance orientation (direction AND roll).
+- Re-keyed with the beat structure the best games use (hit snap, then reaction/stagger, then buckle, then fall
+  accelerating under gravity, then impact with a small rebound, then secondary parts landing a beat later, then a still
+  hold): Lyra, Oakenshield, Vespera, Seraphine, Kaelen, Ironhowl, Ashwyrm, Emberfang. Rowan, Bonequill, Nightfang and
+  Stormcrest keep their v1 keys and get only the library fixes.
+- Same bones, meshes, take names, frame counts and vertex counts as v1. Checked with `tools/verify/compat.py`; the
+  `.meta` files are unchanged.
+
+## v3 joint-limit pass (2026-12-07, Derek: "limbs look broken", keep reasonable dexterity while dying)
+
+- `tools/limits.py`: per-bone range-of-motion tables for every rig kind (humanoid, Ironhowl, Nightfang, Ashwyrm,
+  Emberfang, Stormcrest). Ball joints are elliptical swing cones (separate front/back/in/out limits around a neutral
+  direction) plus a twist limit. Knees, elbows and digits are hinges (flex range, small sideways and twist play).
+  Clamping is soft (tanh past the last 25% of range), so a limb slows into its limit instead of hitting a wall.
+  Sideways knee/elbow bends turn into hip/shoulder twist (swivel) instead of a broken-looking bend.
+- `tools/deathlib.py`: limits apply after the limp simulation and after every polish pass, with a settle pass when the
+  body is down. The polish runs 6 passes. Specs can keep chosen bones out of the simulation (`death=dict(skip=...)`).
+- `tools/verify/limitcheck.py` (and `check_all.sh`): the gate. It counts limit violations per joint and frame and
+  rotation spikes (a step over 40 deg, or over 20 deg and 3x its neighbours). v3 = 0 violations, 0 spikes on all 12.
+
+| clip | v1 violations / spikes | v2 | v3 |
+|---|---|---|---|
+| Lyra | 416 / 9 | 516 / 1 | 0 / 0 |
+| Oakenshield | 252 / 9 | 266 / 1 | 0 / 0 |
+| Rowan | 336 / 12 | 310 / 1 | 0 / 0 |
+| Bonequill | 449 / 18 | 403 / 0 | 0 / 0 |
+| Vespera | 160 / 8 | 189 / 0 | 0 / 0 |
+| Seraphine | 461 / 22 | 454 / 1 | 0 / 0 |
+| Kaelen | 352 / 17 | 410 / 0 | 0 / 0 |
+| Ironhowl | 961 / 18 | 996 / 3 | 0 / 0 |
+| Nightfang | 557 / 18 | 540 / 1 | 0 / 0 |
+| Ashwyrm | 123 / 6 | 120 / 0 | 0 / 0 |
+| Emberfang | 663 / 24 | 828 / 2 | 0 / 0 |
+| Stormcrest | 829 / 26 | 758 / 0 | 0 / 0 |
+
+Creature re-keys:
+- Emberfang: the front legs fold first (knuckle-under), then the hind legs fold. The legs lie relaxed instead of
+  propped stiff. The wings droop and fold, and there is a small roll onto the side.
+- Stormcrest: lies like a sphinx, with the lion hind legs splayed and the eagle legs folded at the intertarsal joint.
+  The neck lowers to the ground and turns aside. It is no longer propped up on its legs.
+- Nightfang: the upper-side legs droop instead of sticking out. Ashwyrm and Nightfang: tails are limited about
+  straight-on, so they lie out instead of curling up and propping the body.
+- Humanoids: v2 keys kept. Kaelen's end-pose feet and Ironhowl's underside arm re-keyed to stay in range.
+
+Known items: Bonequill now ends face-down and kneeling (v2 rolled onto its side). Stormcrest lies higher than v2 (a
+sphinx lie, not a flat sprawl).

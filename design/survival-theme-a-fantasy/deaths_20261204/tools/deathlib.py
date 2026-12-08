@@ -71,10 +71,15 @@ class Rig:
         self.L = Vector((1, 0, 0))
         log('rig', os.path.basename(rig_fbx), 'H', round(self.H, 3), 'F', tuple(round(v, 2) for v in self.F), 'L', tuple(round(v, 2) for v in self.L))
         self.rest_dirs = {n: self.bone_dir(n) for n in self.order}
+        self.path = rig_fbx
         self.feet0 = {}
         for s, n in (('L', 'Left'), ('R', 'Right')):
             if self.has(n + 'Foot') and self.has(n + 'Leg') and self.has(n + 'UpLeg'):
                 self.feet0[s] = self.world_head(n + 'Foot')
+        # v2: full stance orientation of each foot, so a planted foot keeps its sole on the floor (direction AND roll);
+        # aiming only the direction let a twisting body roll the feet onto their sides (Rowan's spin read as hopping).
+        self.foot_rot0 = {n: self._get_world(self.bn(n + 'Foot')).to_3x3().normalized() for s, n in (('L', 'Left'), ('R', 'Right'))
+                          if self.has(n + 'Foot')}
 
     def bn(self, short):
         return self.prefix + self.names.get(short, short)
@@ -229,8 +234,9 @@ class Death:
     arms={'L':(target (f,l,u) H rel. hips, pole)}, down=True (lowest point on the floor)).
     lag: {bone_short: frames}: that bone's rot/aim follow the body this many frames late."""
 
-    def __init__(self, rig, name, keys, lag=None, knee_pole=None, physics=True, alive=(20.0, 0.5), dead=(7.0, 0.42),
-                 gravity=1.0, limp_frames=8, skip=(), max_lag=(35.0, 40.0)):
+    def __init__(self, rig, name, keys, lag=None, knee_pole=None, physics=True, alive=(20.0, 0.5), dead=(9.0, 0.85),
+                 gravity=1.0, limp_frames=8, skip=(), max_lag=(35.0, 40.0), polish=True, spike_deg=22.0, despike_iters=60,
+                 hold=8, settle=10):
         self.r = rig
         self.name = name
         self.keys = sorted(keys, key=lambda k: k['f'])
@@ -245,6 +251,14 @@ class Death:
         self.skip = set(skip)
         self.max_lag = max_lag
         self._ik = set()
+        self.polish_on = polish
+        self.spike_deg = spike_deg
+        self.despike_iters = despike_iters
+        self.hold = hold
+        self.settle = settle
+        # v3: anatomical range-of-motion limits (gen/limits.py), applied to every baked frame
+        self.joints = None
+        self.limit_clamps = 0
 
     def axis(self, a, Rroot):
         r = self.r
@@ -310,20 +324,31 @@ class Death:
                 fa, fb, fw = self._lagged(bn, f)
                 deg = _lerp(fa.get('rot', {}).get((bn, ax), 0.0), fb.get('rot', {}).get((bn, ax), 0.0), fw)
                 r.rotw(bn, self.axis(ax, self._root_at(f, bn)), deg)
-        # aims (body-frame directions turned with the root)
-        aim_keys = set(a.get('aim', {}).keys()) | set(b.get('aim', {}).keys())
+        # aims: 'aim' is a body-frame direction turned with the root; 'waim' is a direction in the start body frame
+        # (F forward, L left, U up of the standing fighter), so a limb can be laid on the floor or flung a set way
+        # whatever the body has turned to. A bone can switch between the two from key to key.
+        aim_keys = set(a.get('aim', {}).keys()) | set(b.get('aim', {}).keys()) | set(a.get('waim', {}).keys()) | set(b.get('waim', {}).keys())
         for bone in self._chain_order(aim_keys):
             fa, fb, fw = self._lagged(bone, f)
             Rb = self._root_at(f, bone)
-            da = fa.get('aim', {}).get(bone)
-            db = fb.get('aim', {}).get(bone)
-            cur = self._body_dir_now(bone, Rb)
-            va = Vector(da) if da else cur
-            vb = Vector(db) if db else cur
+            cur = r.bone_dir(r.bn(bone)) if r.has(bone) else None
+            if cur is None:
+                continue
+
+            def wdir(k):
+                if bone in k.get('waim', {}):
+                    v = Vector(k['waim'][bone])
+                    return (r.F * v.x + r.L * v.y + r.U * v.z).normalized()
+                if bone in k.get('aim', {}):
+                    v = Vector(k['aim'][bone])
+                    return (Rb @ (r.F * v.x + r.L * v.y + r.U * v.z)).normalized()
+                return cur
+            va = wdir(fa)
+            vb = wdir(fb)
             v = va.lerp(vb, fw)
             if v.length < 1e-6:
                 continue
-            r.aimw(bone, Rb @ (r.F * v.x + r.L * v.y + r.U * v.z))
+            r.aimw(bone, v)
         # legs on world targets (IK)
         la = a.get('legs', {})
         lb = b.get('legs', {})
@@ -348,8 +373,17 @@ class Death:
             if fd:
                 r.aimw(n + 'Foot', self.bvec(fd))
             else:
-                # keep the foot's rest direction (flat on the floor)
-                r.aimw(n + 'Foot', r.rest_dirs[r.bn(n + 'Foot')])
+                # keep the foot's stance orientation (flat on the floor): direction and roll. A foot being lifted or
+                # let go (no target on the far key) only gets its direction, so it can tip and swing naturally.
+                if tb is not None and ta is not None and n in r.foot_rot0:
+                    nm = r.bn(n + 'Foot')
+                    M = r._get_world(nm)
+                    sc = M.to_scale()
+                    R = r.foot_rot0[n].to_4x4() @ Matrix.Diagonal(sc.to_4d())
+                    R.translation = M.translation
+                    r._set_world(nm, R)
+                else:
+                    r.aimw(n + 'Foot', r.rest_dirs[r.bn(n + 'Foot')])
         # arms on targets relative to the hips (IK)
         aa = a.get('arms', {})
         ab = b.get('arms', {})
@@ -650,8 +684,10 @@ class Death:
         self.frames = list(range(f0, f1 + 1))
         self._sim = None
         self._down_since = None
+        self._down = []
         for f in self.frames:
             down = self.pose(f)
+            self._down.append(bool(down))
             if self.physics:
                 # Put the keyed body on the floor first, so the limp pass collides with the real ground height.
                 # Once down, rest it on its trunk and on any IK-planted limb, not on a free limb poking through
@@ -662,8 +698,9 @@ class Death:
                 if z0 < 0 or down:
                     r.root_move((0, 0, -z0))
                 self._simulate(f, down)
-                if down:
+                if down and not os.environ.get('DEATH_NOSETTLE'):
                     self._settle()
+            self.apply_limits()
             # ground: never through the floor; on the floor while down
             z = r.mesh_min_z()
             lift = 0.0
@@ -686,7 +723,133 @@ class Death:
         bpy.context.scene.frame_start = f0
         bpy.context.scene.frame_end = f1
         log('baked', self.name, 'frames', f0, f1, 'max lift', max(lifts), 'min lift', min(lifts))
+        if self.polish_on:
+            # v3: the limit clamp runs inside polish's write-back; a second and third pass de-spike what the clamp and
+            # the elbow/knee swivel changed, and clamp again (a clamped, de-spiked pose barely moves the next time).
+            for i in range(6):
+                self._last_polish = (i == 5)   # the last pass only smooths + limits (a per-frame settle can spike)
+                if i:
+                    # later passes: smooth, then clamp only (the swivel has done its job; re-deciding it on an already
+                    # clamped pose is what can flip a twist between frames)
+                    self.spike_deg = min(self.spike_deg, 16.0)
+                    self._swivel = False
+                self.polish()
         return act
+
+    # ------------------------------------------------------------------------------------------------------ limits
+    def _joints(self):
+        if self.joints is None:
+            import limits
+            r = self.r
+            kind, who = limits.kind_for(r.path)
+            if kind is None:
+                self.joints = []
+            else:
+                nm = limits.NAME_MAPS.get(who, {})
+                pre = r.prefix
+
+                def resolve(c):
+                    n = pre + nm.get(c, c)
+                    return n if n in r.arm.data.bones else None
+                self.joints = limits.build(r.arm, kind, who, resolve)
+            log('limits', len(self.joints), 'joints')
+        return self.joints
+
+    def apply_limits(self):
+        """Swivel elbows / knees into their hinge plane, then soft-clamp every joint to its range of motion."""
+        import limits
+        js = self._joints()
+        if js and not os.environ.get('DEATH_NOLIMITS'):
+            self.r.upd()
+            self.limit_clamps += limits.clamp_pose(self.r.arm, js, self.r.upd, swivel=getattr(self, '_swivel', True))
+            self.r.upd()
+
+    # ------------------------------------------------------------------------------------------------------ polish
+    def polish(self):
+        """Clean-up pass over the baked clip (2026-12-06), run after the keyed + limp-body bake:
+        1. De-spike: a bone whose local rotation jumps more than `spike_deg` in one frame (the limp pass clamping a
+           lag, `_settle` flipping a limb onto the floor) is relaxed toward its neighbours until no step is above the
+           limit, so a pop becomes a quick, continuous move. Root bones (the keyed body path) are left alone.
+        2. Settle and hold: over the last `settle` frames before the hold every bone eases into the final pose, and the
+           last `hold` frames are exactly that pose. The battle holds the last frame of a death; a body still drifting
+           on the last frame reads as a freeze, one that has come to rest reads as dead.
+        3. Re-ground, as the battle does (LockedBattleGrounding plants the lowest body-skin point on the ground every
+           frame, both ways, with Unity's prop words): the root is moved so that point is on the floor on every frame.
+           The clip then shows what the game will show, with no lift that the game would undo."""
+        r = self.r
+        arm = r.arm
+        sc = bpy.context.scene
+        fr = self.frames
+        n = len(fr)
+        pbs = list(arm.pose.bones)
+        nb = len(pbs)
+        Q = np.zeros((n, nb, 4))
+        Lo = np.zeros((n, nb, 3))
+        for i, f in enumerate(fr):
+            sc.frame_set(f)
+            for j, b in enumerate(pbs):
+                Q[i, j] = tuple(b.rotation_quaternion)
+                Lo[i, j] = tuple(b.location)
+        for i in range(1, n):
+            flip = (Q[i] * Q[i - 1]).sum(-1) < 0
+            Q[i][flip] *= -1
+        roots = {r.bn(x) for x in r.roots}
+
+        def step_deg(a, b):
+            return 2 * np.degrees(np.arccos(np.clip(np.abs((a * b).sum(-1)), 0, 1)))
+
+        spikes = 0
+        for j, b in enumerate(pbs):
+            if b.name in roots:
+                continue
+            for _ in range(self.despike_iters):
+                d = step_deg(Q[1:, j], Q[:-1, j])
+                bad = np.where(d > self.spike_deg)[0]
+                if not len(bad):
+                    break
+                spikes += 1
+                for k in bad:
+                    for i in (k, k + 1):
+                        if 0 < i < n - 1:
+                            m = Q[i - 1, j] + 2 * Q[i, j] + Q[i + 1, j]
+                            Q[i, j] = m / np.linalg.norm(m)
+        # settle into the last pose, then hold it
+        hold, settle = self.hold, self.settle
+        T = Q[n - 1].copy()
+        TL = Lo[n - 1].copy()
+        s0 = n - 1 - hold - settle
+        for i in range(max(1, s0), n):
+            u = 1.0 if i >= n - 1 - hold else (i - s0) / float(settle)
+            w = u * u * (3 - 2 * u)
+            q = Q[i] * (1 - w) + T * w
+            Q[i] = q / np.linalg.norm(q, axis=-1, keepdims=True)
+            Lo[i] = Lo[i] * (1 - w) + TL * w
+        # write back and re-ground on Unity's body skins
+        import limits
+        limits.reset(self._joints())
+        gm = [o for o in r.meshes if _unity_body(o.name)] or r.meshes
+        lifts = []
+        for i, f in enumerate(fr):
+            for j, b in enumerate(pbs):
+                b.rotation_quaternion = Quaternion(Q[i, j])
+                b.location = Vector(Lo[i, j])
+            r.upd()
+            self.apply_limits()
+            if self.physics and self.joints and not getattr(self, '_last_polish', False) and i < len(self._down) and self._down[i] and not os.environ.get('DEATH_NOSETTLE'):
+                self._settle()      # v3: see bake(): never prop the body on a limb the limits swung under it
+                self.apply_limits()
+            z = _min_z(gm)
+            if abs(z) > 1e-6:
+                r.root_move((0, 0, -z))
+            lifts.append(-z)
+            for b in pbs:
+                b.keyframe_insert('rotation_quaternion', frame=f, group=b.name)
+                b.keyframe_insert('location', frame=f, group=b.name)
+        for fc in _fcurves(arm.animation_data.action):
+            for kp in fc.keyframe_points:
+                kp.interpolation = 'LINEAR'
+        log('polished', self.name, 'despiked bones', spikes, 'reground lift range', round(min(lifts), 3), round(max(lifts), 3))
+
 
     def export(self, path):
         r = self.r
@@ -781,3 +944,31 @@ def render_sheet(rig, death, out_png, step=4, size=260, views=('side', 'front'),
     img.file_format = 'PNG'
     img.save()
     log('sheet', out_png, 'frames', frames)
+
+
+_PROP_WORDS = ('sword', 'shield', 'spear', 'bow', 'staff', 'weapon', 'arrow', 'quiver', 'orb', 'cape', 'ico', 'effect', 'trail')
+
+
+def _unity_body(name):
+    """LockedBattleGrounding.IsBodySkinName: a skin is a prop when a word of its name starts with a prop word."""
+    import re
+    for w in re.split('[^A-Za-z]+', name):
+        if w and any(w.lower().startswith(p) for p in _PROP_WORDS):
+            return False
+    return True
+
+
+def _min_z(objs):
+    dg = bpy.context.evaluated_depsgraph_get()
+    zs = []
+    for o in objs:
+        ev = o.evaluated_get(dg)
+        me = ev.to_mesh()
+        co = np.empty(len(me.vertices) * 3, dtype=np.float32)
+        me.vertices.foreach_get('co', co)
+        if len(co):
+            Mn = np.array(ev.matrix_world)
+            w = co.reshape(-1, 3) @ Mn[:3, :3].T + Mn[:3, 3]
+            zs.append(float(w[:, 2].min()))
+        ev.to_mesh_clear()
+    return min(zs) if zs else 0.0
