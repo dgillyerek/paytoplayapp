@@ -18,6 +18,8 @@ namespace Survival.Unity
     /// one camera frames the whole grid from the renderer bounds, and all the deaths start together after the rest and
     /// hold on the lie. R (or the "Replay all" button) replays them all. Tab (or the view button) switches to the old
     /// one-at-a-time cycle and back.
+    /// Mouse (Derek 2026-12-08: "make it so I can zoom in and out and rotate with a mouse like the prevoius scenes or the
+    /// battle scene"): the battle camera's controls, see the mouse camera section below.
     /// </summary>
     [DefaultExecutionOrder(5000)]
     public sealed class DeathShowcase : MonoBehaviour
@@ -127,14 +129,23 @@ namespace Survival.Unity
 
                 if (kb.aKey.isPressed)
                 {
+                    _userMovedView = true;
                     _yaw -= 70f * Time.unscaledDeltaTime;
                 }
 
                 if (kb.dKey.isPressed)
                 {
+                    _userMovedView = true;
                     _yaw += 70f * Time.unscaledDeltaTime;
                 }
+
+                if (kb.fKey.wasPressedThisFrame)
+                {
+                    Reframe();
+                }
             }
+
+            ReadViewInput();
 
             _clock += Time.deltaTime;
             if (_gridMode)
@@ -330,15 +341,28 @@ namespace Survival.Unity
             if (grid)
             {
                 _singleYaw = _yaw;
+                _singlePitch = _pitch;
+                _userSingle = _userMovedView;
+                _distSingle = _distance;
+                _pivotSingle = _pivot;
                 ClearSingle();
                 ShowGrid();
             }
             else
             {
                 _gridYaw = _yaw;
+                _gridPitch = _pitch;
+                _userGrid = _userMovedView;
+                _distGrid = _distance;
+                _pivotGrid = _pivot;
                 ClearGrid();
                 _gridMode = false;
                 _yaw = _singleYaw;
+                _pitch = _singlePitch;
+                _userMovedView = _userSingle;
+                _distance = _distSingle;
+                _pivot = _pivotSingle;
+                _viewSet = false;
                 Show(_index);
             }
         }
@@ -347,6 +371,11 @@ namespace Survival.Unity
         {
             _gridMode = true;
             _yaw = _gridYaw;
+            _pitch = _gridPitch;
+            _userMovedView = _userGrid;
+            _distance = _distGrid;
+            _pivot = _pivotGrid;
+            _viewSet = false;
             _gridBoundsSeeded = false;
             ClearGrid();
             foreach (var data in _cast)
@@ -556,7 +585,8 @@ namespace Survival.Unity
 
             var seeded = _gridBoundsSeeded;
             var bounds = _gridBounds;
-            var rot = Quaternion.Euler(GridPitchDegrees, _yaw + 180f, 0f);
+            // The fit is for the default framing, so turning or tilting the view never changes the auto-frame distance.
+            var rot = Quaternion.Euler(GridPitchDegrees, _gridYaw + 180f, 0f);
             var toCamera = -(rot * Vector3.forward);
             toCamera.y = 0f;
             toCamera = toCamera.sqrMagnitude > 1e-6f ? toCamera.normalized : Vector3.back;
@@ -641,7 +671,8 @@ namespace Survival.Unity
 
             // Leave a little room at the top for the title and buttons.
             dist *= GridMargin * 1.06f;
-            _cam.transform.SetPositionAndRotation(target - (forward * dist) + (camUp * (dist * 0.04f)), rot);
+            _panField = bounds;
+            ApplyView(target, dist, GridEyeLift, Mathf.Min(Time.unscaledDeltaTime, MaxStepSeconds));
         }
 
         private LockedBattleFighter Current => _cast[_index];
@@ -711,9 +742,8 @@ namespace Survival.Unity
 
             var distance = (_frameSize * 1.9f) + 1.5f;
             var look = new Vector3(0f, _frameSize * 0.32f, 0f);
-            var dir = Quaternion.Euler(CameraPitchDegrees, _yaw + 180f, 0f) * Vector3.forward;
-            _cam.transform.position = look - (dir * distance);
-            _cam.transform.LookAt(look);
+            _panField = new Bounds(look, new Vector3(_frameSize * 2f, _frameSize, _frameSize * 2f));
+            ApplyView(look, distance, 0f, Mathf.Min(Time.unscaledDeltaTime, MaxStepSeconds));
         }
 
         /// <summary>The actor of one fighter, as <see cref="LockedBattleDemo"/> spawns it. Bounds are in the host frame.</summary>
@@ -900,6 +930,254 @@ namespace Survival.Unity
             }
         }
 
+        // ---------------------------------------------------------------------------------------------------------------
+        // Mouse camera, as the battle camera (LockedBattleCamera, also used by the NewCharsPreview scene): left- or
+        // right-drag orbits around the centre, the scroll wheel (or a trackpad's two-finger scroll) zooms, middle-drag or
+        // Shift + left-drag pans across the ground. Same speeds, scroll-notch reading and easing. The auto-frame only sets
+        // the distance until the user moves the view; after that the user's zoom, angle and centre stay, also across R.
+        // F frames the whole view again.
+        // ---------------------------------------------------------------------------------------------------------------
+
+        private const float MinPitchDegrees = 5f;
+        private const float MaxPitchDegrees = 85f;
+        /// <summary>Closest zoom: near enough to fill the screen with one fighter's head and shoulders.</summary>
+        private const float MinDistanceMetres = 0.6f;
+        /// <summary>Farthest zoom as a multiple of the auto-frame distance.</summary>
+        private const float MaxDistanceFactor = 2.5f;
+        private const float MinEyeHeightMetres = 0.3f;
+        private const float PanMarginMetres = 3f;
+        private const float OrbitDegreesPerPixel = 0.25f;
+        private const float ZoomPerNotch = 0.9f;
+        private const float SmoothPerSecond = 15f;
+        private const float MaxStepSeconds = 0.05f;
+        private const float MaxDragPixelsPerFrame = 120f;
+        private const float MaxNotchesPerFrame = 2f;
+        /// <summary>Grid framing lifts the eye this share of the distance along the camera's up (as before).</summary>
+        private const float GridEyeLift = 0.04f;
+
+        private float _pitch = GridPitchDegrees;
+        private float _singlePitch = CameraPitchDegrees;
+        private float _gridPitch = GridPitchDegrees;
+        private float _distance = 10f;
+        private float _fitDistance = 10f;
+        private Vector3 _pivot;
+        private Bounds _panField = new Bounds(new Vector3(0f, 1f, 0f), new Vector3(6f, 2f, 6f));
+        private bool _userMovedView;
+        private bool _orbiting;
+        private bool _panning;
+        private bool _shiftPanning;
+        private bool _viewSet;
+        private float _viewYaw;
+        private float _viewPitch;
+        private float _viewDistance = 10f;
+        private Vector3 _viewPivot;
+
+        // Each view keeps its own camera once the user has moved it, across Tab.
+        private bool _userGrid;
+        private bool _userSingle;
+        private float _distGrid = 10f;
+        private float _distSingle = 10f;
+        private Vector3 _pivotGrid;
+        private Vector3 _pivotSingle;
+
+        /// <summary>The two on-screen buttons, top-right (GUI coordinates, y down).</summary>
+        private static Rect ReplayButtonRect => new Rect(Screen.width - 190f, 16f, 170f, 34f);
+        private static Rect ViewButtonRect => new Rect(Screen.width - 190f, 56f, 170f, 34f);
+
+        /// <summary>
+        /// Mouse this frame: orbit drag (left or right button), pan drag (middle, or Shift + left) in pixels, scroll in
+        /// notches (positive zooms in). A drag that starts over the on-screen buttons is ignored, and so is a scroll there.
+        /// </summary>
+        private void ReadViewInput()
+        {
+            var orbitDrag = Vector2.zero;
+            var panDrag = Vector2.zero;
+            var notches = 0f;
+            var mouse = Mouse.current;
+            if (mouse != null && mouse.enabled)
+            {
+                var kb = Keyboard.current;
+                var shift = kb != null && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed);
+                var leftHeld = mouse.leftButton.isPressed;
+                var rightHeld = mouse.rightButton.isPressed;
+                var middleHeld = mouse.middleButton.isPressed;
+                var pressed = mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame
+                              || mouse.middleButton.wasPressedThisFrame;
+                var overButtons = OverButtons(mouse.position.ReadValue());
+                TrackDrag(leftHeld, rightHeld, middleHeld, shift, pressed, overButtons);
+                // The press frame's motion happened before the drag began; using it snapped the orbit.
+                var delta = pressed ? Vector2.zero : Vector2.ClampMagnitude(mouse.delta.ReadValue(), MaxDragPixelsPerFrame);
+                if (_orbiting)
+                {
+                    orbitDrag = delta;
+                }
+                else if (_panning)
+                {
+                    panDrag = delta;
+                }
+
+                if (!overButtons)
+                {
+                    notches = LockedBattleCamera.ScrollNotches(mouse.scroll.ReadValue().y);
+                }
+            }
+
+            if (orbitDrag.sqrMagnitude > 0f)
+            {
+                _yaw += orbitDrag.x * OrbitDegreesPerPixel;
+                _pitch -= orbitDrag.y * OrbitDegreesPerPixel;
+                _userMovedView = true;
+            }
+
+            if (panDrag.sqrMagnitude > 0f)
+            {
+                Pan(panDrag);
+                _userMovedView = true;
+            }
+
+            notches = Mathf.Clamp(notches, -MaxNotchesPerFrame, MaxNotchesPerFrame);
+            if (Mathf.Abs(notches) > 1e-4f)
+            {
+                _distance *= Mathf.Pow(ZoomPerNotch, notches);
+                _userMovedView = true;
+            }
+        }
+
+        /// <summary>
+        /// Starts a drag on a fresh press away from the buttons; ends it on release. Left or right orbits, middle pans, and a
+        /// left press with Shift held pans (trackpads without a middle button); that pan lasts while left stays down.
+        /// </summary>
+        private void TrackDrag(bool leftHeld, bool rightHeld, bool middleHeld, bool shift, bool pressed, bool overButtons)
+        {
+            if (pressed && !overButtons)
+            {
+                _shiftPanning = shift && leftHeld && !rightHeld;
+                _orbiting = !_shiftPanning && (leftHeld || rightHeld);
+                _panning = _shiftPanning || (!_orbiting && middleHeld);
+            }
+
+            if (!(leftHeld || rightHeld))
+            {
+                _orbiting = false;
+            }
+
+            if (!(middleHeld || (_shiftPanning && leftHeld)))
+            {
+                _panning = false;
+                _shiftPanning = false;
+            }
+        }
+
+        /// <summary>Screen point (y up) over either on-screen button (GUI rects, y down).</summary>
+        private static bool OverButtons(Vector2 screen)
+        {
+            var gui = new Vector2(screen.x, Screen.height - screen.y);
+            return ReplayButtonRect.Contains(gui) || ViewButtonRect.Contains(gui);
+        }
+
+        /// <summary>Slides the orbit centre across the ground plane, a screen pixel to a world pixel at the centre's depth.</summary>
+        private void Pan(Vector2 pixels)
+        {
+            if (_cam == null)
+            {
+                return;
+            }
+
+            var screenHeight = Mathf.Max(Screen.height, 1);
+            var metresPerPixel = 2f * _distance * Mathf.Tan(_cam.fieldOfView * 0.5f * Mathf.Deg2Rad) / screenHeight;
+            var metres = -pixels * metresPerPixel;
+            var flatRight = _cam.transform.right;
+            flatRight.y = 0f;
+            var flatForward = _cam.transform.forward;
+            flatForward.y = 0f;
+            if (flatForward.sqrMagnitude < 1e-6f)
+            {
+                flatForward = _cam.transform.up;
+                flatForward.y = 0f;
+            }
+
+            if (flatRight.sqrMagnitude < 1e-6f || flatForward.sqrMagnitude < 1e-6f)
+            {
+                return;
+            }
+
+            _pivot += (flatRight.normalized * metres.x) + (flatForward.normalized * metres.y);
+        }
+
+        /// <summary>F: back to the default framing of the whole grid (or the single fighter), from the default side.</summary>
+        private void Reframe()
+        {
+            _userMovedView = false;
+            _yaw = _gridMode ? _gridYaw : _singleYaw;
+            _pitch = _gridMode ? GridPitchDegrees : CameraPitchDegrees;
+            _viewSet = false;
+        }
+
+        /// <summary>
+        /// Clamps the target orbit (pitch, zoom, pan within the field plus a margin), eases the view toward it, and places
+        /// the eye on the orbit around the centre. <paramref name="fitTarget"/> and <paramref name="fitDistance"/> are the
+        /// auto-frame; they are used until the user moves the view.
+        /// </summary>
+        private void ApplyView(Vector3 fitTarget, float fitDistance, float eyeLift, float dt)
+        {
+            if (_cam == null)
+            {
+                return;
+            }
+
+            _fitDistance = fitDistance;
+            if (!_userMovedView)
+            {
+                _pivot = fitTarget;
+                _distance = fitDistance;
+            }
+
+            if (float.IsNaN(_yaw) || float.IsInfinity(_yaw))
+            {
+                _yaw = 0f;
+            }
+
+            if (float.IsNaN(_pitch) || float.IsInfinity(_pitch))
+            {
+                _pitch = _gridMode ? GridPitchDegrees : CameraPitchDegrees;
+            }
+
+            _yaw = Mathf.Repeat(_yaw, 360f);
+            _pitch = Mathf.Clamp(_pitch, MinPitchDegrees, MaxPitchDegrees);
+            var maxDistance = Mathf.Max(MinDistanceMetres * 2f, _fitDistance * MaxDistanceFactor);
+            _distance = Mathf.Clamp(float.IsNaN(_distance) ? fitDistance : _distance, MinDistanceMetres, maxDistance);
+            var lo = _panField.min - new Vector3(PanMarginMetres, 0f, PanMarginMetres);
+            var hi = _panField.max + new Vector3(PanMarginMetres, 0f, PanMarginMetres);
+            _pivot = new Vector3(Mathf.Clamp(_pivot.x, lo.x, hi.x), _pivot.y, Mathf.Clamp(_pivot.z, lo.z, hi.z));
+
+            if (!_viewSet || dt <= 0f)
+            {
+                _viewYaw = _yaw;
+                _viewPitch = _pitch;
+                _viewDistance = _distance;
+                _viewPivot = _pivot;
+                _viewSet = true;
+            }
+            else
+            {
+                var k = 1f - Mathf.Exp(-SmoothPerSecond * dt);
+                _viewYaw = Mathf.Repeat(Mathf.LerpAngle(_viewYaw, _yaw, k), 360f);
+                _viewPitch = Mathf.Lerp(_viewPitch, _pitch, k);
+                _viewDistance = Mathf.Lerp(_viewDistance, _distance, k);
+                _viewPivot = Vector3.Lerp(_viewPivot, _pivot, k);
+            }
+
+            var rot = Quaternion.Euler(_viewPitch, _viewYaw + 180f, 0f);
+            var forward = rot * Vector3.forward;
+            var eye = _viewPivot - (forward * _viewDistance) + ((rot * Vector3.up) * (_viewDistance * eyeLift));
+            if (eye.y < MinEyeHeightMetres)
+            {
+                eye.y = MinEyeHeightMetres;
+            }
+
+            _cam.transform.SetPositionAndRotation(eye, rot);
+        }
+
         private void OnGUI()
         {
             var style = new GUIStyle(GUI.skin.label) { fontSize = 28, fontStyle = FontStyle.Bold };
@@ -920,17 +1198,16 @@ namespace Survival.Unity
 
                 var gridPhase = !_dying ? "rest" : "dying" + (missing > 0 ? ", " + missing + " without a death clip" : string.Empty);
                 GUI.Label(new Rect(20, 16, 900, 40), "All " + _grid.Count + " fighters   (" + gridPhase + ")", style);
-                GUI.Label(new Rect(20, 56, 900, 24), "R / Space: replay all    Tab: one at a time    A / D: turn camera", small);
+                GUI.Label(new Rect(20, 56, 1400, 24), "Mouse: drag to rotate    wheel / two-finger scroll: zoom    middle-drag or Shift + drag: pan    F: frame all        Keys:  R / Space: replay all    Tab: one at a time    A / D: turn camera", small);
                 DrawGridLabels();
             }
             else
             {
                 GUI.Label(new Rect(20, 16, 900, 40), (_index + 1) + " / " + _cast.Count + "   " + _status + "   (" + phase + ")" + (_paused ? "   [paused on this one]" : string.Empty), style);
-                GUI.Label(new Rect(20, 56, 900, 24), "Right / Left: next, previous    Space: replay    P: stay on this one    Tab: all at once    A / D: turn camera", small);
+                GUI.Label(new Rect(20, 56, 1400, 24), "Mouse: drag to rotate    wheel / two-finger scroll: zoom    middle-drag or Shift + drag: pan    F: frame        Keys:  Right / Left: next, previous    Space: replay    P: stay on this one    Tab: all at once    A / D: turn camera", small);
             }
 
-            var bx = Screen.width - 190f;
-            if (GUI.Button(new Rect(bx, 16, 170, 34), _gridMode ? "Replay all (R)" : "Replay (Space)"))
+            if (GUI.Button(ReplayButtonRect, _gridMode ? "Replay all (R)" : "Replay (Space)"))
             {
                 if (_gridMode)
                 {
@@ -942,7 +1219,7 @@ namespace Survival.Unity
                 }
             }
 
-            if (GUI.Button(new Rect(bx, 56, 170, 34), _gridMode ? "One at a time (Tab)" : "All at once (Tab)"))
+            if (GUI.Button(ViewButtonRect, _gridMode ? "One at a time (Tab)" : "All at once (Tab)"))
             {
                 SetGridMode(!_gridMode);
             }
