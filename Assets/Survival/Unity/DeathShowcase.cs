@@ -25,10 +25,10 @@ namespace Survival.Unity
         private const float RestSeconds = 1.0f;
         private const float DeathSeconds = 6.0f;
         private const float CameraPitchDegrees = 16f;
-        private const float GridPitchDegrees = 28f;
+        private const float GridPitchDegrees = 38f;
         private const float GridMargin = 1.06f;
         private const float GridGapMetres = 0.7f;
-        private const float LabelGapMetres = 0.9f;
+        private const float LabelGapMetres = 0.8f;
         /// <summary>Spacing as a multiple of the largest fighter footprint (standing height or lying length).</summary>
         private const float SpacingFactor = 1.5f;
 
@@ -188,7 +188,7 @@ namespace Survival.Unity
                     if (cell.Slot != null)
                     {
                         cell.Ground?.Plant(cell.Slot.position.y);
-                        KeepInCell(cell);
+                        CheckBody(cell);
                     }
                 }
 
@@ -217,6 +217,7 @@ namespace Survival.Unity
             public Transform? Slot;
             public Transform? Host;
             public float Extent;
+            public bool Outlier;
             public LockedBattleGrounding? Ground;
             public System.Func<string, bool> Play = _ => false;
             public bool Built;
@@ -227,13 +228,12 @@ namespace Survival.Unity
         }
 
         /// <summary>
-        /// The body skins' horizontal centre must stay within the cell's half-width of the slot. If a clip or an actor drags the
-        /// body away (root motion in absolute space, a root reset), the host is moved back by the excess, so one fighter can
-        /// never end up on another's cell or on the origin. A fall that travels less than the cell is left alone.
+        /// Never moves a body. If a fighter's skins grow far beyond its cell (a clip or pose that the rig cannot play, for
+        /// example a unit-scale mismatch), say so once in the log with the numbers, and leave it out of the camera framing.
         /// </summary>
-        private void KeepInCell(Cell cell)
+        private void CheckBody(Cell cell)
         {
-            if (cell.Slot == null || cell.Host == null || !cell.Built)
+            if (cell.Slot == null || cell.Host == null || !cell.Built || cell.Outlier)
             {
                 return;
             }
@@ -243,19 +243,22 @@ namespace Survival.Unity
                 return;
             }
 
-            var slot = cell.Slot.position;
+            cell.Extent = Mathf.Max(cell.Extent, Mathf.Max(b.size.x, b.size.z));
+            if (IsOutlier(b, cell.Slot.position))
+            {
+                cell.Outlier = true;
+                Debug.LogError("Death showcase: " + cell.Data.Name + " is out of its cell (body " + b.size.ToString("0.0") + " m at " + b.center.ToString("0.0")
+                    + ", slot " + cell.Slot.position.ToString("0.0") + "). Left out of the camera framing. Check that its death clip uses the rig's units and scale.");
+            }
+        }
+
+        /// <summary>True when a bound is far larger than any fighter, or centred far from its slot.</summary>
+        private bool IsOutlier(Bounds b, Vector3 slot)
+        {
+            var limit = Mathf.Max(_cellSpan * 3f, 6f);
             var dx = b.center.x - slot.x;
             var dz = b.center.z - slot.z;
-            var limit = Mathf.Max(0.2f, _cellHalf - 0.35f);
-            var dist = Mathf.Sqrt((dx * dx) + (dz * dz));
-            cell.Extent = Mathf.Max(cell.Extent, Mathf.Max(b.size.x, b.size.z));
-            if (dist <= limit || dist < 1e-4f)
-            {
-                return;
-            }
-
-            var pull = (dist - limit) / dist;
-            cell.Host.position -= new Vector3(dx * pull, 0f, dz * pull);
+            return b.size.x > limit || b.size.z > limit || b.size.y > limit || (dx * dx) + (dz * dz) > limit * limit || b.center.y > limit;
         }
 
         private static bool TryBodyBounds(Cell cell, out Bounds bounds)
@@ -310,7 +313,8 @@ namespace Survival.Unity
                 var has = TryBodyBounds(cell, out var b);
                 sb.Append("\n  ").Append(cell.Data.Name).Append(" slot=").Append(cell.Slot.position.ToString("0.00"))
                     .Append(has ? " body=" + b.center.ToString("0.00") + " size=" + b.size.ToString("0.00") : " body=none")
-                    .Append(" host=").Append(cell.Host != null ? cell.Host.position.ToString("0.00") : "none");
+                    .Append(" host=").Append(cell.Host != null ? cell.Host.position.ToString("0.00") : "none")
+                    .Append(cell.Outlier ? " OUTLIER" : string.Empty);
             }
 
             Debug.Log(sb.ToString());
@@ -420,7 +424,7 @@ namespace Survival.Unity
             var rowDepth = (span * SpacingFactor) + GridGapMetres;
             var rowSpacing = Mathf.Max(rowDepth, ((maxH * Mathf.Cos(pitch)) + LabelGapMetres + 0.4f) / Mathf.Max(0.2f, Mathf.Sin(pitch)));
 
-            var aspect = _cam != null && _cam.aspect > 0.1f ? _cam.aspect : 16f / 9f;
+            var aspect = Screen.height > 0 ? Screen.width / (float)Screen.height : 16f / 9f;
             var bestCols = 1;
             var bestScore = float.MaxValue;
             for (var cols = 1; cols <= n; cols++)
@@ -572,6 +576,11 @@ namespace Survival.Unity
 
                     // A stray renderer (an effect mesh, a bad bound) must not pull the camera back: keep each one within a
                     // cell-sized box around its slot.
+                    if (IsOutlier(r.bounds, cell.Slot.position))
+                    {
+                        continue;
+                    }
+
                     var rb = ClampToCell(r.bounds, cell.Slot.position);
                     if (!seeded)
                     {

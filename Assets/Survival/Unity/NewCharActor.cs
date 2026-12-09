@@ -120,7 +120,16 @@ namespace Survival.Unity
                 return true;
             }
 
+            var crossesDeath = IsDying || string.Equals(poseName, BattleDeath.PoseName, System.StringComparison.Ordinal);
             NewCharsPreview.Snapshot(_unit);
+            if (crossesDeath)
+            {
+                // The death clips are exported in metres under a unit-scale-1 root, the rest of the set in the Mixamo-style 100x root
+                // with centimetre units. Bone positions of the two do not mix, so a crossfade into or out of a death would fold the
+                // body to a point (or throw it 100x out). Cut instead.
+                _unit.BlendLeft = 0f;
+            }
+
             _pose = poseName;
             _loop = loop;
             _unit.Clip = index;
@@ -202,7 +211,13 @@ namespace Survival.Unity
             {
                 BlendShapeReset.Zero(u.Shaped);
                 clip.SampleAnimation(u.Model, time);
-                NewCharsPreview.RestoreScales(u);
+                if (!IsDying)
+                {
+                    // Seraphine's scale pins put the 100x rig root of her Mixamo-style clips back after a sample. The death clip is in
+                    // metres under a unit-scale root and sets that root to 1 itself, as Kaelen's does; pinning it back to 100 would
+                    // multiply every bone position of the death by 100 and stretch the skin across the scene.
+                    NewCharsPreview.RestoreScales(u);
+                }
                 NewCharsPreview.ApplyStaffGrip(u);
             }
 
