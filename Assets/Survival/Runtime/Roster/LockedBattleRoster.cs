@@ -145,6 +145,33 @@ namespace Survival.Domain.Roster
         public float AttackCycleSeconds => AttackSeconds + BlenderRigAttackSpec.RestGapSeconds;
     }
 
+    /// <summary>
+    /// The battle's defeat (2026-12-04: "a full on realistic death, custom for each character" instead of shrinking into
+    /// the ground). An actor answers <see cref="PoseName"/> with its own death clip, played once and held on its last
+    /// frame (the body stays lying where it fell). A fighter without an approved death, or whose actor has none, returns
+    /// false and the battle falls back to the old shrink.
+    /// Batch 1 (Derek 2026-12-09: "oakenshield, blightroot, malzerth, and kaelen are good, merge those and apply them in game
+    /// battle scene") is the only set that plays its death in the battle so far; see <see cref="IsApproved"/>.
+    /// </summary>
+    public static class BattleDeath
+    {
+        public const string PoseName = "dying";
+
+        /// <summary>Fighters whose new death Derek has approved for the battle. Add a name here as each further death is approved.</summary>
+        public static readonly string[] ApprovedFighters =
+        {
+            FighterNames.Oakenshield,
+            FighterNames.Blightroot,
+            FighterNames.Malzareth,
+            FighterNames.Kaelen,
+        };
+
+        /// <summary>True when the battle plays this fighter's new death (the others still shrink away).</summary>
+        public static bool IsApproved(string fighterName)
+        {
+            return System.Array.IndexOf(ApprovedFighters, fighterName) >= 0;
+        }
+    }
     /// <summary>Sir Aldric's battle poses on SirAldricMeshyAnimateActor.</summary>
     public static class SirAldricBattlePoses
     {
@@ -284,10 +311,16 @@ namespace Survival.Domain.Roster
                     return Attack2Clip;
                 case Attack3:
                     return Attack3Clip;
+                case BattleDeath.PoseName:
+                    return DeathClip;
                 default:
                     return RestClip;
             }
         }
+
+        /// <summary>Death (<see cref="BattleDeath"/>): the creature pack's own "mutant dying", a reel, knees buckling and a
+        /// sprawl forward (<see cref="Enemies.BlightrootMotion.DyingSprawlMeters"/>). Plays once and holds the lie.</summary>
+        public const string DeathClip = "mutant dying";
     }
 
     /// <summary>

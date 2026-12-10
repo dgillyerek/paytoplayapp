@@ -21,6 +21,13 @@ namespace Survival.Unity
         private bool _loop = true;
         private Bounds _bounds;
 
+        // The rig root the Mixamo-style clips keep at 100 and the death clips set to 1 (positions in metres), found at rest.
+        private Transform? _rigRoot;
+        private float _rigRestScale = 1f;
+        private Transform[]? _rigBones;
+        private Vector3[]? _rigSaved;
+        private static readonly Vector3 UntouchedPosition = new Vector3(1e6f, 1e6f, 1e6f);
+
         /// <summary>Attack take rate. 1 in the battle; the runner sets it so the contact lands on its release.</summary>
         public float AttackSpeed { get; set; } = 1f;
 
@@ -54,6 +61,9 @@ namespace Survival.Unity
                 impacts.Add(a.Impact);
             }
 
+            // The battle death (BattleDeath), last and optional: {PREFIX}_dying.fbx, played once and held on the lie.
+            clips.Add(BattleDeath.PoseName);
+
             var def = new NewCharsPreview.Def(
                 spec.Folder,
                 spec.Prefix,
@@ -73,7 +83,7 @@ namespace Survival.Unity
             var missing = new List<string>();
             for (var i = 0; i < _unit.Clips.Count; i++)
             {
-                if (_unit.Clips[i] == null)
+                if (_unit.Clips[i] == null && clips[i] != BattleDeath.PoseName)
                 {
                     missing.Add(clips[i]);
                 }
@@ -99,6 +109,12 @@ namespace Survival.Unity
             }
 
             var index = IndexOf(poseName);
+            if (index >= 0 && _unit.Clips[index] == null)
+            {
+                // No death clip for this character yet: the battle falls back to its shrink.
+                return false;
+            }
+
             if (index < 0)
             {
                 Debug.LogWarning(_spec.Name + " unknown pose. " + poseName);
@@ -111,7 +127,17 @@ namespace Survival.Unity
                 return true;
             }
 
+            FindRigRoot();
+            var crossesDeath = IsDying || string.Equals(poseName, BattleDeath.PoseName, System.StringComparison.Ordinal);
             NewCharsPreview.Snapshot(_unit);
+            if (crossesDeath)
+            {
+                // The death clips are exported in metres under a unit-scale-1 root, the rest of the set in the Mixamo-style 100x root
+                // with centimetre units. Bone positions of the two do not mix, so a crossfade into or out of a death would fold the
+                // body to a point (or throw it 100x out). Cut instead.
+                _unit.BlendLeft = 0f;
+            }
+
             _pose = poseName;
             _loop = loop;
             _unit.Clip = index;
@@ -153,7 +179,8 @@ namespace Survival.Unity
 
             var dt = Time.deltaTime;
             var walkLoop = _loop && string.Equals(_pose, NewCharMotion.WalkPoseName, System.StringComparison.Ordinal);
-            u.Time += dt * (_loop ? (walkLoop ? Mathf.Max(0.05f, WalkRate) : 1f) : Mathf.Max(0.05f, AttackSpeed));
+            var dying = IsDying;
+            u.Time += dt * (_loop ? (walkLoop ? Mathf.Max(0.05f, WalkRate) : 1f) : dying ? 1f : Mathf.Max(0.05f, AttackSpeed));
             var clip = u.Clips[u.Clip];
             var length = clip != null ? Mathf.Max(0.05f, clip.length) : 1f;
             Sample(_loop ? Mathf.Repeat(u.Time, length) : Mathf.Min(u.Time, length));
@@ -191,14 +218,103 @@ namespace Survival.Unity
             if (clip != null)
             {
                 BlendShapeReset.Zero(u.Shaped);
+                var dying = IsDying && _rigRoot != null && _rigBones != null && _rigSaved != null;
+                if (dying)
+                {
+                    // Mark every bone position so the ones the death clip does not key can be told apart afterwards.
+                    for (var i = 0; i < _rigBones!.Length; i++)
+                    {
+                        if (_rigBones[i] != null)
+                        {
+                            _rigSaved![i] = _rigBones[i].localPosition;
+                            _rigBones[i].localPosition = UntouchedPosition;
+                        }
+                    }
+                }
+
                 clip.SampleAnimation(u.Model, time);
-                NewCharsPreview.RestoreScales(u);
+                if (dying)
+                {
+                    ConvertDeathPose();
+                }
+                else if (!IsDying)
+                {
+                    // Seraphine's scale pins put the 100x rig root of her Mixamo-style clips back after a sample.
+                    NewCharsPreview.RestoreScales(u);
+                }
                 NewCharsPreview.ApplyStaffGrip(u);
             }
 
-            NewCharsPreview.HoldHips(u);
+            // A death fall keeps its hips travel (the knee drop and the lie move the body), as in the preview.
+            if (!IsDying)
+            {
+                NewCharsPreview.HoldHips(u);
+            }
+
             NewCharsPreview.HoldGrips(u);
         }
+
+        /// <summary>
+        /// Finds the rig root the rest and walk clips keep at scale 100 (bone positions in hundredths of a metre under it). The
+        /// death clips are exported in metres under a unit-scale root and set that root to 1 on their own, which shrinks the skin,
+        /// bound to the 100x rig, to a hundredth of its size (a 1 cm body, only the cape showing). Called while a rest clip is
+        /// still the pose.
+        /// </summary>
+        private void FindRigRoot()
+        {
+            if (_rigRoot != null || _unit == null)
+            {
+                return;
+            }
+
+            var model = _unit.Model.transform;
+            foreach (var smr in _unit.Model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                for (var t = smr.rootBone; t != null && t != model; t = t.parent)
+                {
+                    if (t.localScale.x > 50f)
+                    {
+                        _rigRoot = t;
+                        _rigRestScale = t.localScale.x;
+                        var all = t.GetComponentsInChildren<Transform>(true);
+                        _rigBones = new Transform[all.Length - 1];
+                        System.Array.Copy(all, 1, _rigBones, 0, _rigBones.Length);
+                        _rigSaved = new Vector3[_rigBones.Length];
+                        return;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// After a death sample: bones the clip keyed are in metres under a root of scale 1. Put them in the rig's own convention
+        /// (root at its rest scale, positions divided by it), which is the same pose in the world, so the skin binds as at rest.
+        /// Bones the clip does not key keep the position they had.
+        /// </summary>
+        private void ConvertDeathPose()
+        {
+            var unitRoot = _rigRoot!.localScale.x < _rigRestScale * 0.5f;
+            var k = unitRoot ? 1f / _rigRestScale : 1f;
+            for (var i = 0; i < _rigBones!.Length; i++)
+            {
+                var bone = _rigBones[i];
+                if (bone == null)
+                {
+                    continue;
+                }
+
+                var p = bone.localPosition;
+                bone.localPosition = p.x == UntouchedPosition.x && p.y == UntouchedPosition.y && p.z == UntouchedPosition.z
+                    ? _rigSaved![i]
+                    : p * k;
+            }
+
+            if (unitRoot)
+            {
+                _rigRoot.localScale = Vector3.one * _rigRestScale;
+            }
+        }
+        private bool IsDying => string.Equals(_pose, BattleDeath.PoseName, System.StringComparison.Ordinal);
 
         /// <summary>Visible renderers in this host's frame (the battle and runner measure with the host at the origin).</summary>
         private Bounds MeasureLocal()
