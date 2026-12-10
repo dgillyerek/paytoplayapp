@@ -75,9 +75,16 @@ namespace Survival.Domain.Heroes
         public const int Attack3ContactFrame = 52;
         public const string ExtraTakeName = "Scene";
 
+        /// <summary>
+        /// Battle death (<see cref="BattleDeath"/>, keyed by hand on this rig 2026-12-04): staggered back two steps by the blow (f0-23), his arms fly up and he goes over flat on his back like a felled tree (f37), bounces (f41) and settles, head rolling aside (f64).
+        /// Plays once and holds the lie.
+        /// </summary>
+        public const string DyingFileName = "OAKENSHIELD_blenderig_dying.fbx";
+        public const int DyingLastFrame = 64;
+
         public static readonly string[] AttackPoseNames = { AttackPoseName, Attack2PoseName, Attack3PoseName };
 
-        public static readonly string[] PoseNames = { RestPoseName, WalkPoseName, AttackPoseName, Attack2PoseName, Attack3PoseName };
+        public static readonly string[] PoseNames = { RestPoseName, WalkPoseName, AttackPoseName, Attack2PoseName, Attack3PoseName, BattleDeath.PoseName };
         public static readonly string[] BoneNames =
         {
             "mixamorig:Hips",
@@ -139,7 +146,8 @@ namespace Survival.Domain.Heroes
                     Attack2LastFrame,
                     null,
                     Attack2Spear),
-                new BlenderRigClip(Attack3PoseName, Attack3FileName, ExtraTakeName, Attack3LastFrame / WalkFrameRate, WalkFrameRate, Attack3LastFrame)
+                new BlenderRigClip(Attack3PoseName, Attack3FileName, ExtraTakeName, Attack3LastFrame / WalkFrameRate, WalkFrameRate, Attack3LastFrame),
+                new BlenderRigClip(BattleDeath.PoseName, DyingFileName, ExtraTakeName, DyingLastFrame / WalkFrameRate, WalkFrameRate, DyingLastFrame)
             });
     }
 }
