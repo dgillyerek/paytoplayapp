@@ -216,15 +216,40 @@ SPECS['stormcrest'] = dict(
         K(66, tilt=[('L', 0), ('F', 8)], root=(0.43, 0, -0.75), rot=merge({('wing_arm.L', 'F'): -5, ('wing_arm.R', 'F'): 4}, SC_NECK_DOWN, {('neck', 'F'): -35}), aim=SC_LEGS, down=True),
     ])
 
+# ------------------------------------------------------------------------------------------------------ Vorgath
+# Derek 2026-12-09 "vogarth does nothing": VORGATH_dying.fbx was a copy of Malzareth's death (a Mixamo humanoid with a Hips
+# bone), which binds to none of Vorgath's bones (Bone chain, arm and leg chains rooted at the shoulders and thighs), so the
+# clip played onto nothing. This is his own death on his own rig. He is hit and rocks back, head and jaw snapping up, the
+# legs give, the hunched body pitches forward onto its chest, the arms and head drop and he lies still.
+VG_ROOTS = ['Bone', 'mixamorig:LeftShoulder', 'mixamorig:RightShoulder', 'mixamorig:LeftUpLeg', 'mixamorig:RightUpLeg']
+SPECS['vorgath'] = dict(
+    rig=A + r'\preview_new_chars\vorgath\VORGATH_rig_rest.fbx', stance=A + r'\preview_new_chars\vorgath\VORGATH_idle.fbx', frame=1,
+    dest=A + r'\preview_new_chars\vorgath\VORGATH_dying.fbx', prefix='', roots=VG_ROOTS, href='Bone.002',
+    lag={'Bone.004': 3, 'Bone.005': 4},
+    keys=[
+        K(0),
+        K(4, 'out', tilt=[('L', -10)], root=(-0.05, 0, 0.02), rot={('Bone.003', 'L'): -14, ('Bone.004', 'L'): -22, ('Bone.005', 'L'): 28}),
+        K(10, tilt=[('L', -4)], root=(-0.08, 0, -0.1), rot={('Bone.003', 'L'): -6, ('Bone.004', 'L'): -8, ('Bone.005', 'L'): 18}),
+        K(20, 'in', tilt=[('L', 18)], root=(0.0, 0, -0.35), rot={('Bone.003', 'L'): 8, ('Bone.004', 'L'): 14, ('Bone.005', 'L'): 8}, down=True),
+        K(30, 'in', tilt=[('L', 46)], root=(0.12, 0, -0.62), rot={('Bone.003', 'L'): 10, ('Bone.004', 'L'): 18, ('Bone.005', 'L'): 10}, down=True),
+        K(38, 'out', tilt=[('L', 62)], root=(0.2, 0, -0.72), rot={('Bone.003', 'L'): 10, ('Bone.004', 'L'): 20, ('Bone.005', 'L'): 12}, down=True),
+        K(64, tilt=[('L', 64)], root=(0.21, 0, -0.73), rot={('Bone.003', 'L'): 10, ('Bone.004', 'L'): 20, ('Bone.005', 'L'): 12}, down=True),
+    ])
+SPECS['vorgath']['fbx_scale'] = 'FBX_SCALE_NONE'
 if os.sep == '/':  # running off Windows: the spec paths are written with backslashes
     for _s in SPECS.values():
         for _k in ('rig', 'stance', 'dest'):
             if _s.get(_k):
                 _s[_k] = _s[_k].replace('\\', '/')
+# The Emberfang and Ashwyrm rig FBXs keep their armature and mesh at object scale 100 (cm file); the death must too, or the
+# clip sets the rig root to 1 and the skin, bound to the 100x rig, collapses to a hundredth of its size.
+for _n in ('emberfang', 'ashwyrm'):
+    SPECS[_n]['fbx_scale'] = 'FBX_SCALE_NONE'
 s = SPECS[name]
 rig = Rig(s['rig'], stance_fbx=s['stance'], stance_frame=s['frame'], prefix=s.get('prefix', 'mixamorig:'), bones=s.get('bones'),
           roots=s.get('roots'), href=s.get('href'))
 d = Death(rig, 'dying', s['keys'], lag=s['lag'], **s.get('death', {}))
+d.fbx_scale = s.get('fbx_scale', 'FBX_SCALE_ALL')
 d.bake()
 os.makedirs(out, exist_ok=True)
 fbx = os.path.join(out, os.path.basename(s['dest']))

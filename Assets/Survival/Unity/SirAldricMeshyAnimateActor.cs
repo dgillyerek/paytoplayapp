@@ -376,12 +376,90 @@ namespace Survival.Unity
             return clip;
         }
 
+        // Death start (Derek 2026-12-09: "sir aldric starts with his hands unnaturally ... his left arm bends to his side"): the
+        // Mixamo death clip opens with a flail (right arm thrown out and up with the blade pointing back, the left arm folding
+        // into the ribs). For the first ArmHoldSeconds the arms and hands stay on the idle he stood in (same grip, same
+        // sword), then let go over ArmReleaseSeconds into the clip, whose arms are limp by then. Body, fall and hold unchanged.
+        private AnimationLayerMixerPlayable _deathLayers;
+        private AnimationClipPlayable _idleHold;
+        private AvatarMask? _armMask;
+        private float _idleHoldStart;
+        private float _idleHoldLength = 1f;
+        private bool _armHold;
+        private const float ArmHoldSeconds = 0.75f;
+        private const float ArmReleaseSeconds = 0.45f;
+
+        private void BeginArmHold(float idleTime)
+        {
+            if (!_liteGraph.IsValid() || !_liteMixer.IsValid() || !_liteClips.TryGetValue(SirAldricBattlePoses.RestClip, out var idle) || idle == null)
+            {
+                return;
+            }
+
+            if (_armMask == null)
+            {
+                _armMask = new AvatarMask();
+                for (var i = 0; i < (int)AvatarMaskBodyPart.LastBodyPart; i++)
+                {
+                    _armMask.SetHumanoidBodyPartActive((AvatarMaskBodyPart)i, false);
+                }
+
+                _armMask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.LeftArm, true);
+                _armMask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.RightArm, true);
+                _armMask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.LeftFingers, true);
+                _armMask.SetHumanoidBodyPartActive(AvatarMaskBodyPart.RightFingers, true);
+            }
+
+            _idleHold = AnimationClipPlayable.Create(_liteGraph, idle);
+            _idleHoldLength = idle.length > 0.05f ? idle.length : 1f;
+            _idleHoldStart = idleTime;
+            _deathLayers = AnimationLayerMixerPlayable.Create(_liteGraph, 2);
+            _liteGraph.Connect(_liteMixer, 0, _deathLayers, 0);
+            _liteGraph.Connect(_idleHold, 0, _deathLayers, 1);
+            _deathLayers.SetInputWeight(0, 1f);
+            _deathLayers.SetInputWeight(1, 1f);
+            _deathLayers.SetLayerMaskFromAvatarMask(1, _armMask);
+            _liteOutput.SetSourcePlayable(_deathLayers);
+            _armHold = true;
+        }
+
+        private void EndArmHold()
+        {
+            if (!_armHold)
+            {
+                return;
+            }
+
+            _armHold = false;
+            if (_liteGraph.IsValid())
+            {
+                if (_liteMixer.IsValid())
+                {
+                    _liteOutput.SetSourcePlayable(_liteMixer);
+                }
+
+                if (_deathLayers.IsValid())
+                {
+                    _liteGraph.Disconnect(_deathLayers, 0);
+                    _liteGraph.Disconnect(_deathLayers, 1);
+                    _deathLayers.Destroy();
+                }
+
+                if (_idleHold.IsValid())
+                {
+                    _idleHold.Destroy();
+                }
+            }
+        }
+
         private bool BindLiteClip(AnimationClip clip)
         {
             if (_liteAnimator == null)
             {
                 return false;
             }
+
+            EndArmHold();
 
             if (!_liteGraph.IsValid() || !_liteMixer.IsValid())
             {
@@ -518,9 +596,15 @@ namespace Survival.Unity
             // attack / attack2 / attack3 play their lite-avatar clips (attacks 2-3 are the 2026-10-18 battle bakes); anything else rests.
             var clip = SirAldricBattlePoses.ClipFor(pose);
             _battleWalkOnly = false;
+            var idleTime = _namedClipActive && _namedClipExactName == SirAldricBattlePoses.RestClip ? Mathf.Max(0f, Time.unscaledTime - _namedClipOrigin) : 0f;
             if (!PlayNamedClip(clip))
             {
                 return false;
+            }
+
+            if (pose == BattleDeath.PoseName)
+            {
+                BeginArmHold(idleTime);
             }
 
             // Start the clip from its first frame now (not from the last LateUpdate time).
@@ -690,6 +774,13 @@ namespace Survival.Unity
                 else if (namedT > namedLen)
                 {
                     namedT = namedLen;
+                }
+
+                if (_armHold && _deathLayers.IsValid() && _idleHold.IsValid())
+                {
+                    var release = Mathf.Clamp01((namedT - ArmHoldSeconds) / ArmReleaseSeconds);
+                    _deathLayers.SetInputWeight(1, 1f - Mathf.SmoothStep(0f, 1f, release));
+                    _idleHold.SetTime((_idleHoldStart + namedT) % _idleHoldLength);
                 }
 
                 _litePlayable.SetTime(namedT);

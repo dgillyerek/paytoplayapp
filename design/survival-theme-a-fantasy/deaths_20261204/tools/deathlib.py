@@ -862,7 +862,7 @@ class Death:
         sc.frame_set(sc.frame_start)
         bpy.ops.export_scene.fbx(
             filepath=path, use_selection=True, object_types={'ARMATURE', 'MESH'}, axis_forward='-Z', axis_up='Y',
-            apply_scale_options='FBX_SCALE_ALL', apply_unit_scale=True, global_scale=1.0, add_leaf_bones=False,
+            apply_scale_options=getattr(self, 'fbx_scale', 'FBX_SCALE_ALL'), apply_unit_scale=True, global_scale=1.0, add_leaf_bones=False,
             path_mode='AUTO', embed_textures=False, mesh_smooth_type='FACE', use_armature_deform_only=False,
             use_mesh_modifiers=True, bake_anim=True, bake_anim_use_all_bones=True, bake_anim_use_nla_strips=False,
             bake_anim_use_all_actions=False, bake_anim_force_startend_keying=True, bake_anim_step=1.0,

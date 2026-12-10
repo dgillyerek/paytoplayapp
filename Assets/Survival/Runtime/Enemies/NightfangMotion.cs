@@ -18,13 +18,13 @@ namespace Survival.Domain.Enemies
         public const string AttackPoseName = BlenderRigAttackSpec.PoseName;
 
         /// <summary>
-        /// Battle death (<see cref="BattleDeath"/>, keyed by hand on this rig 2026-12-04): the wolf yelps and rears, its front legs fold, then the hind legs, it lies a moment on its belly and rolls onto its side, legs out, head down, tail limp (f64).
+        /// Battle death (<see cref="BattleDeath"/>, keyed by hand on this rig 2026-12-04): the wolf yelps and rears, its front legs fold, then the hind legs, it lies down on its belly, head low, tail limp (f30). Derek 2026-12-09: "good right up until the point he falls over at the end, stop the death there", so the clip ends and holds on the belly lie, before the roll onto its side that the FBX keys on to f64.
         /// A 30 fps Scene take. Plays once and holds the lie.
         /// </summary>
         public const string DyingFileName = "NIGHTFANG_blenderig_dying.fbx";
         public const string DyingTakeName = "Scene";
         public const float DyingFrameRate = 30f;
-        public const int DyingLastFrame = 64;
+        public const int DyingLastFrame = 30;
         public const string AttackFileName = NightfangAttack.FileName;
         public const string RejectedMixamoFileName = "NIGHTFANG_rig.fbx";
 

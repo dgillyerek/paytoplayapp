@@ -112,6 +112,9 @@ SPECS['oakenshield'] = dict(
 
 # --------------------------------------------------------------------------------------------------------- Rowan
 # Spun by a blow to the right shoulder: he wheels to his left, stumbles, and crumples onto his left side, curled.
+# Derek 2026-12-09: "he twists to his side and falls. he could just face forward and keep the same basic motion". Same
+# beats and timing, but no yaw ('U' tilt), no roll onto the side ('F' tilt), no sideways root travel and no head roll: he
+# is hit, rocked, stumbles, his knees go (f23) and he folds forward onto his chest and knees, still facing the same way.
 ROWAN_CURL = merge(legs_lie((0.75, 0, -0.65), (-0.6, 0, -0.8), (0.55, 0, -0.83), (-0.75, 0, -0.66)),
                    {'LeftArm': (0.85, -0.1, -0.5), 'RightArm': (0.7, 0.2, -0.65), 'RightForeArm': (0.3, 0.9, -0.3)})
 SPECS['rowan'] = dict(
@@ -120,22 +123,21 @@ SPECS['rowan'] = dict(
     lag={'Head': 2, 'LeftArm': 2, 'RightArm': 3, 'RightForeArm': 4},
     keys=[
         K(0),
-        K(4, 'out', root=(-0.04, 0.03, 0), rot={('Spine', 'U'): 18, ('Spine1', 'U'): 14, ('Spine2', 'U'): 10, ('Spine1', 'L'): -8, ('Head', 'U'): -10},
+        K(4, 'out', root=(-0.04, 0, 0), rot={('Spine', 'U'): 0, ('Spine', 'L'): -18, ('Spine1', 'L'): -14, ('Spine2', 'L'): -10, ('Head', 'L'): -10},
           aim={'RightArm': (-0.3, -0.75, 0.2)}, legs=PLANT),
-        K(10, tilt=[('U', 55)], root=(-0.06, 0.08, -0.03), rot={('Spine', 'U'): 14, ('Spine1', 'U'): 10, ('Spine1', 'L'): 4, ('Head', 'L'): 10},
+        K(10, tilt=[('L', -6)], root=(-0.06, 0, -0.03), rot={('Spine', 'L'): -10, ('Spine1', 'L'): -6, ('Head', 'L'): 4},
           aim={'RightArm': (-0.2, -0.85, -0.2)}, legs={'L': (0.0, 0.02, 0), 'R': (0.14, 0.2, 0.08)}),
-        K(16, tilt=[('U', 95)], root=(-0.1, 0.14, -0.12), rot={('Spine', 'L'): 14, ('Spine1', 'L'): 10, ('Head', 'L'): 18},
+        K(16, tilt=[('L', 10)], root=(-0.06, 0, -0.12), rot={('Spine', 'L'): 14, ('Spine1', 'L'): 10, ('Head', 'L'): 18},
           aim={'RightArm': (0.2, -0.6, -0.7), 'LeftArm': (0.3, 0.5, -0.8)}, legs={'L': (0.02, 0.05, 0), 'R': (0.22, 0.36, 0)}),
-        K(23, 'in', tilt=[('U', 105)], root=(-0.08, 0.18, -0.45), rot={('Spine', 'L'): 22, ('Spine1', 'L'): 14, ('Head', 'L'): 24},
+        K(23, 'in', tilt=[('L', 24)], root=(0.0, 0, -0.45), rot={('Spine', 'L'): 18, ('Spine1', 'L'): 12, ('Head', 'L'): 24},
           aim={'RightArm': (0.4, -0.3, -0.85), 'LeftArm': (0.5, 0.4, -0.75)}, legs={'L': (0.02, 0.05, 0), 'R': (0.22, 0.36, 0)}, down=True),
-        K(33, 'in', tilt=[('F', -84), ('U', 110)], root=(-0.25, 0.45, -0.8), rot={('Spine', 'L'): 26, ('Spine1', 'L'): 18, ('Head', 'L'): 20, ('Head', 'F'): 12},
+        K(33, 'in', tilt=[('L', 66)], root=(0.18, 0, -0.8), rot={('Spine', 'L'): 10, ('Spine1', 'L'): 8, ('Head', 'L'): -10},
           aim=ROWAN_CURL, down=True),
-        K(37, 'out', tilt=[('F', -80), ('U', 110)], root=(-0.26, 0.47, -0.79), rot={('Spine', 'L'): 28, ('Spine1', 'L'): 18, ('Head', 'L'): 26, ('Head', 'F'): 16},
+        K(37, 'out', tilt=[('L', 70)], root=(0.19, 0, -0.79), rot={('Spine', 'L'): 10, ('Spine1', 'L'): 8, ('Head', 'L'): -14},
           aim=ROWAN_CURL, down=True),
-        K(56, tilt=[('F', -88), ('U', 110)], root=(-0.26, 0.48, -0.8), rot={('Spine', 'L'): 30, ('Spine1', 'L'): 20, ('Head', 'L'): 30, ('Head', 'F'): 20},
+        K(56, tilt=[('L', 74)], root=(0.19, 0, -0.8), rot={('Spine', 'L'): 10, ('Spine1', 'L'): 8, ('Head', 'L'): -16},
           aim=ROWAN_CURL, down=True),
     ])
-
 # ----------------------------------------------------------------------------------------------------- Bonequill
 # The skeleton archer comes apart at the knees: a jolt, a shudder, a straight drop into a kneeling heap, and the
 # torso slumps over to his left.

@@ -32,10 +32,10 @@ ModelImporter:
     clipAnimations:
     - serializedVersion: 16
       name: dying
-      takeName: mixamo.com
+      takeName: Scene
       internalID: -203655887218126122
       firstFrame: 0
-      lastFrame: 132
+      lastFrame: 64
       wrapMode: 0
       orientationOffsetY: 0
       level: 0

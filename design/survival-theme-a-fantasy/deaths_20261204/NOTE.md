@@ -112,3 +112,21 @@ Creature re-keys:
 
 Known items: Bonequill now ends face-down and kneeling (v2 rolled onto its side). Stormcrest lies higher than v2 (a
 sphinx lie, not a flat sprawl).
+## Showcase review fixes (2026-12-09, Derek's play of DeathShowcase)
+- **Emberfang, Ashwyrm: "just disappear".** Their rig FBXs keep the armature and the skin at object scale 100 (a cm file). The
+  death export used `FBX_SCALE_ALL`, which writes everything at 1 and keys the rig root's scale to 1 in the clip, so playing it
+  on the 100x rig shrank the skin to a hundredth. `creatures.py` now exports these two with `fbx_scale = FBX_SCALE_NONE` (all
+  local), the same object scales as their rig FBXs; both regenerated, same keys. Nightfang, Stormcrest and the humanoids
+  already export at 1 like their rigs and were fine.
+- **Vorgath: "does nothing".** `VORGATH_dying.fbx` was a copy of Malzareth's death (a Mixamo humanoid with Hips), bound to none of
+  Vorgath's bones (0 of 175 curves resolved), so the clip played onto nothing. New hand-keyed death on his own rig
+  (`creatures.py vorgath`): hit and rock back, the legs give, he pitches forward onto his chest, arms and head drop.
+- **Nightfang** ends and holds at f30 (the belly lie); the roll onto his side (f30-f64) is no longer played. `DyingLastFrame` and the
+  clip's `lastFrame` in the .meta are 30; the FBX keeps all 64 frames.
+- **Lyra**: the staff leaves the hand when the death starts and falls flat behind her
+  (`BattleDeath.HeldPropDropFighters`, `BlenderRigAttackDriver.DropIdlePropsForDeath`); riding the hand it ran through her
+  lower legs once she lay on her side.
+- **Rowan**: no yaw, no roll onto the side, no sideways root travel; same beats and timing, he folds forward onto his knees and chest.
+- **Sir Aldric**: the Mixamo death clip opens with a flail (right arm thrown out and up, blade pointing back, left arm folding
+  into the ribs). For the first 0.75 s the arms and fingers stay on the idle pose he stood in (layer with an arm mask, same grip),
+  then release over 0.45 s into the clip. Body, fall and hold are the clip's own.

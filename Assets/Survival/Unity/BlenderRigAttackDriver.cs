@@ -557,8 +557,125 @@ namespace Survival.Unity
             }
         }
 
+        private sealed class PropDrop
+        {
+            public Transform Root = null!;
+            public Transform Parent = null!;
+            public Vector3 ParentLocalPos;
+            public Quaternion ParentLocalRot;
+            public Vector3 FromPos;
+            public Vector3 ToPos;
+            public Quaternion FromRot;
+            public Quaternion ToRot;
+            public float Age;
+        }
+
+        private readonly List<PropDrop> _drops = new List<PropDrop>();
+        private const float DropSeconds = 0.5f;
+
+        /// <summary>
+        /// Death (<see cref="Survival.Domain.Roster.BattleDeath.DropsHeldProp"/>): the held prop leaves the hand, turns flat and
+        /// falls to the ground behind the body, clear of where she lies. Riding the hand, a long staff ran through the
+        /// legs of the curled lie.
+        /// </summary>
+        public void DropIdlePropsForDeath()
+        {
+            if (_drops.Count > 0 || !Survival.Domain.Roster.BattleDeath.DropsHeldProp(_spec.Character))
+            {
+                return;
+            }
+
+            var scale = Mathf.Max(1e-4f, _actor.lossyScale.y);
+            foreach (var view in _idleViews)
+            {
+                var root = view.Root;
+                if (root == null || !root.activeInHierarchy)
+                {
+                    continue;
+                }
+
+                var t = root.transform;
+                var drop = new PropDrop { Root = t, Parent = t.parent, ParentLocalPos = t.localPosition, ParentLocalRot = t.localRotation };
+                t.SetParent(_actor, true);
+                var axis = LongAxis(t);
+                var flat = Vector3.ProjectOnPlane(axis, _actor.up);
+                flat = flat.sqrMagnitude < 0.05f ? _actor.right : flat.normalized;
+                drop.FromPos = t.localPosition;
+                drop.FromRot = t.rotation;
+                drop.ToRot = Quaternion.FromToRotation(axis, flat) * t.rotation;
+                // 1.1 m behind the standing spot, a finger's width off the ground.
+                drop.ToPos = new Vector3(0f, 0.03f / scale, -1.1f / scale);
+                _drops.Add(drop);
+            }
+        }
+
+        /// <summary>Another pose than the death: a dropped prop goes back into the hand.</summary>
+        public void RestoreDroppedIdleProps()
+        {
+            foreach (var drop in _drops)
+            {
+                if (drop.Root != null)
+                {
+                    drop.Root.SetParent(drop.Parent, false);
+                    drop.Root.localPosition = drop.ParentLocalPos;
+                    drop.Root.localRotation = drop.ParentLocalRot;
+                }
+            }
+
+            _drops.Clear();
+        }
+
+        public void TickDroppedIdleProps(float dt)
+        {
+            foreach (var drop in _drops)
+            {
+                if (drop.Root == null)
+                {
+                    continue;
+                }
+
+                drop.Age += dt;
+                var u = Mathf.Clamp01(drop.Age / DropSeconds);
+                var sideways = Mathf.SmoothStep(0f, 1f, u);
+                var fall = u * u;
+                var pos = Vector3.Lerp(drop.FromPos, drop.ToPos, sideways);
+                pos.y = Mathf.Lerp(drop.FromPos.y, drop.ToPos.y, fall);
+                drop.Root.localPosition = pos;
+                drop.Root.rotation = Quaternion.Slerp(drop.FromRot, drop.ToRot, sideways);
+            }
+        }
+
+        /// <summary>World direction of the prop mesh's longest side.</summary>
+        private static Vector3 LongAxis(Transform root)
+        {
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                Mesh mesh = null;
+                if (r is SkinnedMeshRenderer smr)
+                {
+                    mesh = smr.sharedMesh;
+                }
+                else if (r.TryGetComponent<MeshFilter>(out var mf))
+                {
+                    mesh = mf.sharedMesh;
+                }
+
+                if (mesh == null)
+                {
+                    continue;
+                }
+
+                var s = mesh.bounds.size;
+                var local = s.x >= s.y && s.x >= s.z ? Vector3.right : s.y >= s.z ? Vector3.up : Vector3.forward;
+                return r.transform.TransformDirection(local).normalized;
+            }
+
+            return root.up;
+        }
+
         public void Dispose()
         {
+            _drops.Clear();
             foreach (var view in _views)
             {
                 if (view.Root != null)

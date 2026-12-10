@@ -154,6 +154,25 @@ namespace Survival.Domain.Roster
     public static class BattleDeath
     {
         public const string PoseName = "dying";
+
+        /// <summary>
+        /// Fighters whose held prop (Lyra's staff) leaves the hand when the death starts and falls clear of the body. Her death
+        /// ends curled on her side, where a staff riding the hand ran through her lower legs.
+        /// </summary>
+        public static readonly string[] HeldPropDropFighters = { FighterNames.Lyra };
+
+        public static bool DropsHeldProp(string fighterName)
+        {
+            foreach (var name in HeldPropDropFighters)
+            {
+                if (string.Equals(name, fighterName, System.StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
     }
 
     /// <summary>Sir Aldric's battle poses on SirAldricMeshyAnimateActor.</summary>
