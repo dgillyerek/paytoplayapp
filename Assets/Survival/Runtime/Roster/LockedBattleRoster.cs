@@ -164,6 +164,8 @@ namespace Survival.Domain.Roster
             FighterNames.Blightroot,
             FighterNames.Malzareth,
             FighterNames.Kaelen,
+            FighterNames.Emberfang,
+            FighterNames.Nightfang,
         };
 
         /// <summary>True when the battle plays this fighter's new death (the others still shrink away).</summary>
