@@ -60,6 +60,15 @@ namespace Survival.Domain.Heroes
         public const float WalkFrameRate = 30f;
         public const int WalkLastFrame = 30;
         public const string AttackPoseName = BlenderRigAttackSpec.PoseName;
+
+        /// <summary>
+        /// Battle death (<see cref="BattleDeath"/>, keyed by hand on this rig 2026-12-04): no crash: a last roar to the sky with the wings half raised, the legs give slowly, the body sinks onto its belly, the wings fold down over its sides, it settles onto its right side and the long neck comes down last (f80).
+        /// A 30 fps Scene take. Plays once and holds the lie.
+        /// </summary>
+        public const string DyingFileName = "EMBERFANG_dragonrig_dying.fbx";
+        public const string DyingTakeName = "Scene";
+        public const float DyingFrameRate = 30f;
+        public const int DyingLastFrame = 80;
         public const int BoneCount = 55;
 
         public const string BoneRoot = "root";
@@ -67,7 +76,7 @@ namespace Survival.Domain.Heroes
         public const string BoneSpine = "spine_01";
         public const string BoneWing = "wing_root.L";
 
-        public static readonly string[] PoseNames = { RestPoseName, FlapPoseName, WalkPoseName, AttackPoseName };
+        public static readonly string[] PoseNames = { RestPoseName, FlapPoseName, WalkPoseName, AttackPoseName, BattleDeath.PoseName };
 
         public static readonly EmberfangClip[] ExtraClips =
         {
@@ -84,7 +93,14 @@ namespace Survival.Domain.Heroes
                 BlenderRigAttackSpec.TakeName,
                 BlenderRigAttackSpec.ClipSeconds,
                 BlenderRigAttackSpec.FrameRate,
-                BlenderRigAttackSpec.LastFrame)
+                BlenderRigAttackSpec.LastFrame),
+            new EmberfangClip(
+                BattleDeath.PoseName,
+                DyingFileName,
+                DyingTakeName,
+                DyingLastFrame / DyingFrameRate,
+                DyingFrameRate,
+                DyingLastFrame)
         };
 
         public static readonly string[] BoneNames =

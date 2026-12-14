@@ -259,7 +259,12 @@ namespace Survival.Unity
             }
 
             _time += Time.unscaledDeltaTime;
-            if (_length > 0.05f)
+            if (string.Equals(_pose, BattleDeath.PoseName, System.StringComparison.Ordinal))
+            {
+                // The death plays once and holds the lie.
+                _time = Mathf.Min(_time, Mathf.Max(0f, _length - 0.001f));
+            }
+            else if (_length > 0.05f)
             {
                 _time %= _length;
             }
