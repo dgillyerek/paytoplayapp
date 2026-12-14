@@ -10,7 +10,7 @@ namespace Survival.Unity
     /// Review scene for the battle deaths (<see cref="BattleDeath"/>, Derek 2026-12-05: "a new scene where its just a repeat
     /// of each character dieing"). Derek 2026-12-09: "show ONLY ONE fighter at a time": one fighter, built and sized the way
     /// <see cref="LockedBattleDemo"/> builds it, stands at rest, plays its death and holds the lie. Every fighter of the
-    /// battle roster and its extras (Vorgath, Seraphine) is in the cycle except the four approved deaths, 12 in all.
+    /// battle roster and its extras (Vorgath, Seraphine) is in the cycle except the six approved deaths, 10 in all.
     /// Buttons along the bottom: "Next" removes this fighter and loads the next (wrapping round), "Reset" replays this
     /// fighter's death from rest. The name and number are on screen. Keys: R / Space reset, D / Tab / Right next, Left previous.
     /// Mouse (Derek 2026-12-08, "like the battle scene"): the battle camera's controls, see the mouse camera section below.
@@ -47,10 +47,11 @@ namespace Survival.Unity
         {
             _cast.AddRange(LockedBattleRoster.All);
             _cast.AddRange(LockedBattleRoster.Extras);
-            // Derek 2026-12-09: Oakenshield, Blightroot, Malzareth and Kaelen deaths are approved and live in the battle scene,
+            // Derek 2026-12-09/13: Oakenshield, Blightroot, Malzareth, Kaelen, Emberfang and Nightfang deaths are approved and live in the battle scene,
             // so they are out of this test scene.
             _cast.RemoveAll(f => f.Name == FighterNames.Oakenshield || f.Name == FighterNames.Blightroot
-                || f.Name == FighterNames.Malzareth || f.Name == FighterNames.Kaelen);
+                || f.Name == FighterNames.Malzareth || f.Name == FighterNames.Kaelen
+                || f.Name == FighterNames.Emberfang || f.Name == FighterNames.Nightfang);
 
             var camGo = new GameObject("DeathShowcaseCamera") { tag = "MainCamera" };
             _cam = camGo.AddComponent<Camera>();
