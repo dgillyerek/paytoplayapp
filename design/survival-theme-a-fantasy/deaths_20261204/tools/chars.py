@@ -173,6 +173,9 @@ VES_BACK = merge(legs_lie((0.08, 0.06, -1), (0.06, 0.08, -1), (0.25, -0.05, -0.9
 # toes for a short hang (f8-13, not most of a second). Then the knees give and she twists to her right as she goes,
 # landing on her back and right side (f33) with the head snapping back a beat later; she lies turned, one arm flung
 # out bent, the other across her body, knees drawn together and fallen to the side.
+VES_HANG = {'LeftArm': (0.05, 0.22, -0.97), 'LeftForeArm': (0.12, 0.18, -0.98), 'RightArm': (0.05, -0.22, -0.97), 'RightForeArm': (0.12, -0.18, -0.98)}
+# Derek 2026-12-13: Vespera and Ironhowl both throw their hands up at the start of the death, unnatural. The early arm
+# aims above (arms thrown wide and up) are replaced by arms hanging loose at the sides, following the body.
 VES_LIE = {'LeftArm': (0.35, -0.3, 0.3), 'LeftForeArm': (0.2, -0.95, 0.1), 'RightArm': (-0.25, -0.95, 0.05), 'RightForeArm': (-0.8, -0.55, 0.05)}
 VES_LEGS = legs_lie((0.35, -0.35, -0.85), (-0.1, 0.25, -0.95), (0.25, -0.4, -0.88), (-0.15, 0.2, -0.95))
 SPECS['vespera'] = dict(
@@ -182,16 +185,16 @@ SPECS['vespera'] = dict(
     keys=[
         K(0),
         K(3, 'out3', root=(-0.06, 0, 0.01), rot={('Spine1', 'L'): -18, ('Spine2', 'L'): -18, ('Head', 'L'): -30},
-          aim={'LeftArm': (-0.25, 0.9, 0.2), 'LeftForeArm': (-0.1, 0.7, 0.6), 'RightArm': (-0.25, -0.9, 0.2), 'RightForeArm': (-0.1, -0.7, 0.6)}, legs=PLANT),
+          legs=PLANT),
         K(8, root=(-0.08, 0, 0.05), rot={('Spine1', 'L'): -20, ('Spine2', 'L'): -20, ('Head', 'L'): -36},
-          aim={'LeftArm': (-0.15, 0.75, 0.6), 'LeftForeArm': (0.05, 0.45, 0.9), 'RightArm': (-0.15, -0.75, 0.6), 'RightForeArm': (0.05, -0.45, 0.9)},
+          aim=VES_HANG,
           legs={'L': (-0.02, 0, 0.05), 'R': (-0.02, 0, 0.05)}, footdir={'L': (0.3, 0, -0.95), 'R': (0.3, 0, -0.95)}),
         K(13, root=(-0.09, 0, 0.05), rot={('Spine1', 'L'): -21, ('Spine2', 'L'): -20, ('Head', 'L'): -38},
-          aim={'LeftArm': (-0.2, 0.7, 0.65), 'LeftForeArm': (0.0, 0.4, 0.92), 'RightArm': (-0.2, -0.7, 0.65), 'RightForeArm': (0.0, -0.4, 0.92)},
+          aim=VES_HANG,
           legs={'L': (-0.02, 0, 0.05), 'R': (-0.02, 0, 0.05)}, footdir={'L': (0.3, 0, -0.95), 'R': (0.3, 0, -0.95)}),
         # the knees give, she turns to her right as she drops
         K(20, root=(-0.1, 0, -0.14), tilt=[('U', -18)], rot={('Spine1', 'L'): -4, ('Spine2', 'L'): 0, ('Head', 'L'): 18},
-          aim={'LeftArm': (0.2, 0.6, 0.1), 'LeftForeArm': (0.5, 0.2, 0.3), 'RightArm': (0.0, -0.8, 0.0), 'RightForeArm': (0.2, -0.6, 0.4)},
+          aim=VES_HANG,
           legs={'L': (-0.02, 0, 0), 'R': (-0.02, 0, 0)}),
         K(26, 'in', root=(-0.32, -0.1, -0.48), tilt=[('U', -35), ('L', -30)], rot={('Spine1', 'L'): 6, ('Head', 'L'): 24},
           aim={'LeftArm': (0.3, 0.3, 0.2), 'LeftForeArm': (0.5, -0.4, 0.3), 'RightArm': (-0.2, -0.85, -0.3), 'RightForeArm': (-0.3, -0.6, -0.5)}),
@@ -297,6 +300,8 @@ IH_SIDE = merge(legs_lie((0.6, 0.06, -0.8), (-0.5, 0.06, -0.87), (0.5, 0.06, -0.
 # forearms too: v1 aimed only the upper arms, so the howl read as the guard pose) for a short howl (f7-14), his legs
 # go and he drops onto both knees with a thud (f24, small rebound), sways upright one beat, and topples onto his right
 # side (impact f44, v1 took until f54), the top arm swinging across a beat after the body.
+IH_HANG = {'LeftArm': (0.05, 0.2, -0.98), 'RightArm': (0.05, -0.2, -0.98), 'LeftForeArm': (0.12, 0.15, -0.98), 'RightForeArm': (0.12, -0.15, -0.98)}
+# Derek 2026-12-13: no arms thrown up at the start; they hang loose (see VES_HANG).
 SPECS['ironhowl'] = dict(
     rig=A + r'\enemies\3d\ironhowl\IRONHOWL_rig.fbx', stance=A + r'\enemies\3d\ironhowl\IRONHOWL_rig_attack.fbx', frame=None,
     dest=A + r'\enemies\3d\ironhowl\IRONHOWL_rig_dying.fbx', armature_only=True,
@@ -304,11 +309,11 @@ SPECS['ironhowl'] = dict(
     keys=[
         K(0),
         K(3, 'out3', root=(-0.07, 0, 0.01), rot={('Spine', 'L'): -12, ('Spine1', 'L'): -10, ('Spine2', 'L'): -8, ('Head', 'L'): -28},
-          aim={'LeftArm': (0.1, 0.8, 0.3), 'RightArm': (0.1, -0.8, 0.3), 'LeftForeArm': (0.3, 0.8, 0.5), 'RightForeArm': (0.3, -0.8, 0.5)}, legs=PLANT),
+          aim=IH_HANG, legs=PLANT),
         K(8, root=(-0.08, 0, 0.03), rot={('Spine', 'L'): -16, ('Spine1', 'L'): -14, ('Spine2', 'L'): -10, ('Head', 'L'): -42},
-          aim={'LeftArm': (0.0, 0.85, 0.5), 'RightArm': (0.0, -0.85, 0.5), 'LeftForeArm': (0.1, 0.6, 0.8), 'RightForeArm': (0.1, -0.6, 0.8)}, legs=PLANT),
+          aim=IH_HANG, legs=PLANT),
         K(14, root=(-0.07, 0, 0.02), rot={('Spine', 'L'): -14, ('Spine1', 'L'): -12, ('Spine2', 'L'): -8, ('Head', 'L'): -38},
-          aim={'LeftArm': (0.05, 0.85, 0.45), 'RightArm': (0.05, -0.85, 0.45), 'LeftForeArm': (0.15, 0.65, 0.75), 'RightForeArm': (0.15, -0.65, 0.75)}, legs=PLANT),
+          aim=IH_HANG, legs=PLANT),
         # legs go: both knees hit
         K(24, 'in', root=(0.08, 0, -0.55), rot={('Spine', 'L'): 14, ('Spine1', 'L'): 10, ('Spine2', 'L'): 6, ('Head', 'L'): 26},
           aim={'LeftArm': (0.1, 0.3, -0.95), 'RightArm': (0.1, -0.3, -0.95), 'LeftForeArm': (0.2, 0.2, -0.95), 'RightForeArm': (0.2, -0.2, -0.95)},
