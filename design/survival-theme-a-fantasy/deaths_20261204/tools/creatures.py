@@ -86,6 +86,12 @@ AW_LIMP = {'thigh.L': (0.7, 0.1, -0.7), 'shin.L': (-0.6, 0, -0.8), 'thigh.R': (0
 # flared for a short beat (f6-13, v1 hung there for 20 frames), staggers back, starts to go over (f20-25 the topple
 # accelerates through a mid key instead of one long blend), slams onto its back and left side on f30, bounces, and
 # the wings slap down a beat after the body (lag), then settle.
+# Derek 2026-12-14: face down on its chest. aim is body frame turned with the root: pitched ~80 forward, body -U points
+# backward along the ground, so the tail (along -U) trails behind; limbs fold under/beside the body.
+AW_FRONT = {'thigh.L': (-0.6, 0.15, -0.8), 'shin.L': (-0.9, 0.1, -0.4), 'thigh.R': (-0.6, -0.15, -0.8), 'shin.R': (-0.9, -0.1, -0.4),
+            'upperarm.L': (-0.3, 0.5, -0.8), 'forearm.L': (0.3, 0.6, -0.75), 'upperarm.R': (-0.3, -0.5, -0.8), 'forearm.R': (0.3, -0.6, -0.75),
+            'tail_01': (0.0, 0, -1), 'tail_02': (0.0, 0.05, -1), 'tail_03': (0.0, 0.12, -0.99), 'tail_04': (0.0, 0.25, -0.97),
+            'tail_05': (0.0, 0.45, -0.89), 'tail_06': (0.0, 0.7, -0.7)}
 SPECS['ashwyrm'] = dict(
     rig=A + r'\enemies\3d\ashwyrm\ASHWYRM_blenderig.fbx', stance=A + r'\enemies\3d\ashwyrm\ASHWYRM_blenderig_attack.fbx', frame=0,
     dest=A + r'\enemies\3d\ashwyrm\ASHWYRM_blenderig_dying.fbx', prefix='', roots=['root'], href='spine',
@@ -96,12 +102,15 @@ SPECS['ashwyrm'] = dict(
         K(8, tilt=[('L', -20)], root=(-0.1, 0, 0.05), rot=merge(AW_FLARE, both('wing_arm', 'F', 45))),
         K(13, tilt=[('L', -24)], root=(-0.16, 0, 0.03), rot=merge(AW_FLARE, both('wing_arm', 'F', 42))),
         K(19, 'in', tilt=[('L', -32)], root=(-0.26, 0, -0.06), rot=merge(both('wing_arm', 'F', 25), both('wing_root', 'F', 5))),
-        K(24, 'lin', tilt=[('L', -55), ('F', -8)], root=(-0.46, 0.04, -0.3), rot=merge(both('wing_arm', 'F', 30), both('wing_root', 'F', 6))),
-        K(30, 'in', tilt=[('L', -88), ('F', -18)], root=(-0.75, 0.1, -0.7), rot=AW_SPRAWL, aim=AW_LIMP, down=True),
-        K(33, 'out', tilt=[('L', -80), ('F', -20)], root=(-0.77, 0.1, -0.66), rot=merge(AW_SPRAWL, both('wing_arm', 'F', 20)), aim=AW_LIMP, down=True),
-        K(38, 'io', tilt=[('L', -89), ('F', -24)], root=(-0.78, 0.11, -0.7), rot=merge(AW_SPRAWL, both('wing_arm', 'F', 2)), aim=AW_LIMP, down=True),
-        K(44, tilt=[('L', -87), ('F', -26)], root=(-0.78, 0.12, -0.7), rot=merge(AW_SPRAWL, both('wing_arm', 'F', 5)), aim=AW_LIMP, down=True),
-        K(56, tilt=[('L', -88), ('F', -26)], root=(-0.78, 0.12, -0.7), rot=merge(AW_SPRAWL, both('wing_arm', 'F', 4)), aim=AW_LIMP, down=True),
+        # Derek 2026-12-14: "he should probably fall forwards. backwards it looks like the tail would be in the way". The rear
+        # and roar stay; from the stagger he comes forward off the rear, the legs give and he pitches FORWARD, chest and head
+        # down (impact f30), bounces once, the wings slap down a beat later and settle. No side roll. Tail trails behind.
+        K(24, 'lin', tilt=[('L', 12)], root=(-0.05, 0, -0.2), rot=merge(both('wing_arm', 'F', 30), both('wing_root', 'F', 6), {('neck', 'L'): 10})),
+        K(30, 'in', tilt=[('L', 78)], root=(0.3, 0, -0.7), rot=merge(AW_SPRAWL, {('neck', 'L'): 16}), aim=AW_FRONT, down=True),
+        K(33, 'out', tilt=[('L', 71)], root=(0.32, 0, -0.66), rot=merge(AW_SPRAWL, both('wing_arm', 'F', 20), {('neck', 'L'): 10}), aim=AW_FRONT, down=True),
+        K(38, 'io', tilt=[('L', 80)], root=(0.33, 0, -0.7), rot=merge(AW_SPRAWL, both('wing_arm', 'F', 2), {('neck', 'L'): 14}), aim=AW_FRONT, down=True),
+        K(44, tilt=[('L', 78)], root=(0.33, 0, -0.7), rot=merge(AW_SPRAWL, both('wing_arm', 'F', 5), {('neck', 'L'): 14}), aim=AW_FRONT, down=True),
+        K(56, tilt=[('L', 79)], root=(0.33, 0, -0.7), rot=merge(AW_SPRAWL, both('wing_arm', 'F', 4), {('neck', 'L'): 14}), aim=AW_FRONT, down=True),
     ])
 
 # ------------------------------------------------------------------------------------------------------ Emberfang
@@ -236,6 +245,10 @@ SPECS['vorgath'] = dict(
         K(64, tilt=[('L', 64)], root=(0.21, 0, -0.73), rot={('Bone.003', 'L'): 10, ('Bone.004', 'L'): 20, ('Bone.005', 'L'): 12}, down=True),
     ])
 SPECS['vorgath']['fbx_scale'] = 'FBX_SCALE_NONE'
+# Derek 2026-12-14: "his neck tweak in the middle". Bone.004 is the head. Once he is down the limp simulation let the
+# head swing off its keyed direction (up to ~40 deg, with a sideways twist) and it snapped round at f35-38. The head now
+# stays keyed, so it follows the neck and body; the jaw (Bone.005) still moves loosely.
+SPECS['vorgath']['death'] = dict(skip=('Bone.004',))
 if os.sep == '/':  # running off Windows: the spec paths are written with backslashes
     for _s in SPECS.values():
         for _k in ('rig', 'stance', 'dest'):
