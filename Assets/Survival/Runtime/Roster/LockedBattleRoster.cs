@@ -166,7 +166,19 @@ namespace Survival.Domain.Roster
             FighterNames.Kaelen,
             FighterNames.Emberfang,
             FighterNames.Nightfang,
+            FighterNames.Lyra,
         };
+
+        /// <summary>
+        /// Fighters whose held prop (Lyra's staff) leaves the hand when the death starts and falls clear of the body. Her death
+        /// folds her forward onto her knees and chest, where a staff riding the hand ran through her.
+        /// </summary>
+        public static readonly string[] HeldPropDropFighters = { FighterNames.Lyra };
+
+        public static bool DropsHeldProp(string fighterName)
+        {
+            return System.Array.IndexOf(HeldPropDropFighters, fighterName) >= 0;
+        }
 
         /// <summary>True when the battle plays this fighter's new death (the others still shrink away).</summary>
         public static bool IsApproved(string fighterName)
