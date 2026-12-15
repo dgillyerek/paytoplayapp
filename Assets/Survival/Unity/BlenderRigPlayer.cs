@@ -365,6 +365,7 @@ namespace Survival.Unity
 
         public void Tick()
         {
+            _attack?.TickDroppedIdleProps(Time.unscaledDeltaTime);
             if (_layers.IsValid())
             {
                 TickLayers();
@@ -1262,6 +1263,15 @@ namespace Survival.Unity
             _hold = string.Equals(poseName, BattleDeath.PoseName, System.StringComparison.Ordinal);
             _pose = poseName;
             _graph.Evaluate(0f);
+            if (_hold)
+            {
+                _attack?.DropIdlePropsForDeath();
+            }
+            else
+            {
+                _attack?.RestoreDroppedIdleProps();
+            }
+
             return true;
         }
 
