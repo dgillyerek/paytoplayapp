@@ -47,11 +47,12 @@ namespace Survival.Unity
         {
             _cast.AddRange(LockedBattleRoster.All);
             _cast.AddRange(LockedBattleRoster.Extras);
-            // Derek 2026-12-09/13: Oakenshield, Blightroot, Malzareth, Kaelen, Emberfang and Nightfang deaths are approved and live in the battle scene,
+            // Derek 2026-12-09/14: Oakenshield, Blightroot, Malzareth, Kaelen, Emberfang, Nightfang and Lyra deaths are approved and live in the battle scene,
             // so they are out of this test scene.
             _cast.RemoveAll(f => f.Name == FighterNames.Oakenshield || f.Name == FighterNames.Blightroot
                 || f.Name == FighterNames.Malzareth || f.Name == FighterNames.Kaelen
-                || f.Name == FighterNames.Emberfang || f.Name == FighterNames.Nightfang);
+                || f.Name == FighterNames.Emberfang || f.Name == FighterNames.Nightfang
+                || f.Name == FighterNames.Lyra);
 
             var camGo = new GameObject("DeathShowcaseCamera") { tag = "MainCamera" };
             _cam = camGo.AddComponent<Camera>();
